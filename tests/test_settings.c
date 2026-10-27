@@ -183,7 +183,7 @@ static void test_class_bools(void) {
     CHECK_INT(dxl_text_bool("no"), 0);
 }
 
-/* A number clamped; text kept as written. The console has no size to
+/* A number clamped; text kept as written. The handheld has no size to
  * choose: its window is the whole screen. */
 static void test_numbers(void) {
     dxl_stores st;
