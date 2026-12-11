@@ -284,11 +284,16 @@ port_run() {
     [ -n "$pid" ] || { and_adb logcat -d | tail -n 60; die "the app did not start"; }
     and_adb logcat -v time --pid="$pid" -s DXEngine SDL SDL/APP DXActivity DEBUG AndroidRuntime libc &
     local cat=$!
-    # adb's shell may not signal the app's process (kill -0 is refused): its
-    # pid listed is its life
-    while [ "$(and_adb shell pidof "$ANDROID_APP_ID" 2>/dev/null | tr -d '\r')" = "$pid" ]; do sleep 2; done
+    # The engine's end is SDL's "Finished main function", or the process gone
+    # (a crash): Android keeps a finished app's process cached, and adb's
+    # shell may not signal it (kill -0 is refused); stopped after
+    while [ "$(and_adb shell pidof "$ANDROID_APP_ID" 2>/dev/null | tr -d '\r')" = "$pid" ] &&
+        ! and_adb logcat -d --pid="$pid" -s SDL 2>/dev/null | grep -q 'Finished main function'; do
+        sleep 2
+    done
     sleep 1
     kill "$cat" 2>/dev/null || true
+    and_adb shell am force-stop "$ANDROID_APP_ID"
     and_adb logcat -d -s DEBUG AndroidRuntime | tail -n 60
 }
 

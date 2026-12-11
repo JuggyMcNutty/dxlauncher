@@ -113,6 +113,24 @@ On the Mangmi Air X, by `scripts/dx.sh run android`:
 | The pad | the menus driven by the engine's own pad; no system keyboard on the screen |
 | Home and back, the screen off and on | the picture and the music stop and come back: SDL3 holds the engine's thread at its next event pump while the app is paused (`SDL_HINT_ANDROID_BLOCK_ON_PAUSE`, on by default) and pauses its sound; the engine makes its Vulkan swapchain again on the new surface |
 
+## Performance
+
+Liberty Island's level start (`01_NYC_UNATCOIsland`) at 1920x1080, by `scripts/dx.sh profile
+android 30 <label>` with each run's `Settings.json` (`PROFILE_SETTINGS`): frames a second and
+milliseconds a frame by the engine's `stat fps`, its line read from the shot, the mean of the
+32 frames before it, at DXEngine-android `33e8bed2`. Render is the frame's drawing on the CPU.
+
+| Device | Antialias | Vsync | Render scale | FPS | Frame | Render |
+|---|---|---|---|---|---|---|
+| Vulkan | MSAA4x (the engine's default) | on | 1 | 23.9 | 41.8 | 34.0 |
+| Vulkan | Off | on | 1 | 30.1 | 33.3 | 26.4 |
+| Vulkan | Off | off | 1 | 29.3 | 34.1 | 27.5 |
+| Vulkan | Off | off | 0.67 | 41.6 | 24.0 | 16.8 |
+| GL ES 3.2 | Off | off | 1 | 16.7 | 60.0 | 50.3 |
+
+GL ES has no S3TC on the Adreno: its BC1 textures are decoded on the CPU. The frame is the
+GPU's: the render scale moves it most.
+
 ## Gotchas
 
 - **The game's own bindings**: the engine alone plays with `User.ini` as the game ships it, its
