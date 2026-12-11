@@ -22,6 +22,7 @@ scripts/dx.sh build android   # the engine, libmain.so, from DXEngine-android/
 scripts/dx.sh stage android   # build/android/app: the engine's files and DXEngine.apk
 scripts/dx.sh deploy android --game   # the APK installed, the game pushed (once, 750 MB)
 scripts/dx.sh run android [words]     # started, its log (logcat) until it ends
+scripts/dx.sh profile android [seconds] [label] [map]   # a map's frame time (below)
 ```
 
 `deps` fetches, each pinned by its SHA256 in `port.sh` and unpacked once into
@@ -51,6 +52,12 @@ Settings; `--game` pushes `gamefiles/`'s game folders to `/sdcard/Games/DeusEx`,
 it after. `run` starts the engine with its words (the game's folder if none; no word with a
 comma, which `am start --esa` splits on) and prints its logcat lines, `DXEngine` its log,
 until it ends.
+
+`profile` plays a map from its start, Liberty Island by default, the player taking no damage,
+with the engine's `stat fps` from 60 s, a shot `seconds` (30) after and its end: the shot, its
+stat line, and the log land in `build/android/profile/<label>-*`. `PROFILE_SETTINGS` names a
+`Settings.json` for the run, the app's own put back after; `PROFILE_ENV`'s words are the
+engine's `--env=` words.
 
 `--sdltest` builds `tools/sdltest.c` as `libmain.so` in an APK of its own id,
 `io.github.juggymcnutty.dx.engine.sdltest`: SDL3's window full screen, the pad's events

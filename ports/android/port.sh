@@ -284,8 +284,62 @@ port_run() {
     [ -n "$pid" ] || { and_adb logcat -d | tail -n 60; die "the app did not start"; }
     and_adb logcat -v time --pid="$pid" -s DXEngine SDL SDL/APP DXActivity DEBUG AndroidRuntime libc &
     local cat=$!
-    while and_adb shell kill -0 "$pid" 2>/dev/null; do sleep 2; done
+    # adb's shell may not signal the app's process (kill -0 is refused): its
+    # pid listed is its life
+    while [ "$(and_adb shell pidof "$ANDROID_APP_ID" 2>/dev/null | tr -d '\r')" = "$pid" ]; do sleep 2; done
     sleep 1
     kill "$cat" 2>/dev/null || true
     and_adb logcat -d -s DEBUG AndroidRuntime | tail -n 60
+}
+
+# profile [seconds] [label] [map]: the map, Liberty Island by default, played
+# from its start by --url, the player taking no damage, with the engine's
+# stat fps on from 60 s and its frame shot <seconds> (30) after, then its end;
+# as the Xbox 360's profile. Its own folder and the game's inis the app's
+# (DXActivity's XDG_CONFIG_HOME), the timeline beside the game, removed after.
+# The shot, which the engine writes into the game's System folder (no
+# --userdir), its stat line the mean of the 32 frames before it, and the log
+# land in build/android/profile/<label>-*. PROFILE_ENV's NAME=VALUE words are
+# the engine's --env= words.
+port_profile() {
+    local secs="${1:-30}" label="${2:-profile}" map="${3:-01_NYC_UNATCOIsland}"
+    local out="$BUILD/profile" tl="$AND_GAME_DIR/profile-timeline.txt"
+    local shots="$AND_GAME_DIR/System" envwords=() word
+    mkdir -p "$out"
+    for word in ${PROFILE_ENV:-}; do envwords+=("--env=$word"); done
+    printf 'start 5 set DeusExPlayer ReducedDamageType All\nstart 45 set DeusExPlayer ReducedDamageType All\nstart 60 stat fps\nstart %d shot\nstart %d exit\n' \
+        $((60 + secs)) $((60 + secs + 3)) > "$out/$label-timeline.txt"
+    and_adb push "$out/$label-timeline.txt" "$tl" >/dev/null
+    # PROFILE_SETTINGS names a Settings.json for the run, the engine's own
+    # put back after; none, the one there stands (the engine's defaults
+    # where it has none)
+    local cfg="files/config/DXEngine/Settings.json" kept=""
+    if [ -n "${PROFILE_SETTINGS:-}" ]; then
+        kept="$(and_adb shell run-as "$ANDROID_APP_ID" cat "$cfg" 2>/dev/null || true)"
+        and_adb push "$PROFILE_SETTINGS" /data/local/tmp/dx-settings.json >/dev/null
+        and_adb shell "cat /data/local/tmp/dx-settings.json | run-as $ANDROID_APP_ID sh -c 'cat > $cfg'"
+    fi
+    and_adb shell "rm -f $shots/Shot*.bmp"
+    port_run "--timeline=$tl" "--url=$map" ${envwords[@]+"${envwords[@]}"} "$AND_GAME_DIR" > "$out/$label-log.txt" 2>&1 || true
+    and_adb shell rm -f "$tl"
+    if [ -n "${PROFILE_SETTINGS:-}" ]; then
+        if [ -n "$kept" ]; then
+            printf '%s' "$kept" > "$out/.settings-kept"
+            and_adb push "$out/.settings-kept" /data/local/tmp/dx-settings.json >/dev/null
+            and_adb shell "cat /data/local/tmp/dx-settings.json | run-as $ANDROID_APP_ID sh -c 'cat > $cfg'"
+            rm -f "$out/.settings-kept"
+        else
+            and_adb shell run-as "$ANDROID_APP_ID" rm -f "$cfg"
+        fi
+    fi
+    local shot
+    shot="$(and_adb shell ls "$shots" 2>/dev/null | tr -d '\r' | grep '^Shot.*\.bmp$' | tail -1 || true)"
+    [ -n "$shot" ] || die "no shot taken -- the log: $out/$label-log.txt"
+    and_adb pull "$shots/$shot" "$out/$label-frame.bmp" >/dev/null
+    and_adb shell rm -f "$shots/$shot"
+    if command -v magick >/dev/null; then
+        magick "$out/$label-frame.bmp" -gravity South -crop 1920x40+0+0 +repage -scale 200% "$out/$label-stat.png" &&
+            say "the stat line: $out/$label-stat.png"
+    fi
+    say "$out/$label-*: the frame with the stat fps line, the log"
 }
