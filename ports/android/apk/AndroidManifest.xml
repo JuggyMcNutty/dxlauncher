@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's manifest; tools/apk.sh fills in its id and label. Pad-first:
+     no touchscreen needed, landscape, the activity SDL3's, ours over it
+     (java/), kept as SDL3's own manifest keeps it across a change of
+     screen, keyboard or pad. All-files access: the game's files are read
+     where the player keeps them. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="@APK_ID@"
+    android:installLocation="auto">
+
+    <uses-feature android:glEsVersion="0x00030001" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.hardware.gamepad" android:required="false" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application android:label="@APK_LABEL@"
+        android:allowBackup="false"
+        android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
+        android:isGame="true"
+        android:appCategory="game"
+        android:hardwareAccelerated="true">
+
+        <activity android:name="io.github.juggymcnutty.dx.DXActivity"
+            android:label="@APK_LABEL@"
+            android:alwaysRetainTaskState="true"
+            android:launchMode="singleInstance"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="layoutDirection|locale|grammaticalGender|fontScale|fontWeightAdjustment|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation"
+            android:preferMinimalPostProcessing="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

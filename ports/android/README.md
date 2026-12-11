@@ -5,25 +5,41 @@ pad: DXEngine as an app, DXLauncher to come.
 
 ## Status
 
-Begun: the build's tools are fetched; nothing builds for the device yet.
+Begun: the build's tools are fetched, SDL3 is built by the NDK, and an SDL3 test APK, made by
+the SDK's tools alone, installs, starts and draws full screen on the device, the pad seen. The
+engine does not build for it yet.
 
 ## Build and run
 
 From Port Ex Machina:
 
 ```sh
-scripts/dx.sh deps android    # the JDK, the SDK's tools, the NDK, into deps/
+scripts/dx.sh deps android    # the JDK, the SDK's tools, the NDK, into deps/; SDL3 by the NDK
+scripts/dx.sh deps android --sdltest 20   # and the chain's test on the device, 20 s, its log
 ```
 
 `deps` fetches, each pinned by its SHA256 in `port.sh` and unpacked once into
 `deps/toolchains/`: Temurin's JDK 17; the SDK's `platform-tools` (`adb`), `build-tools`
 (`aapt2`, `d8`, `zipalign`, `apksigner`), one `platforms;android-NN` (`android.jar`) and the
 NDK, each from Google's repository as `sdkmanager` would unpack it, with no `sdkmanager`.
-Their licences are the SDK's, accepted by the owner. No Gradle: the APK is made by the SDK's
-tools directly.
+Their licences are the SDK's, accepted by the owner. Then SDL3, `cmake/deps.lock`'s, built by
+the NDK into `deps/prefix/android`: shared, `libSDL3.so`, as SDL means it on Android, with
+`libc++_shared.so`, the NDK's C++ runtime, beside it in the app; its Java, from the same
+tarball, in `share/sdl3-java/`, so the two are one version.
 
-The device is reached by `adb` over Wi-Fi, `DEVICE` (`address:port`, the port Wireless
-debugging shows, which changes whenever it restarts). Pairing is once, by hand: on the device,
+No Gradle: `tools/apk.sh` makes an APK by the SDK's tools directly -- the manifest
+(`apk/AndroidManifest.xml`) by `aapt2 link`, SDL3's Java and the port's (`apk/java/`) by
+`javac` and `d8`, the libraries stored uncompressed, `zipalign -P 16` for pages of 16 KiB,
+`apksigner` with a debug key it makes at first use in `deps/android-debug.keystore`. The
+activity, `DXActivity`, is SDL3's, the native program's words the intent's `args` extra
+(`adb shell am start ... --esa args a,b`).
+
+`--sdltest` builds `tools/sdltest.c` as `libmain.so` in an APK of its own id,
+`io.github.juggymcnutty.dx.engine.sdltest`: SDL3's window full screen, the pad's events
+logged (logcat's `SDL/APP`), the chain proven before the engine enters it.
+
+The device is reached by `adb` over Wi-Fi, `DEVICE`: its mDNS name, `port.sh`'s default, or an
+`address:port`, the port Wireless debugging shows, which changes whenever it restarts. Pairing is once, by hand: on the device,
 Developer options, Wireless debugging, "Pair device with pairing code", then
 `adb pair <address>:<pairing port> <code>`. A paired device announces itself over mDNS
 (`adb mdns services`, `_adb-tls-connect._tcp`) at its current port, which `adb` connects to
@@ -32,7 +48,8 @@ on its own.
 ## What differs from the branch it started from
 
 Begun from `linux-aarch64`. The port's folder, `ports/android/`: `port.sh`, the SDK's and the
-JDK's pins and their fetch.
+JDK's pins and their fetch, SDL3's build; `apk/`, the manifest and the activity; `tools/`,
+`apk.sh` and `sdltest.c`.
 
 ## The device, as measured
 
@@ -54,4 +71,5 @@ probes built by the NDK and run from `/data/local/tmp`.
 | Vulkan | 1.1.128; `probe-vulkan-caps`: meets the engine's requirements, bindless textures too |
 | Texture formats | `probe-texture-formats`: BC1 to BC7 sampled and filtered; `R8G8B8_UNORM` not; `R32G32B32A32_SFLOAT` and `R32_SFLOAT` sampled, not filtered |
 | OpenGL ES | 3.2, EGL 1.5; `probe-gles-sampler`: no S3TC, no mirror-clamp, no `TEXTURE_LOD_BIAS` on a sampler; float filtering, anisotropy, `glBufferStorage`; `probe-gles-scene`: clip distances, RGB10_A2 scene buffers at 1, 2 and 4 samples, ten bits kept |
-| The pad | the built-in pad is an evdev device named `Xbox Wireless Controller` (`045e:02fd`, bus 5), `Generic.kl`; beside it the vendor's `GammaPad Virtual Mouse`. What SDL sees: not yet measured |
+| The pad | the built-in pad is an evdev device named `Xbox Wireless Controller` (`045e:02fd`, bus 5), `Generic.kl`; beside it the vendor's `GammaPad Virtual Mouse`. SDL3 sees an `Xbox One Wireless Controller`, type `xboxone`, with a full mapping from its own database |
+| The window | SDL3's `android` video driver, its renderer `opengles2`; 1920x1080 once the system bars are gone (1920x963 for its first frame) |

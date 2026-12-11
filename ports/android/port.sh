@@ -10,9 +10,10 @@ PORT_ENGINE=1
 PORT_LAUNCHER=""
 PORT_ENGINE_FILES="libmain.so DXEngine.pk3"
 
-# The device, adb over Wi-Fi: its address and the port Wireless debugging
-# shows, which changes whenever it restarts.
-DEVICE=${DEVICE:-192.168.1.245:43185}
+# The device, adb over Wi-Fi: its mDNS name, which adb connects to at
+# whatever port Wireless debugging has (README.md, Build and run), or an
+# address:port.
+DEVICE=${DEVICE:-adb-MQ66142509142584-k4taB7._adb-tls-connect._tcp}
 # The engine-alone app's id, debug-signed, never released (README.md).
 ANDROID_APP_ID=io.github.juggymcnutty.dx.engine
 
@@ -100,4 +101,104 @@ port_deps() {
     # and the app's Java are built from, one version for both
     dx_fetch_src "$SRC/cmake/deps.lock" sdl3 freetype sdl3_ttf xmp_lite sqlite dxcontroller
     and_sdk
+}
+
+# SDL3, cmake/deps.lock's, built by the NDK into deps/prefix/android, shared
+# (libSDL3.so, as SDL means it on Android), for pages of 16 KiB; its Java
+# from the same tarball, kept beside it (share/sdl3-java/), so the two are
+# one version. Again whenever the version, the NDK or the flags move.
+AND_PREFIX="$DX_DEPS/prefix/android"
+and_cmake_args() {
+    printf '%s\n' -G Ninja -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_DIR/build/cmake/android.toolchain.cmake" \
+        -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-$ANDROID_API -DANDROID_STL=c++_shared \
+        -DCMAKE_BUILD_TYPE=Release -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384
+}
+and_sdl3() {
+    local lock="$SRC/cmake/deps.lock" ver file args
+    ver=$(awk '$1 == "sdl3" { print $2 }' "$lock")
+    file=$(awk '$1 == "sdl3" { print $3 }' "$lock")
+    mapfile -t args < <(and_cmake_args)
+    local recipe="SDL3 $ver, NDK $ANDROID_NDK, ${args[*]##*/}"
+    if [ "$(cat "$AND_PREFIX/.dx-sdl3" 2>/dev/null)" = "$recipe" ]; then
+        say "SDL3 $ver present: $AND_PREFIX"
+        return 0
+    fi
+    say "building SDL3 $ver by the NDK ..."
+    (
+        t="$(mktemp -d)"
+        trap 'rm -rf "$t"' EXIT
+        tar -C "$t" -xzf "$DX_DEPS/cache/src/$file"
+        cmake -S "$t/SDL3-$ver" -B "$t/build" "${args[@]}" -DCMAKE_INSTALL_PREFIX="$AND_PREFIX" \
+            -DCMAKE_INSTALL_LIBDIR=lib -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TESTS=OFF \
+            -DSDL_EXAMPLES=OFF -DSDL_TEST_LIBRARY=OFF >"$t/configure.log" 2>&1 ||
+            { tail -30 "$t/configure.log" >&2; die "SDL3 would not configure"; }
+        cmake --build "$t/build" -j"$(nproc)" >"$t/build.log" 2>&1 ||
+            { tail -30 "$t/build.log" >&2; die "SDL3 would not build"; }
+        rm -rf "$AND_PREFIX"
+        cmake --install "$t/build" >/dev/null
+        mkdir -p "$AND_PREFIX/share/sdl3-java"
+        cp -a "$t/SDL3-$ver/android-project/app/src/main/java/." "$AND_PREFIX/share/sdl3-java/"
+        cp "$t/SDL3-$ver/LICENSE.txt" "$AND_PREFIX/share/sdl3-java/SDL3-LICENSE.txt"
+    ) || exit 1
+    printf '%s\n' "$recipe" > "$AND_PREFIX/.dx-sdl3"
+    say "SDL3 $ver built: $AND_PREFIX"
+}
+
+# The C++ runtime the NDK gives, shared: one copy in the app for every
+# library of ours that has C++ (the engine's, OpenAL Soft's if it comes).
+and_libcxx() {
+    printf '%s\n' "$ANDROID_NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so"
+}
+
+port_deps() {
+    # The launcher's vendored sources: SDL3's, which the engine's libSDL3.so
+    # and the app's Java are built from, one version for both
+    dx_fetch_src "$SRC/cmake/deps.lock" sdl3 freetype sdl3_ttf xmp_lite sqlite dxcontroller
+    and_sdk
+    and_sdl3
+    [ "${1:-}" != --sdltest ] || and_sdltest_run "${2:-20}"
+}
+
+# apk <out> <libs dir> [assets dir]: tools/apk.sh with the port's pins.
+and_apk() {
+    and_env
+    ANDROID_SDK="$ANDROID_SDK" ANDROID_BUILD_TOOLS="$ANDROID_BUILD_TOOLS" ANDROID_API="$ANDROID_API" \
+    ANDROID_TARGET_API="$ANDROID_TARGET_API" SDL3_JAVA="$AND_PREFIX/share/sdl3-java" \
+    APK_ID="${APK_ID:-$ANDROID_APP_ID}" APK_LABEL="${APK_LABEL:-DXEngine}" \
+    APK_VERSION_CODE="${APK_VERSION_CODE:-1}" APK_VERSION_NAME="${APK_VERSION_NAME:-0.1}" \
+    APK_KEYSTORE="$DX_DEPS/android-debug.keystore" "$PORT_DIR/tools/apk.sh" "$@"
+}
+
+# adb at the device, connected again first: a pairing lasts, a port does not.
+and_adb() {
+    and_env
+    adb connect "$DEVICE" >/dev/null 2>&1 || true
+    adb -s "$DEVICE" "$@"
+}
+
+# The chain alone, before the engine: tools/sdltest.c as libmain.so, in an
+# APK of its own id, built into build/android/sdltest/.
+and_sdltest() {
+    local d="$BUILD/sdltest" cc
+    cc="$ANDROID_NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android$ANDROID_API-clang"
+    rm -rf "$d"; mkdir -p "$d/lib"
+    "$cc" -O2 -Wall -Wextra -fPIC -shared -Wl,-z,max-page-size=16384 -I"$AND_PREFIX/include" \
+        -o "$d/lib/libmain.so" "$PORT_DIR/tools/sdltest.c" -L"$AND_PREFIX/lib" -lSDL3
+    cp "$AND_PREFIX/lib/libSDL3.so" "$(and_libcxx)" "$d/lib/"
+    APK_ID="$ANDROID_APP_ID.sdltest" APK_LABEL="DX SDL test" and_apk "$d/sdltest.apk" "$d/lib"
+    say "built $d/sdltest.apk"
+}
+
+# The chain's test, run from scripts/dx.sh deps android --sdltest [seconds]:
+# no engine build or stage needed. Builds, installs and starts it, and
+# prints its log once it has run its seconds (20 if none).
+and_sdltest_run() {
+    local secs="${1:-20}"
+    and_sdltest
+    and_adb install -r "$BUILD/sdltest/sdltest.apk"
+    and_adb logcat -c
+    and_adb shell am start -W -n "$ANDROID_APP_ID.sdltest/io.github.juggymcnutty.dx.DXActivity" \
+        --esa args "$secs"
+    sleep "$((secs + 3))"
+    and_adb logcat -d -s SDL SDL/APP DEBUG AndroidRuntime libc | tail -n 80
 }
