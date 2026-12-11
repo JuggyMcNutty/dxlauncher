@@ -202,3 +202,90 @@ and_sdltest_run() {
     sleep "$((secs + 3))"
     and_adb logcat -d -s SDL SDL/APP DEBUG AndroidRuntime libc | tail -n 80
 }
+
+# The staged app keeps the engine's files as stage copies them, which
+# scripts/dx.sh check and run look for, and the APK made of them,
+# DXEngine.apk: libmain.so stripped (the NDK's build keeps its debug
+# information, which addr2line reads from build/android/engine's), libSDL3.so
+# and libc++_shared.so beside it; DXEngine.pk3 an asset, which DXActivity
+# copies out at a first start; the notices in the assets' licenses/. The
+# APK's inputs in build/android/apk.
+port_stage() {
+    local in="$BUILD/apk" strip
+    strip="$ANDROID_NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
+    rm -rf "$in"
+    mkdir -p "$in/lib" "$in/assets/licenses"
+    "$strip" --strip-unneeded -o "$in/lib/libmain.so" "$APP/libmain.so"
+    cp "$AND_PREFIX/lib/libSDL3.so" "$(and_libcxx)" "$in/lib/"
+    cp "$APP/DXEngine.pk3" "$in/assets/"
+    cp "$APP/DXEngine-LICENSE.md" "$AND_PREFIX/share/sdl3-java/SDL3-LICENSE.txt" "$in/assets/licenses/"
+    and_apk "$APP/DXEngine.apk" "$in/lib" "$in/assets"
+}
+
+# The game's own folders, from the gamefiles/ beside the repositories, as
+# the Xbox 360's deploy sends them: not the IDA databases, logs or the
+# engine's own inis there.
+AND_GAME_FOLDERS="Help Maps Music Sounds System Textures"
+AND_GAME_DIR=/sdcard/Games/DeusEx
+
+# deploy [--game] [--run]: the staged APK installed, All-files access given
+# to it (appops; a player grants it in Settings); --game pushes the player's
+# game too, into AND_GAME_DIR (once, 750 MB); --run starts it after.
+port_deploy() {
+    local game=0 run=0 a
+    for a in "$@"; do
+        case "$a" in
+            --game) game=1 ;;
+            --run)  run=1 ;;
+            *) die "deploy takes --game and --run, not '$a'" ;;
+        esac
+    done
+    and_adb install -r "$APP/DXEngine.apk"
+    and_adb shell appops set "$ANDROID_APP_ID" MANAGE_EXTERNAL_STORAGE allow
+    if [ "$game" = 1 ]; then
+        local g="$DX_ROOT/gamefiles" d t
+        [ -f "$g/System/DeusEx.exe" ] || die "no Deus Ex in $g (no System/DeusEx.exe)"
+        # Hard links, on the game's own file system: the push's tree in build/
+        t="$BUILD/game-push"
+        rm -rf "$t"
+        for d in $AND_GAME_FOLDERS; do
+            mkdir -p "$t/$d"
+            find "$g/$d" -maxdepth 1 -type f ! -name '*.i64' ! -name '*.id[012]' ! -name '*.nam' \
+                ! -name '*.til' ! -name '*.log' ! -name 'DXE-*.ini' ! -name '*.crash-*' \
+                -exec cp -l {} "$t/$d/" \;
+        done
+        and_adb shell mkdir -p "$AND_GAME_DIR"
+        and_adb push --sync "$t/." "$AND_GAME_DIR/"
+        rm -rf "$t"
+    fi
+    [ "$run" = 0 ] || port_run
+}
+
+# run [engine words]: the engine started, its words the given ones, by
+# default the game in AND_GAME_DIR; its log (logcat's DXEngine and SDL
+# lines) printed until the app ends.
+port_run() {
+    local words=("$@") joined w
+    [ "${#words[@]}" -gt 0 ] || words=("$AND_GAME_DIR")
+    joined=""
+    for w in "${words[@]}"; do
+        case "$w" in *,*) die "a word with a comma does not pass through am start's --esa: '$w'" ;; esac
+        joined="${joined:+$joined,}$w"
+    done
+    and_adb shell am force-stop "$ANDROID_APP_ID"
+    and_adb logcat -c
+    and_adb shell am start -W -n "$ANDROID_APP_ID/io.github.juggymcnutty.dx.DXActivity" --esa args "$joined"
+    local pid=""
+    for w in $(seq 1 20); do
+        pid="$(and_adb shell pidof "$ANDROID_APP_ID" 2>/dev/null | tr -d '\r' || true)"
+        [ -z "$pid" ] || break
+        sleep 0.5
+    done
+    [ -n "$pid" ] || { and_adb logcat -d | tail -n 60; die "the app did not start"; }
+    and_adb logcat -v time --pid="$pid" -s DXEngine SDL SDL/APP DXActivity DEBUG AndroidRuntime libc &
+    local cat=$!
+    while and_adb shell kill -0 "$pid" 2>/dev/null; do sleep 2; done
+    sleep 1
+    kill "$cat" 2>/dev/null || true
+    and_adb logcat -d -s DEBUG AndroidRuntime | tail -n 60
+}

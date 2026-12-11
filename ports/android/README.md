@@ -5,9 +5,11 @@ pad: DXEngine as an app, DXLauncher to come.
 
 ## Status
 
-Begun: the build's tools are fetched, SDL3 is built by the NDK, and an SDL3 test APK, made by
-the SDK's tools alone, installs, starts and draws full screen on the device, the pad seen. The
-engine does not build for it yet.
+The engine alone, as an app of its own id, `io.github.juggymcnutty.dx.engine`: built from
+DXEngine's `android` branch without a warning in our own code, it starts on the device from
+`scripts/dx.sh run android`, finds the game on the shared storage and draws the main menu full
+screen by Vulkan. Not yet tried: the pad in the game, the sound heard, pausing and resuming, a
+game played. No launcher.
 
 ## Build and run
 
@@ -16,6 +18,10 @@ From Port Ex Machina:
 ```sh
 scripts/dx.sh deps android    # the JDK, the SDK's tools, the NDK, into deps/; SDL3 by the NDK
 scripts/dx.sh deps android --sdltest 20   # and the chain's test on the device, 20 s, its log
+scripts/dx.sh build android   # the engine, libmain.so, from DXEngine-android/
+scripts/dx.sh stage android   # build/android/app: the engine's files and DXEngine.apk
+scripts/dx.sh deploy android --game   # the APK installed, the game pushed (once, 750 MB)
+scripts/dx.sh run android [words]     # started, its log (logcat) until it ends
 ```
 
 `deps` fetches, each pinned by its SHA256 in `port.sh` and unpacked once into
@@ -34,6 +40,18 @@ No Gradle: `tools/apk.sh` makes an APK by the SDK's tools directly -- the manife
 activity, `DXActivity`, is SDL3's, the native program's words the intent's `args` extra
 (`adb shell am start ... --esa args a,b`).
 
+`stage` makes `DXEngine.apk` from the engine's files: `libmain.so` stripped (the build's own
+keeps the debug information), `libSDL3.so` and `libc++_shared.so` beside it, `DXEngine.pk3` an
+asset. At a start `DXActivity` sets `HOME`, `XDG_CONFIG_HOME` and `XDG_DATA_HOME` to the app's
+files folder, where the engine keeps its own as on the desktop, copies `DXEngine.pk3` there at
+the first start of each install, and keeps the screen on.
+
+`deploy` installs the APK and gives it All-files access (`appops`), which a player grants in
+Settings; `--game` pushes `gamefiles/`'s game folders to `/sdcard/Games/DeusEx`, `--run` runs
+it after. `run` starts the engine with its words (the game's folder if none; no word with a
+comma, which `am start --esa` splits on) and prints its logcat lines, `DXEngine` its log,
+until it ends.
+
 `--sdltest` builds `tools/sdltest.c` as `libmain.so` in an APK of its own id,
 `io.github.juggymcnutty.dx.engine.sdltest`: SDL3's window full screen, the pad's events
 logged (logcat's tag SDL/APP), the chain proven before the engine enters it.
@@ -48,8 +66,11 @@ on its own.
 ## What differs from the branch it started from
 
 Begun from `linux-aarch64`. The port's folder, `ports/android/`: `port.sh`, the SDK's and the
-JDK's pins and their fetch, SDL3's build; `apk/`, the manifest and the activity; `tools/`,
-`apk.sh` and `sdltest.c`.
+JDK's pins and their fetch, SDL3's build, the APK's staging, the device's deploy and run;
+`toolchain-cxx.cmake`, the NDK's; `engine.cmake`, SDL3 alone and its sound; `port.cmake`, a
+stub until the launcher builds; `apk/`, the manifest and the activity; `tools/`, `apk.sh` and
+`sdltest.c`. The engine is DXEngine's `android` branch: `libmain.so`, its run on a thread of
+16 MB, its log to logcat (its `docs/ENGINE.md`, running on our devices).
 
 ## The device, as measured
 
