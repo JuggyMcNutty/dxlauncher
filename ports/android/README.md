@@ -25,7 +25,7 @@ NDK, each from Google's repository as `sdkmanager` would unpack it, with no `sdk
 Their licences are the SDK's, accepted by the owner. Then SDL3, `cmake/deps.lock`'s, built by
 the NDK into `deps/prefix/android`: shared, `libSDL3.so`, as SDL means it on Android, with
 `libc++_shared.so`, the NDK's C++ runtime, beside it in the app; its Java, from the same
-tarball, in `share/sdl3-java/`, so the two are one version.
+tarball, in its `share` folder (`sdl3-java`), so the two are one version.
 
 No Gradle: `tools/apk.sh` makes an APK by the SDK's tools directly -- the manifest
 (`apk/AndroidManifest.xml`) by `aapt2 link`, SDL3's Java and the port's (`apk/java/`) by
@@ -36,7 +36,7 @@ activity, `DXActivity`, is SDL3's, the native program's words the intent's `args
 
 `--sdltest` builds `tools/sdltest.c` as `libmain.so` in an APK of its own id,
 `io.github.juggymcnutty.dx.engine.sdltest`: SDL3's window full screen, the pad's events
-logged (logcat's `SDL/APP`), the chain proven before the engine enters it.
+logged (logcat's tag SDL/APP), the chain proven before the engine enters it.
 
 The device is reached by `adb` over Wi-Fi, `DEVICE`: its mDNS name, `port.sh`'s default, or an
 `address:port`, the port Wireless debugging shows, which changes whenever it restarts. Pairing is once, by hand: on the device,
