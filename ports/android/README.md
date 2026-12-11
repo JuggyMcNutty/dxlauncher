@@ -8,8 +8,8 @@ pad: DXEngine as an app, DXLauncher to come.
 The engine alone, as an app of its own id, `io.github.juggymcnutty.dx.engine`: built from
 DXEngine's `android` branch without a warning in our own code, it starts on the device from
 `scripts/dx.sh run android`, finds the game on the shared storage and draws the main menu full
-screen by Vulkan. Not yet tried: the pad in the game, the sound heard, pausing and resuming, a
-game played. No launcher.
+screen by Vulkan, its music heard, the pad driving the menus. Not yet tried: a game played. No
+launcher.
 
 ## Build and run
 
@@ -94,3 +94,24 @@ probes built by the NDK and run from `/data/local/tmp`.
 | OpenGL ES | 3.2, EGL 1.5; `probe-gles-sampler`: no S3TC, no mirror-clamp, no `TEXTURE_LOD_BIAS` on a sampler; float filtering, anisotropy, `glBufferStorage`; `probe-gles-scene`: clip distances, RGB10_A2 scene buffers at 1, 2 and 4 samples, ten bits kept |
 | The pad | the built-in pad is an evdev device named `Xbox Wireless Controller` (`045e:02fd`, bus 5), `Generic.kl`; beside it the vendor's `GammaPad Virtual Mouse`. SDL3 sees an `Xbox One Wireless Controller`, type `xboxone`, with a full mapping from its own database |
 | The window | SDL3's `android` video driver, its renderer `opengles2`; 1920x1080 once the system bars are gone (1920x963 for its first frame) |
+
+## Verified
+
+On the Mangmi Air X, by `scripts/dx.sh run android`:
+
+| What | How it went |
+|---|---|
+| The main menu | drawn full screen by Vulkan, the right way up on the panel turned by the system |
+| Sound | the menu's music heard, through SDL3's AAudio |
+| The pad | the menus driven by the engine's own pad; no system keyboard on the screen |
+| Home and back, the screen off and on | the picture and the music stop and come back: SDL3 holds the engine's thread at its next event pump while the app is paused (`SDL_HINT_ANDROID_BLOCK_ON_PAUSE`, on by default) and pauses its sound; the engine makes its Vulkan swapchain again on the new surface |
+
+## Gotchas
+
+- **The game's own bindings**: the engine alone plays with `User.ini` as the game ships it, its
+  pad keys bound to nothing but the sticks (`JoyV` looking inverted, `speed=-3`; the shoulders
+  and triggers, `Joy5`, `Joy6`, `Joy11`, `Joy12`, `JoyZ` and `JoyR`, nothing). DXLauncher's
+  layouts and DXController's bindings come with the launcher.
+- **A screenshot is not the panel**: `adb exec-out screencap` gives the frame before the
+  system turns it onto the portrait panel; a picture squeezed on the panel looks right there.
+
