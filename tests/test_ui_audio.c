@@ -47,7 +47,7 @@ static void test_title_music(void) {
     dxl_upkg p;
     dxl_err e;
     if (dxl_upkg_load(&p, umx, &e) != 0) {
-        printf("    (no install: the title music not tried)\n");
+        SKIP_PART("no install: the title music not tried");
         free(umx);
         return;
     }

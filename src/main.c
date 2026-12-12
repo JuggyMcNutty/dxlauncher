@@ -6,6 +6,7 @@
 #define _GNU_SOURCE
 #include "app/run.h"
 #include "platform/startup.h"
+#include "screens/uiscript.h"
 #include "screens/window.h"
 
 #include <stdio.h>
@@ -68,6 +69,10 @@ int main(int argc, char **argv) {
                    "dxl-cli --help says more: the same start, with no window.\n");
             return 0;
         }
+    }
+    if (dxl_uiscript_unread()) {
+        fprintf(stderr, "ui script: FAILED: cannot read %s\n", getenv("DXL_UI_SCRIPT"));
+        return 1;
     }
     dxl_startup(&stop, dxl_window_wake);
 

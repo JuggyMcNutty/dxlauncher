@@ -66,6 +66,7 @@ dxl_window *dxl_window_new(const char *version, atomic_int *stop_flag) { return 
 void dxl_window_free(dxl_window *w) {}
 void dxl_window_ui(dxl_window *w, dxl_run_ui *ui) { memset(ui, 0, sizeof *ui); }
 void dxl_window_wake(void) {}
+int dxl_uiscript_unread(void) { return 0; }
 
 /* ---- a game in the Game folder, and the launcher's home --------------- */
 

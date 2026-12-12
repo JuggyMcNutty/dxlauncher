@@ -4,7 +4,7 @@
 # the back button is held a second; its letting go after goes back nowhere.
 # Then the test again, and Esc from the keys.
 pad attach xbox
-wait 1.5
+wait 0.5
 expect home
 find Settings
 key Return
@@ -36,7 +36,7 @@ pad axis 5 -1
 wait 0.3
 expect padtest
 pad button 1 down
-wait 1.4
+wait 0.5
 expect settings Controller
 pad button 1 up
 wait 0.4

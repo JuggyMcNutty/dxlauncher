@@ -2,7 +2,7 @@
 # page stays until the edit is kept, then Multiplayer asks about the link's
 # server. test_ui_scripts.c hands the link over from a second start once
 # this script has typed the name, and finds it kept in User.ini.
-wait 1.5
+wait 0.5
 expect home
 find Settings
 key Return
@@ -16,6 +16,7 @@ key Return
 wait 0.2
 key Backspace *40
 type Waited
+# the second start's hand-over comes in while the page is up: it waits
 wait 8
 expect settings Multiplayer
 key Return

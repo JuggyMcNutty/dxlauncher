@@ -1,7 +1,7 @@
 # Continue from Home: the game started on the profile's latest save, the
 # newest by when it was made, by an engine that starts on one;
 # test_ui_scripts.c reads the run's command line.
-wait 1.5
+wait 0.5
 expect home
 find Continue
 key Return

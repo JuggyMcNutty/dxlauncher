@@ -966,7 +966,30 @@ static void test_first_run(void) {
 int dxl_test_failures = 0;
 const char *dxl_test_current = "(none)";
 
-int main(void) {
+/* The groups' tests, by name: ctest runs each group as a test of its own,
+ * so the groups run side by side (tests/CMakeLists.txt). */
+static const struct { const char *name; void (*fn)(void); } tests[] = {
+#define T(fn) { #fn, fn }
+    T(test_settings_roundtrip), T(test_settings_kept), T(test_recovery), T(test_remap_pad),
+    T(test_padwizard_pad_only), T(test_pad_test), T(test_engine_and_game), T(test_play_refused),
+    T(test_graphics_then_home), T(test_profiles), T(test_mods),
+    T(test_multiplayer), T(test_continue), T(test_saves_page), T(test_shots_page),
+    T(test_first_run), T(test_make_waits), T(test_defaults_wait),
+#undef T
+};
+
+int main(int argc, char **argv) {
+    /* --count n: tests/CMakeLists.txt's groups name n tests, every one of
+     * these: a test no group names would never run. */
+    if (argc == 3 && !strcmp(argv[1], "--count")) {
+        size_t want = sizeof tests / sizeof *tests;
+        if ((size_t)atoi(argv[2]) != want) {
+            fprintf(stderr, "the groups name %s tests of %zu\n", argv[2], want);
+            return 1;
+        }
+        printf("ok\n");
+        return 0;
+    }
     const char *wayland = getenv("WAYLAND_DISPLAY"), *x11 = getenv("DISPLAY");
     if (!(wayland && *wayland) && !(x11 && *x11)) {
         printf("skipped: no display\n");
@@ -984,31 +1007,48 @@ int main(void) {
     setenv("DXL_LAN", "none", 1);
     snprintf(app, sizeof app, "/tmp/dxl-uiapp-%d", (int)getpid());
     snprintf(home, sizeof home, "/tmp/dxl-uihome-%d", (int)getpid());
+    /* The machine's home out of reach: the finder walks HOME's Steam and
+     * Wine folders and the engine's files are looked for in XDG_DATA_HOME,
+     * so a run on another machine, or this one's next install, would find
+     * other things. HOME is a folder of the run's own, kept empty, the
+     * launcher's own files DXL_HOME's. */
+    char machine_home[600];
+    snprintf(machine_home, sizeof machine_home, "/tmp/dxl-uimachine-%d", (int)getpid());
+    if (sh("rm -rf '%s' && mkdir -p '%s'", machine_home, machine_home) != 0) return 1;
+    /* X11's cookie stays found where it was found by HOME's */
+    const char *real_home = getenv("HOME");
+    if (!getenv("XAUTHORITY") && real_home) {
+        char xauth[700];
+        snprintf(xauth, sizeof xauth, "%s/.Xauthority", real_home);
+        if (access(xauth, R_OK) == 0) setenv("XAUTHORITY", xauth, 1);
+    }
+    setenv("HOME", machine_home, 1);
+    static const char *xdg[] = { "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME" };
+    for (size_t i = 0; i < sizeof xdg / sizeof *xdg; i++) unsetenv(xdg[i]);
     /* The programs copied, so each finds data/ beside itself. */
     if (sh("rm -rf '%s' && mkdir -p '%s' && cp '%s' '%s' '%s/' && ln -s '%s' '%s/data'", app, app, DXL_LAUNCHER,
            DXL_CLI, app, DXL_DATA, app) != 0) {
         fprintf(stderr, "cannot make %s\n", app);
         return 1;
     }
-    RUN(test_settings_roundtrip);
-    RUN(test_settings_kept);
-    RUN(test_recovery);
-    RUN(test_remap_pad);
-    RUN(test_padwizard_pad_only);
-    RUN(test_pad_test);
-    RUN(test_engine_and_game);
-    RUN(test_play_refused);
-    RUN(test_graphics_then_home);
-    RUN(test_profiles);
-    RUN(test_mods);
-    RUN(test_multiplayer);
-    RUN(test_continue);
-    RUN(test_saves_page);
-    RUN(test_shots_page);
-    RUN(test_first_run);
-    RUN(test_make_waits);
-    RUN(test_defaults_wait);
-    if (!dxl_test_failures) sh("rm -rf '%s' '%s'", app, home);
+    /* The tests named, or every one: each named must be one of them. */
+    size_t n = sizeof tests / sizeof *tests;
+    for (int a = 1; a < argc; a++) {
+        size_t i = 0;
+        while (i < n && strcmp(argv[a], tests[i].name) != 0) i++;
+        if (i == n) {
+            fprintf(stderr, "no test %s\n", argv[a]);
+            return 1;
+        }
+    }
+    for (size_t i = 0; i < n; i++) {
+        int named = argc == 1;
+        for (int a = 1; a < argc && !named; a++) named = !strcmp(argv[a], tests[i].name);
+        if (!named) continue;
+        dxl_test_current = tests[i].name;
+        tests[i].fn();
+    }
+    if (!dxl_test_failures) sh("rm -rf '%s' '%s' '%s'", app, home, machine_home);
     else fprintf(stderr, "kept for a look: %s, %s\n", app, home);
     if (dxl_test_failures) {
         fprintf(stderr, "%d check(s) failed\n", dxl_test_failures);

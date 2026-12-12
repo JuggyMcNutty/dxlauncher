@@ -1,7 +1,7 @@
 # -changevideo's Graphics left by Esc for Home, then Settings opened from
 # Home: its Done, not Play, which -changevideo's Graphics alone has, and
 # Home again. test_ui_scripts.c finds no game started.
-wait 1.5
+wait 0.5
 expect settings Graphics
 key Escape
 wait 0.5
