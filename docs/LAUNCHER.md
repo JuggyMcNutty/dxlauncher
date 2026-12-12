@@ -1282,9 +1282,11 @@ the thumbnails (`test_ui_thumbs`). `dxl-shots` (`tools/shots.c`) draws every
 page and dialog, each settings page too, from states it makes up in a
 scratch home, at 1280x720, 1280x800, 1920x1080, 2560x1440 at 1.5, 3840x2160
 at 2 and 960x600, and on the big screen at 1920x1080 and 1280x800, with the
-keyboard, the mouse and four virtual pads, and fails on any diagnostic of
-the kit's: a label cut short, focusables on one another or off the window
-(`test_ui_shots_*`), and on an `--only=<text>` that no shot's name holds;
+keyboard, the mouse and four virtual pads (3840x2160's test the keyboard's
+alone, the same pages as 1920x1080's at four times the pixels), and fails
+on any diagnostic of the kit's: a label cut short, focusables on one another
+or off the window (`test_ui_shots_*`), and on an `--only=<text>[+<text>...]`
+that no shot's name holds each part of;
 with `--out=<dir>` it writes them as PNGs for review.
 `DXL_UI_SCRIPT=<file>` gives the window a script
 of keys, text, controls found by their labels -- given the focus where the
@@ -1316,10 +1318,12 @@ status it checks, and reads what they changed:
 in its file as its reader takes it, a value outside its slider's range as it
 was, no renderer named where none was chosen, and the next run's words on
 that run; `settings_kept` leaves Settings on a `Settings.json` edited by
-hand that neither reads -- a comma before a close, a comma missing -- and
-finds it kept beside the new one, and said; `recovery` goes from a crash to
-Recovery's log, the next run in a window and another renderer, and finds
-those on the next run alone; `remap_pad` binds three buttons of a virtual
+hand that neither reads -- a comma before a close; which files the reader
+refuses is `test_engine_settings`' and `test_json`'s -- and finds it kept
+beside the new one, and said; `recovery` goes from a crash to Recovery's
+log, the next run in a window and another renderer, the probe's answer a
+machine of Vulkan and OpenGL ES, whatever this one is, and finds those on
+the next run alone, the renderer another than the profile's; `remap_pad` binds three buttons of a virtual
 Xbox pad, two found by pressing or pulling them, maps that pad with the
 wizard its own confirm opened, and a controller SDL has no mapping for, its
 trigger resting at the top and first read before it was, and finds the
@@ -1361,7 +1365,8 @@ not the log's, each finding it in the engine's `--url`; `first_run` and
 `first_run_defaults` make a profile from nothing, a controller connected,
 with Your profile's choices made and as they come, and `make_waits` with
 Make the profile pressed before the GPU's probe answered, then Back, which
-leaves the press behind; `defaults_wait` takes Graphics back to the defaults
+leaves the press behind: one profile made, as it comes, the game's own
+buttons with no controller connected; `defaults_wait` takes Graphics back to the defaults
 before then, a probe that finds no GPU driver, and finds the software
 renderer in `Settings.json`. SDL takes in each only controllers of the virtual
 ones' makes and models (`SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT`): a pad
