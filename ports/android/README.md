@@ -5,7 +5,8 @@ for a handheld with a built-in pad, or a phone by touch.
 
 ## Status
 
-One app, `io.github.juggymcnutty.dx` (a debug key's until the release's): DXLauncher its first
+One app, `io.github.juggymcnutty.dx`, `DX-android.apk` in the workspace's releases, built and
+checked by its CI (signed by the owner's release key, a debug key's where it has none): DXLauncher its first
 activity, the engine started by it in a second process of the app, `:game`. On the device the
 launcher asks for All-files access, finds the game on the shared storage, makes the profile
 and plays it, DXController always on; the game's end brings it back, and a game killed leaves
@@ -41,7 +42,14 @@ tarball, in its `share` folder (`sdl3-java`), so the two are one version.
 No Gradle: `tools/apk.sh` makes an APK by the SDK's tools directly -- the manifest
 (`apk/AndroidManifest.xml`) by `aapt2 link`, SDL3's Java and the port's (`apk/java/`) by
 `javac` and `d8`, the libraries stored uncompressed, `zipalign -P 16` for pages of 16 KiB,
-`apksigner` with a debug key it makes at first use in `deps/android-debug.keystore`. The
+`apksigner` with a debug key it makes at first use in `deps/android-debug.keystore`, or with
+the owner's release key where `ANDROID_KEYSTORE` names its keystore
+(`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, which
+`apksigner` reads from the environment, never its command line): CI's, from the workspace's
+secrets. An APK signed by one key installs over another's only once the first is removed,
+its saves and profiles with it. The APK's version code is the minutes since 2026-01-01 UTC,
+its name the build's date and its commits' (`<date>-<sha8>`), so each build installs over the
+last. The
 activity, `DXActivity`, is SDL3's, the native program's words the intent's `args` extra
 (`adb shell am start ... --esa args a,b`).
 
@@ -55,9 +63,11 @@ assets. Its manifest has `DXLauncherActivity` first and `DXActivity` in `:game`
 files folder, where the engine keeps its own as on the desktop, copies `DXEngine.pk3` there at
 the first start of each install, and keeps the screen on.
 
-At a first start `DXActivity` writes the engine's `Settings.json` from
-`apk/engine-settings.json`, the device's defaults ([Performance](#performance)): Vulkan, no
-multisampling, vsync, the scene at a render scale of 0.67.
+`apk/engine-settings.json` holds the device's defaults ([Performance](#performance)): Vulkan,
+no multisampling, vsync, the scene at a render scale of 0.67. `port.sh stage` lays them over
+the launcher's `data/engine-settings.json.default` in the APK, so a profile the launcher makes
+plays them; `DXActivity` writes them as the engine's `Settings.json` where the engine starts
+with none (its APK alone).
 
 The app's icon is the launcher's own (`src/ui/icon.c`), drawn at each density by the host
 build's `dxl-shots --icon=<px>` as `stage` makes the APK (`tools/apk.sh`'s `APK_ICONS`).
@@ -94,6 +104,11 @@ brought back) and `DXCAP_PUT` (a file put in the run's folder first, a save amon
 run's files go to the game's `dxcap` folder on the device, taken away after; its log, shots and
 saves land in `build/dxcap/runs/android-<console>-<time>`.
 
+**The README's screenshots.** `tools/readme-shots.sh` runs
+`tools/readme-shots.script`, a UI script (`DXL_UI_SCRIPT`, the activity's `env` extra) of
+Home, Saves, Settings' Graphics and Controller and Multiplayer, on the device's launcher, its
+profile and game the device's own, and brings the shots to `docs/screenshots/`.
+
 `--sdltest` builds `tools/sdltest.c` as `libmain.so` in an APK of its own id,
 `io.github.juggymcnutty.dx.engine.sdltest`: SDL3's window full screen, the pad's events
 logged (logcat's tag SDL/APP), the chain proven before the engine enters it.
@@ -125,13 +140,15 @@ gone; the window's sizing gone; `dxl_icon_save` gone. Then Android's own:
 | Home again after a clean game by default | | `src/core/settings_table.c`, `src/app/run.c`, `docs/LAUNCHER.md` |
 | DXController always on (`DXL_DXC_ALWAYS`), its row held on, the test and the wizard kept | `port.cmake` | `src/core/dxcontroller.c`, `src/screens/controller.c`, `docs/LAUNCHER.md` |
 | A finger dragged scrolls the page under it, its lift no click | | `src/ui/kit.c`, `src/ui/kit.h` |
+| The settings' GPU row gone, the device having one GPU, and the launcher's renderer row, SDL's OpenGL ES the one every device has; the renderer row offers what the probe finds (Vulkan, OpenGL ES, Software) | | `src/core/settings_table.c` |
 | The launcher's icon drawn into a PNG for the app | `port.sh`, `tools/apk.sh` | `tools/shots.c` (`--icon`) |
 
 The port's folder, `ports/android/`: `port.sh`, the SDK's and the
 JDK's pins and their fetch, SDL3's build, the APK's staging, the device's deploy and run;
-`toolchain-cxx.cmake`, the NDK's; `engine.cmake`, SDL3 alone and its sound; `port.cmake`, a
-stub until the launcher builds; `apk/`, the manifest, the activity and the engine's default
-settings; `tools/`, `apk.sh`, `sdltest.c`, `devicecap.sh` and its settings file. The engine is DXEngine's `android` branch: `libmain.so`, its run on a thread of
+`toolchain-c.cmake` and `toolchain-cxx.cmake`, the NDK's; `engine.cmake`, SDL3 alone and its
+sound; `port.cmake`, the launcher's; `apk/`, the manifest, the activities and the device's
+default settings; `tools/`, `apk.sh`, `sdltest.c`, `devicecap.sh` and its settings file,
+`readme-shots.sh` and its script. The engine is DXEngine's `android` branch: `libmain.so`, its run on a thread of
 16 MB, its log to logcat (its `docs/ENGINE.md`, running on our devices).
 
 ## The devices, as measured

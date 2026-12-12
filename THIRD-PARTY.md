@@ -18,13 +18,14 @@ has them, in its `ofl` folder:
 The window is drawn with [SDL3](https://libsdl.org) and
 [SDL3_ttf](https://github.com/libsdl-org/SDL_ttf), both under the zlib licence, and its title
 music played with [libxmp-lite](https://github.com/libxmp/libxmp), under the MIT licence below.
-The port's build, the one shipped, has them built into the programs from the sources
-`cmake/deps.lock` pins (a build with the machine's own compiler takes the distro's where it
-has all three), and with them [FreeType](https://freetype.org), under
-the FreeType License: portions of this software are copyright © 2026 The FreeType Project
-(www.freetype.org). All rights reserved. The engine's window is drawn with
-[SDL2](https://libsdl.org), under the zlib licence: built on the device, the system's;
-cross-built, built into it from the source `cmake/deps.lock` pins.
+The APK's `libSDL3.so` is SDL3 built from the source `cmake/deps.lock` pins, shared by the
+launcher and the engine, its Java (`org.libsdl.app`, in `classes.dex`) from the same source;
+SDL3_ttf, libxmp-lite and [FreeType](https://freetype.org) are built into the launcher's
+`libdxlauncher.so` from the sources `cmake/deps.lock` pins, FreeType under the FreeType
+License: portions of this software are copyright © 2026 The FreeType Project
+(www.freetype.org). All rights reserved. `libc++_shared.so` is the Android NDK's C++ runtime,
+LLVM's libc++, under the Apache License 2.0 with LLVM Exceptions. The APK's assets' licenses folder
+holds SDL3's licence and the engine's notices.
 
 The finder reads Lutris' games database with [SQLite](https://sqlite.org), which its authors
 have dedicated to the public domain, built into the programs from the amalgamation
@@ -55,15 +56,10 @@ libxmp-lite's notice:
 
 ## The engine
 
-`DXEngine` and `DXEngine.pk3` are [DXEngine](https://github.com/JuggyMcNutty/DXEngine)'s, under
-the zlib licence, with the third-party code it carries: the notices of each are in
-`DXEngine-LICENSE.md` beside them. `libopenal.so.1`, beside a cross-built engine, is
-[OpenAL Soft](https://openal-soft.org) 1.25.2, built from the copy DXEngine carries (its
-`Thirdparty/openal-soft`, at the commit the engine was built from: the release's source but for
-one line, marked there), under the GNU Library General Public License, version 2 or later,
-`licenses/OpenAL-Soft-COPYING.txt`: a library of its own, which another build of it may
-replace. The notices of what it carries are beside that text: `OpenAL-Soft-BSD-3Clause.txt`,
-`OpenAL-Soft-LICENSE-pffft.txt` and `OpenAL-Soft-GSL-LICENSE.txt`.
+`libmain.so` and `DXEngine.pk3` are [DXEngine](https://github.com/JuggyMcNutty/DXEngine)'s,
+under the zlib licence, with the third-party code it carries: the notices of each are in
+`DXEngine-LICENSE.md`, in the APK's assets' licenses folder. The engine plays its sound through
+SDL3's; it carries no OpenAL Soft here.
 
 ## DXController
 
