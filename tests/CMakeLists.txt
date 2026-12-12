@@ -121,9 +121,12 @@ target_link_libraries(test_ui_thumbs PRIVATE dxl_ui)
 target_compile_definitions(test_ui_audio PRIVATE DXL_GAMEFILES="${DXL_ROOT}/gamefiles/System")
 
 # Every page at every size and with every device, without a diagnostic
-# (tools/shots.c): a test for each size, so they run side by side.
-foreach(size 1280x720- 1280x800- 1920x1080- 2560x1440 3840x2160 960x600- 1920x1080big 1280x800big)
+# (tools/shots.c): a test for each size, so they run side by side. 3840x2160
+# at 2 px a dp lays out as 1920x1080 at 1, every device's but the keyboard's
+# the same pages again at four times the pixels: its keyboard's alone.
+foreach(size 1280x720- 1280x800- 1920x1080- 2560x1440 3840x2160+keyboard 960x600- 1920x1080big 1280x800big)
     string(REPLACE "-" "" name "${size}")
+    string(REPLACE "+keyboard" "" name "${name}")
     add_test(NAME test_ui_shots_${name} COMMAND dxl-shots --only=${size})
 endforeach()
 
