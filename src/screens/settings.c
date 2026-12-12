@@ -195,6 +195,21 @@ static int choices_of(dxl_shell *s, const dxl_setting *st, const char **labels, 
             n++;
         }
     }
+    /* A number none of its choices, set by hand or the game's own (the
+     * net speed's stock 2,600): shown as it is, first, chosen, not as the
+     * first choice. */
+    if (st->at[0].codec == DXL_CODEC_INT && st->choices) {
+        char now[64];
+        dxl_setting_get(&s->stores, st, now, sizeof now);
+        int known = 0;
+        for (int i = 0; st->choices[i].value; i++) known |= !dxl_stricmp(st->choices[i].value, now);
+        if (!known && now[0]) {
+            snprintf(values[n], 64, "%s", now);
+            snprintf(shown[n], 64, "%.*s, as it is", dxl_utf8_fit(now, 30), now);
+            labels[n] = shown[n];
+            n++;
+        }
+    }
     for (int i = 0; st->choices && st->choices[i].value && n < max; i++) {
         snprintf(values[n], 64, "%s", st->choices[i].value);
         labels[n++] = st->choices[i].label;
