@@ -1,17 +1,17 @@
 # Android
 
 Deus Ex on Android, arm64-v8a, Android 11 (API 30) or newer, on a handheld with a built-in
-pad: DXEngine as an app, DXLauncher to come.
+pad: DXLauncher and DXEngine, one app.
 
 ## Status
 
-The engine alone, as an app of its own id, `io.github.juggymcnutty.dx.engine`: built from
-DXEngine's `android` branch without a warning in our own code, it starts on the device from
-`scripts/dx.sh run android`, finds the game on the shared storage and draws the main menu full
-screen by Vulkan, its music heard, the pad driving the menus; a new game plays from the menu
-through the intro to Liberty Island and UNATCO HQ, its saves crossing to and from the PC, and
-DXCapture's rendering consoles' shots are the desktop's. The pad plays with the game's stock
-bindings, DXController with the launcher. No launcher.
+One app, `io.github.juggymcnutty.dx` (a debug key's until the release's): DXLauncher its first
+activity, the engine started by it in a second process of the app, `:game`. On the device the
+launcher asks for All-files access, finds the game on the shared storage, makes the profile
+and plays it, DXController always on; the game's end brings it back, and a game killed leaves
+it standing on Recovery. The engine draws by Vulkan, plays a new game through the intro to
+Liberty Island and UNATCO HQ, its saves crossing to and from the PC, DXCapture's rendering
+consoles' shots the desktop's.
 
 ## Build and run
 
@@ -20,10 +20,11 @@ From Port Ex Machina:
 ```sh
 scripts/dx.sh deps android    # the JDK, the SDK's tools, the NDK, into deps/; SDL3 by the NDK
 scripts/dx.sh deps android --sdltest 20   # and the chain's test on the device, 20 s, its log
-scripts/dx.sh build android   # the engine, libmain.so, from DXEngine-android/
-scripts/dx.sh stage android   # build/android/app: the engine's files and DXEngine.apk
+scripts/dx.sh build android   # the launcher's libraries and the engine's, libmain.so
+scripts/dx.sh stage android   # build/android/app: the libraries, data/ and DeusEx.apk
 scripts/dx.sh deploy android --game   # the APK installed, the game pushed (once, 750 MB)
-scripts/dx.sh run android [words]     # started, its log (logcat) until it ends
+scripts/dx.sh run android --launcher  # the app as the home screen starts it, its log
+scripts/dx.sh run android [words]     # the engine alone, its words, its log until it ends
 scripts/dx.sh profile android [seconds] [label] [map]   # a map's frame time (below)
 ```
 
@@ -43,15 +44,26 @@ No Gradle: `tools/apk.sh` makes an APK by the SDK's tools directly -- the manife
 activity, `DXActivity`, is SDL3's, the native program's words the intent's `args` extra
 (`adb shell am start ... --esa args a,b`).
 
-`stage` makes `DXEngine.apk` from the engine's files: `libmain.so` stripped (the build's own
-keeps the debug information), `libSDL3.so` and `libc++_shared.so` beside it, `DXEngine.pk3` an
-asset. At a start `DXActivity` sets `HOME`, `XDG_CONFIG_HOME` and `XDG_DATA_HOME` to the app's
+`build` builds the launcher by the `android` preset (`toolchain-c.cmake`, `port.cmake`): the
+launcher and `dxl-cli` as libraries, `libdxlauncher.so` and `libdxlcli.so`, against the port's
+`libSDL3.so`, the engine's own. `stage` makes `DeusEx.apk` from the launcher's install and the
+engine's files: the libraries stripped (the builds' own keep the debug information),
+`libSDL3.so` and `libc++_shared.so` beside them, the launcher's `data/` and `DXEngine.pk3`
+assets. Its manifest has `DXLauncherActivity` first and `DXActivity` in `:game`
+(`tools/apk.sh`'s `APK_LAUNCHER=1`); an APK of the engine alone has `DXActivity` first. At a start `DXActivity` sets `HOME`, `XDG_CONFIG_HOME` and `XDG_DATA_HOME` to the app's
 files folder, where the engine keeps its own as on the desktop, copies `DXEngine.pk3` there at
 the first start of each install, and keeps the screen on.
 
 At a first start `DXActivity` writes the engine's `Settings.json` from
 `apk/engine-settings.json`, the device's defaults ([Performance](#performance)): Vulkan, no
 multisampling, vsync, the scene at a render scale of 0.67.
+
+`DXLauncherActivity` copies the launcher's `data/` into the app's storage at each install
+(`DXL_APP_DATA`), names the app's libraries' folder (`DXL_APP_LIBS`), and keeps the launcher's
+thread running while it is paused under the game; the launcher reaches it by JNI
+(`src/platform/android/jni.c`) to start the game, stop it, name the app's folders and ask for
+All-files access. The hand-over is the branch's `docs/LAUNCHER.md`'s (the game and the
+launcher).
 
 `deploy` installs the APK and gives it All-files access (`appops`), which a player grants in
 Settings; `--game` pushes `gamefiles/`'s game folders to `/sdcard/Games/DeusEx`, `--run` runs
@@ -91,7 +103,25 @@ on its own.
 
 ## What differs from the branch it started from
 
-Begun from `linux-aarch64`. The port's folder, `ports/android/`: `port.sh`, the SDK's and the
+Begun from `linux-aarch64`. The Xbox 360's tailoring for a pad-only device, cherry-picked,
+each commit in the device's words: the big screen alone, the pad's hints from the first frame;
+no desktop (no app menu, folder dialog or file manager); deleting for good; `dxl-shots` at the
+panel's 1920x1080; the game full screen alone; `-defaultres` gone; the big screen's switch
+gone; the window's sizing gone; `dxl_icon_save` gone. Then Android's own:
+
+| Change | Files of the port's | Shared files it touches |
+|---|---|---|
+| The platform's files by `port.cmake`'s `DXL_OS`, POSIX's where it names none; the finder's places by `DXL_PLACES` | `port.cmake` | `CMakeLists.txt` |
+| The port's own SDL3 (`DXL_PORT_SDL3_PREFIX`, `DXL_PORT_SDL3_LIB`), the system's libraries (`DXL_PORT_SYSTEM_LIBS`) | `port.cmake` | `cmake/deps.cmake` |
+| The launcher and `dxl-cli` built as libraries SDL3's activity loads, their mains `SDL_main`; `dxl-cli`'s run's output and code to the files the launcher names | `apk/java` | `CMakeLists.txt`, `src/main.c`, `src/cli_main.c` |
+| The game in `:game` by an intent, its line an abstract local socket, its end an end file; the short runs the same; the app's folders; the JNI | `apk/java` | `src/platform/android/` (new), `src/app/session.c` (the app's folders, the engine `libmain.so`), `src/app/run.c` (`libmain.so`) |
+| The GPU probe in `:game`'s own process, no fork | | `src/platform/android/gpu_probe.c` (new), `src/platform/posix/gpu_probe.c` (`DXL_GPU_PROBE_IN_PROCESS`) |
+| The finder's places: Games/DeusEx on the shared storage, then each storage volume | `port.cmake` | `src/core/finder_places_android.c` (new) |
+| All-files access asked from Welcome, Welcome in the device's words | | `src/screens/firstrun.c` |
+| Home again after a clean game by default | | `src/core/settings_table.c`, `src/app/run.c`, `docs/LAUNCHER.md` |
+| DXController always on (`DXL_DXC_ALWAYS`), its row held on, the test and the wizard kept | `port.cmake` | `src/core/dxcontroller.c`, `src/screens/controller.c`, `docs/LAUNCHER.md` |
+
+The port's folder, `ports/android/`: `port.sh`, the SDK's and the
 JDK's pins and their fetch, SDL3's build, the APK's staging, the device's deploy and run;
 `toolchain-cxx.cmake`, the NDK's; `engine.cmake`, SDL3 alone and its sound; `port.cmake`, a
 stub until the launcher builds; `apk/`, the manifest, the activity and the engine's default
@@ -133,6 +163,10 @@ On the Mangmi Air X, by `scripts/dx.sh run android` and `tools/devicecap.sh`:
 | Saves (`devicecap.sh`'s `SaveConsole` and `LoadConsole`, `DXCAP_SAVES`, `DXCAP_PUT`) | a save made on the device loaded there and on linux-x86_64, and linux-x86_64's loaded on the device: the player, his goals, notes (16-bit characters among them), key and logs as saved, every line the desktop's |
 | A session (`PlayMemConsole`, `Session`): a new game from the menu by `ShowIntro`, the intro, Liberty Island toured, a quick save and its load, the island toured again, UNATCO HQ held 30 s | played through to its exit, no error |
 | DXCapture's rendering consoles at 1920x1080 against linux-x86_64's, both with gamma-corrected shots (`tools/dxcap/shots.py`) | `TileConsole`, `LightConsole`, `FaceConsole` and `MirrorConsole` alike, their logged lines too, each block within the desktop's (RMSE 0.1 to 2.8 grey levels, correlation 0.993 or more); `MeshConsole` alike but for the crates and the barrel caught a fraction of a unit higher as they settle |
+| DXLauncher: the first run | All-files access asked where missing; the finder found Games/DeusEx; the profile made, DXController's `DeusEx.u` made from the game's own |
+| DXLauncher: the hand-over | Play started the engine in `:game`, the launcher's log naming it up; quitting the game brought Home back, its end clean; a kill of `:game` left the launcher on Recovery, "killed by SIGKILL" |
+| DXLauncher: the GPU probe and `--version` through `:game` | the Graphics page offered Vulkan, GL ES and Software, the probe naming the Adreno 610 and GL ES 3.2; the engine's version and features read |
+| DXController | the game's menus and play by its pad, the look the right way, the shoulders and triggers bound |
 | Home and back, the screen off and on | the picture and the music stop and come back: SDL3 holds the engine's thread at its next event pump while the app is paused (`SDL_HINT_ANDROID_BLOCK_ON_PAUSE`, on by default) and pauses its sound; the engine makes its Vulkan swapchain again on the new surface |
 
 ## Performance
@@ -156,10 +190,13 @@ with vsync. GL ES has no S3TC on the Adreno: its BC1 textures are decoded on the
 
 ## Gotchas
 
-- **The game's own bindings**: the engine alone plays with `User.ini` as the game ships it, its
-  pad keys bound to nothing but the sticks (`JoyV` looking inverted, `speed=-3`; the shoulders
-  and triggers, `Joy5`, `Joy6`, `Joy11`, `Joy12`, `JoyZ` and `JoyR`, nothing). DXLauncher's
-  layouts and DXController's bindings come with the launcher.
+- **The engine alone plays the game's own bindings**: run by itself (`scripts/dx.sh run
+  android`), the engine takes `User.ini` as the game ships it, its pad keys bound to nothing
+  but the sticks (`JoyV` looking inverted, `speed=-3`). DXLauncher's profile has its layouts and
+  DXController's bindings.
+- **No fork in a process that loads a driver**: a child forked from a process with Android's
+  binder up aborts when it loads the GPU's driver ("libbinder ProcessState can not be used
+  after fork"); the GPU probe runs in a process of its own instead.
 - **A shot without the gamma is patterned** (bugs.md REN.104): with `GammaCorrectScreenshots`
   off, as the harness's own settings files have it, a shot carries a 16x4 pattern the panel
   does not show; `devicecap.sh`'s runs take a settings file with it on.

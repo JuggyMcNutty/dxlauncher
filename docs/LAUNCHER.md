@@ -1,14 +1,14 @@
 # DXLauncher
 
-DXLauncher is the desktop's launcher for Deus Ex: an app of its own,
-outside the game's folder, that finds the game, keeps the player's settings
-and saves in a profile, and starts
+DXLauncher is Android's launcher for Deus Ex, on a handheld with a pad: the
+app's first activity, outside the game's folder, that finds the game, keeps
+the player's settings and saves in a profile, and starts
 [DXEngine](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/ENGINE.md)
-and stays with it. Two programs: `deusex-launcher`, the launcher, and
-`dxl-cli`, the same with no window, for scripts and for looking. C11, its
-core with no SDL; the desktop Linux branches', linux-x86_64's and
-linux-aarch64's, whose launcher commits each come over to the other by a
-cherry-pick, so this file is the same on both
+and stays under it. The launcher and `dxl-cli`, the same with no window, are
+libraries SDL3's activities load (`libdxlauncher.so`, `libdxlcli.so`), the
+engine `libmain.so`, all in one APK (the port's README). C11, its core with
+no SDL; begun from linux-aarch64's, the Xbox 360's tailoring for a pad-only
+device cherry-picked, Android's own platform code beside POSIX's
 ([the branches](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/PORTING.md#the-branches)).
 It keeps part of the original, which `main` recreates
 ([what it changes](#what-it-changes-from-the-original)).
@@ -23,10 +23,14 @@ Screenshots, Multiplayer, Recovery, the log, About
 Nothing is written to the game's folder, but for an ini a line's `INI=` or
 `USERINI=` names, the original's words: that one, from `System`, its
 folders and name found in any case, the engine and the launcher read and
-write. The launcher's files are in the
-home's XDG folders, each with a `dxlauncher` folder in it
-(`src/core/xdg.h`); `DXL_HOME=<dir>` puts all four under one folder, a
-scratch home, a relative one taken from the working folder:
+write. The launcher's files are in the app's own storage, its files folder
+(`/data/user/0/io.github.juggymcnutty.dx/files`), which no other app reads,
+XDG's folders laid out under it as the desktop's
+(`src/platform/android/folders.c`: its config, data and state folders
+under `.config` and `.local`, the cache the app's cache folder); its `data/` copied out of
+the APK at each install into its `app-data` folder (`DXL_APP_DATA`); the game
+wherever the player keeps it, read with All-files access
+([the first run](#the-first-run)):
 
 | Folder | What is in it |
 |---|---|
@@ -113,29 +117,19 @@ made, before anything is, and how it begins: its name, its graphics, the
 engine's defaults or one of [Graphics'](#settings) presets, and with a
 controller connected its [layout](#the-controller), Modern over the game's
 own three buttons or none, else the controls as imported, a layout of the
-player's (`src/app/session.c`). The game lists what the finder finds
-(`src/core/finder.c`, its places in `src/core/finder_places.c`), in a
-worker of the window's, each folder once and checked, as it is found: the
-folder `--game=<dir>` names, the installs `launcher.ini` lists; the
-libraries Steam's `libraryfolders.vdf` lists,
-the game where its `appmanifest_6910.acf` puts it, as Steam's distro
-package, its Flatpak and its Snap keep them; Heroic's GOG games, the
-`installed.json` of its `gog_store`, and each folder in `~/Games/Heroic`;
-each folder in `~/GOG Games` and `~/Games`; what each of Lutris' games runs,
-a program named from its folder in the folder Lutris' `pga.db` has the
-game in (read with SQLite, opened read only), and its Wine prefix;
-Bottles' bottles and the other Wine prefixes,
-`$WINEPREFIX`, `~/.wine`, winetricks', those in `~/Games` and Heroic's;
-the drives `/proc/self/mountinfo` has mounted in `/run/media`, `/media`
-and `/mnt`, however deep, but a network file system's or an automount
-point's (NFS, SMB, SSHFS, autofs and the like), which a walk would wake or
-wait on, each once, at its top and two folders down. In
-a prefix's `drive_c`, and on a drive, it looks where
-Windows' installers put the game: `DeusEx`, the CD's folder; each folder
-in `GOG Games`, GOG Galaxy's `Games` and `Games`; Steam's library. A
-Windows Steam in a prefix gives its libraries too, its list's Windows
-paths (`D:\SteamLibrary`) taken where the prefix's `dosdevices` lead, in
-any letter case; a network path (`\\server\share`) is passed over.
+player's (`src/app/session.c`). Welcome asks first for All-files access,
+where the app has none, by the system's own page for it: without it the
+finder sees nothing of the shared storage. The game lists what the finder
+finds (`src/core/finder.c`, its places in
+`src/core/finder_places_android.c`), in a worker of the window's, each
+folder once and checked, as it is found: the folder `--game=<dir>` names,
+the installs `launcher.ini` lists; the shared storage's Games/DeusEx,
+where a player copies the game (and Port Ex Machina's deploy puts it); then
+each storage volume, the shared storage and each card and drive under
+`/storage`, at its top, three folders down, and where Windows' installers
+put the game on a drive: `DeusEx`, the CD's folder; each folder in
+`GOG Games`, GOG Galaxy's `Games` and `Games`; Steam's library. No store
+installs Deus Ex on Android.
 Another is shown by the launcher's folder browser, which a pad works. The
 browser reads each folder in a worker of
 the window's, saying it reads until it is done, so a network mount that
@@ -973,8 +967,24 @@ on, those variables at their defaults. A save names nothing of `DXController.u`.
 
 ## The game and the launcher
 
-The engine is the launcher's child, started by its words, with no shell
-between them (`src/core/engine_args.c`, `src/platform/posix/process.c`):
+The engine runs in a second process of the app, `:game`, its activity
+`DXActivity`, started by an intent from the launcher's
+(`src/platform/android/process.c`, `jni.c`; the port's `apk/java`): a game
+that dies takes that process alone, the launcher standing under it, which
+says how it ended on Recovery. The intent carries the engine's words, the
+environment's changes, the game's `System` folder (`DXL_WORKDIR`), the
+profile's `last-run.log` its output goes to (`DXL_LOG_FILE`), and an end
+file it writes its exit code to as it ends (`DXL_LAUNCHER_END`). The line
+both ways is a local socket of an abstract name made for the start
+(`DXL_LAUNCHER_SOCKET`), which the launcher listens on and the engine
+connects to, a peer of the app's own uid alone taken; the engine's first line
+on it is its process's id, for the launcher's stop and kill. The end is the
+line closed: the end file's code, or with none a crash (128 + SIGKILL). A
+short run of the engine (`--version`, `--audit-natives`) and the GPU probe
+(`dxl-cli --probe`, `libdxlcli.so` loaded in `:game`, its probe run there
+with no fork, a driver loaded in a forked child aborting on Android) are the
+same start, its output and its code read back once it has ended. The
+desktop's words, which the intent carries as they are:
 
 ```
 <app>/DXEngine --no-launcher <game> --ini=<profile>/DeusEx.ini
@@ -988,13 +998,7 @@ in the game's `System` folder, its output into the profile's
 window the port's engine is built with, the one with the pad, unless the
 environment names a backend,
 `SDL_GAMECONTROLLERCONFIG` with the controllers the launcher has mapped
-([the controller](#the-controller)), and `DXL_LAUNCHER_FD`, the engine's
-end of a socket pair. Of the launcher's descriptors the engine is given
-that one and, where its `--version` has `launcher-mark`, the launcher's
-mark ([one start](#one-start)), `DXL_LAUNCHER_MARK_FD`, which DXEngine
-keeps from what it starts in turn, alone: the rest, the window's fonts
-among them, close as it starts, as for every program the launcher runs.
-On that line the
+([the controller](#the-controller)). On the line the
 engine says `hello` as it starts, `ready` once its first map is in, and
 `relaunch <line>` for the original's `RELAUNCH`; the launcher hands it
 `TakeFocus` and `Open <url>` for a line a second start forwards, once the
@@ -1005,12 +1009,13 @@ server ([links](#multiplayer)). A start URL goes in `--url`, a save's
 `--cmdline` the engine takes one only with `-hax0r` or `-server`.
 `dxl-cli --print-command` shows the command for a profile.
 
-The launcher waits on the line and its own socket, waking once a second
-besides. Stopped (SIGINT, SIGTERM, SIGHUP), it passes SIGTERM on, and
-SIGKILL 5 s later to an engine still running: DXEngine quits on
-SIGTERM at its next frame, so only a stuck one is killed. A stop sent to
-the launcher and the engine at once (a logout's, a shutdown's) reaches the
-engine twice, which takes the two for one stop.
+The launcher waits on the line, its native thread kept running while its
+activity is paused under the game's (`SDL_ANDROID_BLOCK_ON_PAUSE` off,
+`DXLauncherActivity`). Stopped, it passes SIGTERM on to the engine's
+process, and SIGKILL 5 s later to one still running: DXEngine quits on
+SIGTERM at its next frame, so only a stuck one is killed. The game over,
+its activity finishes and its process ends, and the launcher's is in front
+again.
 
 ## Recovery
 
