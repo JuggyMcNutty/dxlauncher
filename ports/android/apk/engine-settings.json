@@ -1,0 +1,14 @@
+{
+  "RenderDevice": {
+    "Type": "Vulkan",
+    "Antialias": "Off",
+    "UseVSync": true,
+    "GammaCorrectScreenshots": true
+  },
+  "Performance": {
+    "RenderScale": 1
+  },
+  "Gamepad": {
+    "Enabled": true
+  }
+}

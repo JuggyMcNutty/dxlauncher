@@ -23,6 +23,8 @@ import org.libsdl.app.SDLActivity;
  *   (share/dxengine);
  * - DXEngine.pk3 copied there from the APK's assets at the first start and
  *   at each new install of the app;
+ * - Settings.json, where the engine has none, from the APK's
+ *   engine-settings.json.default: the device's defaults, not the engine's own;
  * - the screen kept on while it runs.
  * libSDL3.so and libmain.so are loaded as SDL loads them, libc++_shared.so
  * beside them by the dynamic linker.
@@ -54,6 +56,15 @@ public class DXActivity extends SDLActivity {
         Os.setenv("XDG_CONFIG_HOME", config.getAbsolutePath(), true);
         Os.setenv("XDG_DATA_HOME", data.getAbsolutePath(), true);
 
+        File engineDir = new File(config, "DXEngine");
+        File settings = new File(engineDir, "Settings.json");
+        if (!settings.exists()) {
+            if (!engineDir.isDirectory() && !engineDir.mkdirs())
+                throw new Exception("no folder " + engineDir);
+            copyAsset("engine-settings.json.default", settings);
+            Log.i(TAG, "Settings.json written from the device's defaults");
+        }
+
         // The install this pk3 came from: copied again when it is another
         PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
         String install = info.lastUpdateTime + "\n";
@@ -61,20 +72,25 @@ public class DXActivity extends SDLActivity {
         File stamp = new File(pk3Dir, "DXEngine.pk3.install");
         if (pk3.isFile() && stamp.isFile() && install.equals(readAll(stamp)))
             return;
-        File part = new File(pk3Dir, "DXEngine.pk3.part");
-        try (InputStream in = getAssets().open("DXEngine.pk3");
+        copyAsset("DXEngine.pk3", pk3);
+        try (OutputStream out = new FileOutputStream(stamp)) {
+            out.write(install.getBytes(StandardCharsets.UTF_8));
+        }
+        Log.i(TAG, "DXEngine.pk3 copied to " + pk3);
+    }
+
+    // An asset to a file, whole or not at all: written beside it, then renamed
+    private void copyAsset(String name, File dest) throws Exception {
+        File part = new File(dest.getPath() + ".part");
+        try (InputStream in = getAssets().open(name);
              OutputStream out = new FileOutputStream(part)) {
             byte[] buffer = new byte[65536];
             int got;
             while ((got = in.read(buffer)) > 0)
                 out.write(buffer, 0, got);
         }
-        if (!part.renameTo(pk3))
-            throw new Exception("DXEngine.pk3 not put in place");
-        try (OutputStream out = new FileOutputStream(stamp)) {
-            out.write(install.getBytes(StandardCharsets.UTF_8));
-        }
-        Log.i(TAG, "DXEngine.pk3 copied to " + pk3);
+        if (!part.renameTo(dest))
+            throw new Exception(name + " not put in place");
     }
 
     private static String readAll(File file) throws Exception {

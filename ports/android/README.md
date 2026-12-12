@@ -8,8 +8,10 @@ pad: DXEngine as an app, DXLauncher to come.
 The engine alone, as an app of its own id, `io.github.juggymcnutty.dx.engine`: built from
 DXEngine's `android` branch without a warning in our own code, it starts on the device from
 `scripts/dx.sh run android`, finds the game on the shared storage and draws the main menu full
-screen by Vulkan, its music heard, the pad driving the menus. Not yet tried: a game played. No
-launcher.
+screen by Vulkan, its music heard, the pad driving the menus; a new game plays from the menu
+through the intro to Liberty Island and UNATCO HQ, its saves crossing to and from the PC, and
+DXCapture's rendering consoles' shots are the desktop's. The pad plays with the game's stock
+bindings, DXController with the launcher. No launcher.
 
 ## Build and run
 
@@ -64,7 +66,8 @@ the engine on the device as DXEngine's `tools/dxcap.sh dxe` runs it on the deskt
 ([scripted runs of both engines](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/DEVELOPMENT.md#scripted-runs-of-both-engines))
 and the Xbox 360's `consolecap.sh` on the console: a console class of the DXCapture package,
 built by `dxcap.sh compile`, drives the game, its ini the game's as `dxcap.sh` makes a dxe
-run's, its Settings.json dxcap's Vulkan one without multisampling. It takes `dxcap.sh`'s
+run's, its Settings.json `tools/devicecap-settings.json`, dxcap's Vulkan one without
+multisampling, its shots gamma-corrected (bugs.md REN.104). It takes `dxcap.sh`'s
 `DXCAP_CONFIG`, `DXCAP_INI`, `DXCAP_USERINI`, `DXCAP_SETTINGS`, `DXCAP_TIMELINE`,
 `DXCAP_FLAGS` and `DXCAP_ENV`, and `DXCAP_SAVES=1` (the run's saves in a folder of its own,
 brought back) and `DXCAP_PUT` (a file put in the run's folder first, a save among them). The
@@ -124,7 +127,12 @@ On the Mangmi Air X, by `scripts/dx.sh run android`:
 | Sound | the menu's music heard, through SDL3's AAudio |
 | The pad | the menus driven by the engine's own pad; no system keyboard on the screen |
 | Saves (`devicecap.sh`'s `SaveConsole` and `LoadConsole`, `DXCAP_SAVES`, `DXCAP_PUT`) | a save made on the device loaded there and on linux-x86_64, and linux-x86_64's loaded on the device: the player, his goals, notes (16-bit characters among them), key and logs as saved, every line the desktop's |
+| A session (`PlayMemConsole`, `Session`): a new game from the menu by `ShowIntro`, the intro, Liberty Island toured, a quick save and its load, the island toured again, UNATCO HQ held 30 s | played through to its exit, no error |
+| DXCapture's rendering consoles at 1920x1080 against linux-x86_64's, both with gamma-corrected shots (`tools/dxcap/shots.py`) | `TileConsole`, `LightConsole`, `FaceConsole` and `MirrorConsole` alike, their logged lines too, each block within the desktop's (RMSE 0.1 to 2.8 grey levels, correlation 0.993 or more); `MeshConsole` alike but for the crates and the barrel caught a fraction of a unit higher as they settle |
 | Home and back, the screen off and on | the picture and the music stop and come back: SDL3 holds the engine's thread at its next event pump while the app is paused (`SDL_HINT_ANDROID_BLOCK_ON_PAUSE`, on by default) and pauses its sound; the engine makes its Vulkan swapchain again on the new surface |
+
+A first start writes the engine's `Settings.json` from `apk/engine-settings.json`, the defaults
+the profile below chose: Vulkan, no multisampling, vsync, render scale 1.
 
 ## Performance
 
@@ -150,6 +158,9 @@ GPU's: the render scale moves it most.
   pad keys bound to nothing but the sticks (`JoyV` looking inverted, `speed=-3`; the shoulders
   and triggers, `Joy5`, `Joy6`, `Joy11`, `Joy12`, `JoyZ` and `JoyR`, nothing). DXLauncher's
   layouts and DXController's bindings come with the launcher.
+- **A shot without the gamma is patterned** (bugs.md REN.104): with `GammaCorrectScreenshots`
+  off, as the harness's own settings files have it, a shot carries a 16x4 pattern the panel
+  does not show; `devicecap.sh`'s runs take a settings file with it on.
 - **A screenshot is not the panel**: `adb exec-out screencap` gives the frame before the
   system turns it onto the portrait panel; a picture squeezed on the panel looks right there.
 

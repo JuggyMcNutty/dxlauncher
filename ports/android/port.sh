@@ -218,6 +218,10 @@ port_stage() {
     "$strip" --strip-unneeded -o "$in/lib/libmain.so" "$APP/libmain.so"
     cp "$AND_PREFIX/lib/libSDL3.so" "$(and_libcxx)" "$in/lib/"
     cp "$APP/DXEngine.pk3" "$in/assets/"
+    # The engine's settings at a first start (apk/engine-settings.json, the
+    # README's Performance), which DXActivity seeds Settings.json from; the
+    # launcher's data/ takes them over with the launcher
+    cp "$PORT_DIR/apk/engine-settings.json" "$in/assets/engine-settings.json.default"
     cp "$APP/DXEngine-LICENSE.md" "$AND_PREFIX/share/sdl3-java/SDL3-LICENSE.txt" "$in/assets/licenses/"
     and_apk "$APP/DXEngine.apk" "$in/lib" "$in/assets"
 }
