@@ -1,13 +1,14 @@
-/* The window through its own loop, on the desktop's display: a script of
+/* The window through its own loop, headless (SDL's offscreen): a script of
  * input a run (screens/uiscript.h, the scripts in tests/ui/), with the
  * stub engine (stub_engine.c) in the engine's place, the launcher in a
  * scratch app folder (its two programs, the source's data/), its profile
- * made from the install in gamefiles/ in a scratch home. Then what each
- * run changed, read back from the profile's files and the launcher's log.
- * Skipped with no display or no install. Nothing is written but the two
- * scratch folders. */
+ * made from the install in gamefiles/, or a stand-in where it has none
+ * (stand_in), in a scratch home. Then what each run changed, read back
+ * from the profile's files and the launcher's log. Never skipped. Nothing
+ * is written but the scratch folders. */
 #define _GNU_SOURCE
 #include "test.h"
+#include <stdint.h>
 #include "ends.h"
 #include "core/engine_settings.h"
 #include "core/ini.h"
@@ -33,6 +34,11 @@
 #include <unistd.h>
 
 static char app[256], home[256];
+/* The game the scripts play: gamefiles/'s install, or where it has none
+ * (CI's runners) a stand-in made of tests/fixtures/install/ (stand_in). */
+static char game[600];
+/* 1 for the stand-in: no art, no music, Home's checks of them its own. */
+static int standing_in;
 
 static int sh(const char *fmt, ...) {
     char cmd[4096];
@@ -47,7 +53,7 @@ static int sh(const char *fmt, ...) {
 /* A home with nothing in it but the profile, made from the install. */
 static int fresh_home(void) {
     sh("rm -rf '%s' && mkdir -p '%s'", home, home);
-    return sh("DXL_HOME='%s' '%s/deusex-launcher' --game='%s' --import >>'%s/out.txt' 2>&1", home, app, DXL_GAME,
+    return sh("DXL_HOME='%s' '%s/deusex-launcher' --game='%s' --import >>'%s/out.txt' 2>&1", home, app, game,
               home);
 }
 
@@ -122,6 +128,8 @@ static void script_ok(void) {
     CHECK(strstr(log, "ui script: FAILED") == NULL);
     CHECK(scripts > 0);
     CHECK_INT(ended, scripts);
+    /* each script's window opened and drew, headless or not */
+    CHECK(count(out, "] window: ") >= scripts);
     free(out);
     free(log);
 }
@@ -261,10 +269,14 @@ static void test_settings_roundtrip(void) {
     CHECK_STR(value(b.usr, "DefaultPlayer", "Name"), "JC(Denton)");
     /* Launcher: the next run's words, on that run's command line. */
     char *log = read_home("state/dxlauncher/launcher.log");
-    /* The window wore the menu theme chosen, the install's colours of it. */
-    char worn[160];
-    snprintf(worn, sizeof worn, "theme: %s\n", value(b.usr, "DeusEx.DeusExPlayer", "MenuThemeName"));
-    CHECK(strstr(log, worn) != NULL);
+    /* The window wore the menu theme chosen, the install's colours of it
+     * (DeusExUI.u's, which the stand-in has not: there the theme kept in
+     * User.ini alone, above). */
+    if (!standing_in) {
+        char worn[160];
+        snprintf(worn, sizeof worn, "theme: %s\n", value(b.usr, "DeusEx.DeusExPlayer", "MenuThemeName"));
+        CHECK(strstr(log, worn) != NULL);
+    }
     char line[2048];
     line_with(log, "starting the game:", 0, line, sizeof line);
     CHECK(strstr(line, "-nohard -noddraw") != NULL);
@@ -405,9 +417,15 @@ static void test_pad_test(void) {
     CHECK_INT(launch("pad_test.script", "ready"), 0);
     script_ok();
     char *log = read_home("state/dxlauncher/launcher.log");
-    /* Home wore the install's art on the way, its music and sounds with it. */
-    CHECK(strstr(log, "art: the logo and the main menu's buttons from") != NULL);
-    CHECK(strstr(log, "sound: the title music and 6 menu sounds") != NULL);
+    /* Home wore the install's art on the way, its music and sounds with it;
+     * the stand-in has none, and Home says so. */
+    if (!standing_in) {
+        CHECK(strstr(log, "art: the logo and the main menu's buttons from") != NULL);
+        CHECK(strstr(log, "sound: the title music and 6 menu sounds") != NULL);
+    } else {
+        CHECK(strstr(log, "art: no logo, no buttons from") != NULL);
+        CHECK(strstr(log, "sound: no title music") != NULL);
+    }
     CHECK_INT(count(log, "pad test: Xbox Series X Controller"), 2);
     CHECK_INT(count(log, "pad test: done"), 2);
     CHECK(strstr(log, "starting the game") == NULL);
@@ -641,7 +659,7 @@ static void test_mods(void) {
 }
 
 /* The engine that starts on a save, as DXEngine's --version says it. */
-#define STARTS_ON_SAVES "DXL_STUB_FEATURES='userdir loadgame-url'"
+#define STARTS_ON_SAVES "DXL_STUB_FEATURES='userdir loadgame-url game-by-packages'"
 
 /* The first run's command line holds want. */
 static void started_with(const char *want) {
@@ -970,7 +988,7 @@ static void first_run(const char *script, char *looks, char *layout) {
     sh("rm -rf '%s' && mkdir -p '%s'", home, home);
     CHECK_INT(sh("DXL_HOME='%s' DXL_ENGINE='%s' DXL_STUB=ready %s DXL_UI_SCRIPT='%s/%s' "
                  "'%s/deusex-launcher' --game='%s' >>'%s/out.txt' 2>&1",
-                 home, DXL_STUB_ENGINE, OUR_PADS, DXL_UI_SCRIPTS, script, app, DXL_GAME, home),
+                 home, DXL_STUB_ENGINE, OUR_PADS, DXL_UI_SCRIPTS, script, app, game, home),
               0);
     script_ok();
     profile_files b;
@@ -1055,6 +1073,40 @@ static void test_first_run(void) {
 int dxl_test_failures = 0;
 const char *dxl_test_current = "(none)";
 
+/* A package's header alone, of version 68, by its GUID's four words. */
+static int write_package(const char *path, const uint32_t guid[4]) {
+    uint32_t words[15] = { 0x9E2A83C1u, 68, 1, 0, 0, 0, 0, 0, 0, guid[0], guid[1], guid[2], guid[3], 0, 0 };
+    unsigned char b[sizeof words];
+    for (size_t i = 0; i < sizeof words / sizeof *words; i++)
+        for (int k = 0; k < 4; k++) b[i * 4 + k] = (unsigned char)(words[i] >> (8 * k));
+    FILE *f = fopen(path, "wb");
+    if (!f) return -1;
+    size_t n = fwrite(b, 1, sizeof b, f);
+    return fclose(f) == 0 && n == sizeof b ? 0 : -1;
+}
+
+/* The stand-in install: tests/fixtures/install/'s inis, 1112fm's packages
+ * by their GUIDs (core/gamedb.c), the rest the launcher asks for there as
+ * files of a byte, a DeusEx.exe no stock one -- played by packages, as the
+ * stub engine's game-by-packages lets it (bugs.md D.89). */
+static int stand_in(const char *g) {
+    static const uint32_t core[4] = { 0xBFC9A4E4u, 0x44E3B749u, 0xB688A995u, 0x29BD75C1u };
+    static const uint32_t engine[4] = { 0x51EA2E91u, 0x4B953003u, 0x5CB94784u, 0xFF411102u };
+    static const uint32_t deusex[4] = { 0xCADECA6Bu, 0x4EB3B7FFu, 0x1F0CB592u, 0x21ECCC8Eu };
+    if (sh("rm -rf '%s' && mkdir -p '%s/System' '%s/Maps' '%s/Save' && cp '%s/install/System/'*.ini '%s/System/' && "
+           "printf x > '%s/System/DeusEx.exe' && printf x > '%s/System/Extension.u' && "
+           "printf x > '%s/System/DeusExUI.u' && printf x > '%s/Maps/DX.dx'",
+           g, g, g, g, DXL_FIXTURES, g, g, g, g, g) != 0)
+        return -1;
+    char p[700];
+    snprintf(p, sizeof p, "%s/System/Core.u", g);
+    if (write_package(p, core) != 0) return -1;
+    snprintf(p, sizeof p, "%s/System/Engine.u", g);
+    if (write_package(p, engine) != 0) return -1;
+    snprintf(p, sizeof p, "%s/System/DeusEx.u", g);
+    return write_package(p, deusex);
+}
+
 /* The groups' tests, by name: ctest runs each group as a test of its own,
  * so the groups run side by side (tests/CMakeLists.txt). */
 static const struct { const char *name; void (*fn)(void); } tests[] = {
@@ -1079,17 +1131,37 @@ int main(int argc, char **argv) {
         printf("ok\n");
         return 0;
     }
-    const char *wayland = getenv("WAYLAND_DISPLAY"), *x11 = getenv("DISPLAY");
-    if (!(wayland && *wayland) && !(x11 && *x11)) {
-        printf("skipped: no display\n");
-        return 77;
+    /* Headless: SDL's offscreen window, its OpenGL by EGL's surfaceless
+     * Mesa where there is one (llvmpipe on a runner), its software renderer
+     * where not -- no desktop's display, no window on the desk, the same
+     * pages drawn the same way; a script's shot as a desktop's. The desk's
+     * display only where DXL_UI_ON_DESK=1 asks for it, to watch a run. */
+    const char *desk = getenv("DXL_UI_ON_DESK");
+    if (!(desk && !strcmp(desk, "1"))) {
+        setenv("SDL_VIDEO_DRIVER", "offscreen", 1);
+        unsetenv("WAYLAND_DISPLAY");
+        unsetenv("DISPLAY");
     }
     dxl_test_runtime();   /* its launchers' locks and channels in a folder of the test's */
-    char exe[600];
-    snprintf(exe, sizeof exe, "%s/System/DeusEx.exe", DXL_GAME);
-    if (access(exe, F_OK) != 0) {
-        printf("skipped: no install in %s\n", DXL_GAME);
-        return 77;
+    /* DXL_UI_STAND_IN=1: the stand-in even where gamefiles/ has the game,
+     * as CI runs it. */
+    const char *force = getenv("DXL_UI_STAND_IN");
+    char exe[700];
+    snprintf(exe, sizeof exe, "%s/System/DeusEx.exe", force && !strcmp(force, "1") ? "/nonexistent" : DXL_GAME);
+    if (access(exe, F_OK) == 0) {
+        snprintf(game, sizeof game, "%s", DXL_GAME);
+    } else {
+        snprintf(game, sizeof game, "/tmp/dxl-uigame-%d", (int)getpid());
+        if (stand_in(game) != 0) {
+            fprintf(stderr, "cannot make the stand-in install %s\n", game);
+            return 1;
+        }
+        standing_in = 1;
+        /* The stub engine as DXEngine is: an install of no stock exe
+         * played by its packages (the cases naming their own features add
+         * it themselves). */
+        setenv("DXL_STUB_FEATURES", "userdir game-by-packages", 1);
+        printf("no install in %s: the stand-in, %s\n", DXL_GAME, game);
     }
     /* No beacon of the local network's in the scripts' server lists: what
      * a server on this network says changes no script. */
@@ -1138,6 +1210,7 @@ int main(int argc, char **argv) {
         tests[i].fn();
     }
     if (!dxl_test_failures) sh("rm -rf '%s' '%s' '%s'", app, home, machine_home);
+    if (!dxl_test_failures && standing_in) sh("rm -rf '%s'", game);
     else fprintf(stderr, "kept for a look: %s, %s\n", app, home);
     if (dxl_test_failures) {
         fprintf(stderr, "%d check(s) failed\n", dxl_test_failures);

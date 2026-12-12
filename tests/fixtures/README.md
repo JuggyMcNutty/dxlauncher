@@ -12,3 +12,9 @@ install.
 
 The same checks against the real files are in `tests/test_gamefiles.c`: it
 runs when `gamefiles/System` holds an install and is skipped otherwise.
+
+`install/` is a stand-in install for the UI scripts where `gamefiles/` has none (CI's runners):
+its `System/Default.ini` and `DefUser.ini`, written for this repository with the keys the
+scripts change, beside which `test_ui_scripts` writes 1112fm's packages' headers by their GUIDs
+(`src/core/gamedb.c`), a stand-in `DeusEx.exe` and `Maps/DX.dx`. It has no art and no music:
+Home's checks there are that the launcher said so.
