@@ -1112,8 +1112,8 @@ Home's The engine... chooses another.
 
 ## How it is tested
 
-`scripts/dx.sh test trimui-smartpro` runs the host tests side by side, all
-but `test_ui_scripts`' groups with no display, each with a runtime folder of
+`scripts/dx.sh test trimui-smartpro` runs the host tests side by side, headless,
+with no display, each with a runtime folder of
 its own (`XDG_RUNTIME_DIR`, set in `tests/test.h`), removed as it ends: a
 test's launchers leave no lock or channel in the user's. A test, or a part
 of one (`SKIP_PART`), that this machine cannot run exits 77, a skip ctest
@@ -1264,7 +1264,11 @@ way (a second start's hand-over is `test_play`'s, from a thread).
 (`tests/CMakeLists.txt`'s `DXL_UI_GROUPS`, checked to name each of its tests
 once; each window full screen beside the others, none holding the screen,
 as a script takes no input but its own), on a profile made from `gamefiles/`
-in a scratch home, `HOME` an empty folder of its own so the finder meets
+in a scratch home -- where `gamefiles/` has no game, as on CI's runners (or
+for `DXL_UI_STAND_IN=1`), a stand-in install made of `tests/fixtures/install/`,
+1112fm's packages by their GUIDs and the stub engine's `game-by-packages`,
+with no art, music or menu themes, which Home's checks then find said as
+missing -- `HOME` an empty folder of its own so the finder meets
 nothing of the machine's, with the stub for the engine and no beacon asked
 (`DXL_LAN=none`), each to its end and the launcher's exit, whose status it
 checks, and reads what they changed:
@@ -1316,8 +1320,9 @@ takes Graphics back to the defaults before then, a probe that finds no GPU
 driver, and finds the software renderer in `Settings.json`. SDL takes in each
 only controllers of the virtual ones' makes and models
 (`SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT`): a pad of another plugged in
-moves nothing of a run, though a real one of those models would. It is
-skipped with no display or no install.
+moves nothing of a run, though a real one of those models would. A real one
+of those models takes no part either, the run's input its own (above). It
+runs everywhere: no display, no install wanted.
 
 ## What it changes from the original
 
