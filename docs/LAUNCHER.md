@@ -1094,8 +1094,8 @@ Home's The engine... chooses another.
 
 ## How it is tested
 
-`scripts/dx.sh test` runs the host tests side by side, all but
-`test_ui_scripts`' groups with no display, each with a runtime folder of its own
+`scripts/dx.sh test` runs the host tests side by side, headless, with no
+display, each with a runtime folder of its own
 (`XDG_RUNTIME_DIR`, set in `tests/test.h`), removed as it ends: a test's
 launchers leave no lock or channel in the user's. A test, or a part of one
 (`SKIP_PART`), that this machine cannot run exits 77, a skip ctest shows,
@@ -1237,7 +1237,7 @@ screen, with the keyboard, the mouse and four virtual pads, and fails on any
 diagnostic of the kit's: a label cut short, focusables on one another or off
 the window (`test_ui_shots_1920x1080big`), and on an `--only=<text>` that no shot's name holds;
 with `--out=<dir>` it writes them as PNGs for review.
-On the desktop's display, `DXL_UI_SCRIPT=<file>` gives the window a script
+`DXL_UI_SCRIPT=<file>` gives the window a script
 of keys, text, controls found by their labels -- given the focus where the
 arrows, a pad's d-pad, reach them, FAILED where they do not -- virtual
 controllers, page
@@ -1249,10 +1249,17 @@ that cannot be read ends the launcher at once, failed,
 `ui script: done` once its last line has run, FAILED for a line that fails
 or one never run: a first run from a fresh home to the game and its clean
 end, a crash into Recovery, and a second start handed over are run that
-way. `test_ui_scripts` runs `tests/ui/`'s, in groups ctest runs side by
+way. `test_ui_scripts` runs `tests/ui/`'s headless, on SDL's offscreen
+window (its OpenGL by Mesa's surfaceless EGL, llvmpipe on a runner; the
+desk's display only for `DXL_UI_ON_DESK=1`, to watch one), each script's
+window opened and drawn as on a desk, in groups ctest runs side by
 side (`tests/CMakeLists.txt`'s `DXL_UI_GROUPS`, checked to name each of its
 tests once), on a profile made from
-`gamefiles/` in a scratch home, `HOME` an empty folder of its own so the
+`gamefiles/` in a scratch home -- where `gamefiles/` has no game, as on
+CI's runners (or for `DXL_UI_STAND_IN=1`), a stand-in install made of
+`tests/fixtures/install/`, 1112fm's packages by their GUIDs and the stub
+engine's `game-by-packages`, with no art, music or menu themes, which Home's
+checks then find said as missing -- `HOME` an empty folder of its own so the
 finder meets nothing of the machine's, with the stub for the engine and no beacon
 asked (`DXL_LAN=none`), each to its end and the launcher's exit, whose
 status it checks, and reads what they changed:
@@ -1305,7 +1312,8 @@ before then, a probe that finds no GPU driver, and finds the software
 renderer in `Settings.json`. SDL takes in each only controllers of the virtual
 ones' makes and models (`SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT`): a pad
 of another plugged in moves nothing of a run, though a real one of those
-models would. It is skipped with no display or no install.
+models would. A real one of those models takes no part either, the run's
+input its own (above). It runs everywhere: no display, no install wanted.
 
 ## What it changes from the original
 
