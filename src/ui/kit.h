@@ -119,6 +119,8 @@ typedef struct dxl_ui {
     /* The next motion is where the pointer rests, not a move: it came into
      * the window, or the window changed under it. */
     int             pointer_resting;
+    float           touch_y;      /* a finger's last place, 0..1 of the window, for its drag's scroll */
+    int             touch_moved;  /* that finger dragged past a tap */
     dxl_pad_family  pad_family;
     SDL_JoystickID  pad;         /* the pad last used, 0 for none */
     int             reduced_motion;

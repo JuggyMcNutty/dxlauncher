@@ -1,7 +1,7 @@
 # Android
 
-Deus Ex on Android, arm64-v8a, Android 11 (API 30) or newer, on a handheld with a built-in
-pad: DXLauncher and DXEngine, one app.
+Deus Ex on Android, arm64-v8a, Android 11 (API 30) or newer: DXLauncher and DXEngine, one app,
+for a handheld with a built-in pad, or a phone by touch.
 
 ## Status
 
@@ -9,7 +9,8 @@ One app, `io.github.juggymcnutty.dx` (a debug key's until the release's): DXLaun
 activity, the engine started by it in a second process of the app, `:game`. On the device the
 launcher asks for All-files access, finds the game on the shared storage, makes the profile
 and plays it, DXController always on; the game's end brings it back, and a game killed leaves
-it standing on Recovery. The engine draws by Vulkan, plays a new game through the intro to
+it standing on Recovery. With no pad attached, the launcher takes touch and the game an
+on-screen pad. The engine draws by Vulkan, plays a new game through the intro to
 Liberty Island and UNATCO HQ, its saves crossing to and from the PC, DXCapture's rendering
 consoles' shots the desktop's.
 
@@ -57,6 +58,9 @@ the first start of each install, and keeps the screen on.
 At a first start `DXActivity` writes the engine's `Settings.json` from
 `apk/engine-settings.json`, the device's defaults ([Performance](#performance)): Vulkan, no
 multisampling, vsync, the scene at a render scale of 0.67.
+
+The app's icon is the launcher's own (`src/ui/icon.c`), drawn at each density by the host
+build's `dxl-shots --icon=<px>` as `stage` makes the APK (`tools/apk.sh`'s `APK_ICONS`).
 
 `DXLauncherActivity` copies the launcher's `data/` into the app's storage at each install
 (`DXL_APP_DATA`), names the app's libraries' folder (`DXL_APP_LIBS`), and keeps the launcher's
@@ -120,6 +124,8 @@ gone; the window's sizing gone; `dxl_icon_save` gone. Then Android's own:
 | All-files access asked from Welcome, Welcome in the device's words | | `src/screens/firstrun.c` |
 | Home again after a clean game by default | | `src/core/settings_table.c`, `src/app/run.c`, `docs/LAUNCHER.md` |
 | DXController always on (`DXL_DXC_ALWAYS`), its row held on, the test and the wizard kept | `port.cmake` | `src/core/dxcontroller.c`, `src/screens/controller.c`, `docs/LAUNCHER.md` |
+| A finger dragged scrolls the page under it, its lift no click | | `src/ui/kit.c`, `src/ui/kit.h` |
+| The launcher's icon drawn into a PNG for the app | `port.sh`, `tools/apk.sh` | `tools/shots.c` (`--icon`) |
 
 The port's folder, `ports/android/`: `port.sh`, the SDK's and the
 JDK's pins and their fetch, SDL3's build, the APK's staging, the device's deploy and run;
@@ -128,7 +134,9 @@ stub until the launcher builds; `apk/`, the manifest, the activity and the engin
 settings; `tools/`, `apk.sh`, `sdltest.c`, `devicecap.sh` and its settings file. The engine is DXEngine's `android` branch: `libmain.so`, its run on a thread of
 16 MB, its log to logcat (its `docs/ENGINE.md`, running on our devices).
 
-## The device, as measured
+## The devices, as measured
+
+### The Mangmi Air X
 
 The Mangmi Air X, by `adb shell` (`getprop`, `dumpsys`, `cmd gpu vkjson`) and the workspace's
 probes built by the NDK and run from `/data/local/tmp`.
@@ -151,9 +159,25 @@ probes built by the NDK and run from `/data/local/tmp`.
 | The pad | the built-in pad is an evdev device named `Xbox Wireless Controller` (`045e:02fd`, bus 5), `Generic.kl`; beside it the vendor's `GammaPad Virtual Mouse`. SDL3 sees an `Xbox One Wireless Controller`, type `xboxone`, with a full mapping from its own database |
 | The window | SDL3's `android` video driver, its renderer `opengles2`; 1920x1080 once the system bars are gone (1920x963 for its first frame) |
 
+### The Pixel 6 Pro
+
+A phone, touch and no pad, paired the same way (`adb-1C301FDEE0061J-2L5ewx`), by `adb shell`.
+
+| What | Measured |
+|---|---|
+| System | Android 16, API 36 (`BP4A.251205.006`) |
+| SoC | Google Tensor |
+| ABIs | `arm64-v8a`, `armeabi-v7a`, `armeabi` |
+| Page size | 4 KiB |
+| RAM | 11.3 GiB |
+| Screen | 1440x3120 at 60 or 120 Hz, run at 1080x2340, portrait as mounted (`installOrientation 0`) |
+| GPU | Mali-G78, its Vulkan and OpenGL ES 3.2 (`r54p1`); the launcher's probe names both |
+| Input | the touch screen alone (`sec_touchscreen`); no pad |
+
 ## Verified
 
-On the Mangmi Air X, by `scripts/dx.sh run android` and `tools/devicecap.sh`:
+On the Mangmi Air X (the Pixel 6 Pro where a row says so), by `scripts/dx.sh run android` and
+`tools/devicecap.sh`:
 
 | What | How it went |
 |---|---|
@@ -167,6 +191,7 @@ On the Mangmi Air X, by `scripts/dx.sh run android` and `tools/devicecap.sh`:
 | DXLauncher: the hand-over | Play started the engine in `:game`, the launcher's log naming it up; quitting the game brought Home back, its end clean; a kill of `:game` left the launcher on Recovery, "killed by SIGKILL" |
 | DXLauncher: the GPU probe and `--version` through `:game` | the Graphics page offered Vulkan, GL ES and Software, the probe naming the Adreno 610 and GL ES 3.2; the engine's version and features read |
 | DXController | the game's menus and play by its pad, the look the right way, the shoulders and triggers bound |
+| Touch, on the Pixel 6 Pro | DXLauncher's pages by taps and a finger's drag; the game by its on-screen pad, the look a drag on the right half, the layout and the look's speed good; the overlay hidden on the Air X, its pad attached |
 | Home and back, the screen off and on | the picture and the music stop and come back: SDL3 holds the engine's thread at its next event pump while the app is paused (`SDL_HINT_ANDROID_BLOCK_ON_PAUSE`, on by default) and pauses its sound; the engine makes its Vulkan swapchain again on the new surface |
 
 ## Performance

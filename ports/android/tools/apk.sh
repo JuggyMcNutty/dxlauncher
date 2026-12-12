@@ -9,7 +9,8 @@
 # ANDROID_BUILD_TOOLS, ANDROID_TARGET_API, ANDROID_API, JAVA_HOME, SDL3_JAVA
 # (SDL3's android-project java/ folder, of the one version libSDL3.so is
 # built from), APK_ID, APK_LABEL, APK_VERSION_CODE, APK_VERSION_NAME,
-# APK_KEYSTORE (a debug key: made there at first use).
+# APK_KEYSTORE (a debug key: made there at first use); APK_ICONS, a folder
+# of the icon's PNGs by density (none: Android's default icon).
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 port="$(dirname "$here")"
@@ -53,6 +54,19 @@ link=(link -o "$w/base.apk" --manifest "$w/AndroidManifest.xml" -I "$jar"
     --min-sdk-version "$ANDROID_API" --target-sdk-version "$ANDROID_TARGET_API"
     --version-code "$APK_VERSION_CODE" --version-name "$APK_VERSION_NAME" --debug-mode)
 [ -z "$assets" ] || link+=(-A "$assets")
+# The app's icon, APK_ICONS a folder of PNGs by density (mdpi.png ... the
+# launcher's, dxl-shots --icon): each a mipmap resource, compiled
+if [ -n "${APK_ICONS:-}" ]; then
+    mkdir -p "$w/res" "$w/compiled"
+    for f in "$APK_ICONS"/*.png; do
+        d="$(basename "$f" .png)"
+        mkdir -p "$w/res/mipmap-$d"
+        cp "$f" "$w/res/mipmap-$d/ic_launcher.png"
+        "$bt/aapt2" compile -o "$w/compiled" "$w/res/mipmap-$d/ic_launcher.png"
+    done
+    link+=("$w"/compiled/*.flat)
+    sed -i 's#<application #<application android:icon="@mipmap/ic_launcher" #' "$w/AndroidManifest.xml"
+fi
 "$bt/aapt2" "${link[@]}"
 
 # SDL3's Java and the port's, for Java 8 as d8 takes it, against android.jar

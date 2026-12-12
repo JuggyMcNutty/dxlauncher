@@ -230,7 +230,17 @@ port_stage() {
     # launcher's data/ takes them over with the launcher
     cp "$PORT_DIR/apk/engine-settings.json" "$in/assets/engine-settings.json.default"
     cp "$APP/DXEngine-LICENSE.md" "$AND_PREFIX/share/sdl3-java/SDL3-LICENSE.txt" "$in/assets/licenses/"
-    APK_LAUNCHER=1 and_apk "$APP/DeusEx.apk" "$in/lib" "$in/assets"
+    # The app's icon, the launcher's own (src/ui/icon.c) at each density
+    # Android takes, by the host build's dxl-shots
+    local shots="$SRC/build/linux-x86_64/launcher/dxl-shots" d
+    [ -x "$shots" ] || (cd "$SRC" && cmake --preset linux-x86_64 >/dev/null &&
+        cmake --build --preset linux-x86_64 --target dxl-shots -j"$(nproc)" >/dev/null) ||
+        die "no host dxl-shots for the icon"
+    mkdir -p "$in/icons"
+    for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+        "$shots" --icon="${d#*:}" "$in/icons/${d%:*}.png" || die "no icon at ${d#*:} px"
+    done
+    APK_ICONS="$in/icons" APK_LAUNCHER=1 and_apk "$APP/DeusEx.apk" "$in/lib" "$in/assets"
 }
 
 # The game's own folders, from the gamefiles/ beside the repositories, as

@@ -3,6 +3,11 @@
 #include "ui/draw.h"
 #include "ui/text.h"
 
+/* A finger moved this far is a drag, not a tap; and the scroll's notch,
+ * dp of the finger's travel to a wheel's notch */
+#define TOUCH_SLOP_DP  12.0f
+#define TOUCH_NOTCH_DP 48.0f
+
 #include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -447,6 +452,23 @@ void dxl_ui_event(dxl_ui *ui, const SDL_Event *e) {
     case SDL_EVENT_KEY_DOWN:
         key(ui, &e->key);
         break;
+    /* A finger dragged on a touch screen scrolls what is under it, as a
+     * wheel's notches, up the screen down the list; a drag past a few dp
+     * is no tap, its lift not a click (touch_dragged). SDL gives the touch
+     * as the left button too, which taps take. */
+    case SDL_EVENT_FINGER_DOWN:
+        ui->touch_y = e->tfinger.y;
+        ui->touch_moved = 0;
+        break;
+    case SDL_EVENT_FINGER_MOTION: {
+        float dy_dp = (e->tfinger.y - ui->touch_y) * (ui->h > 0 ? ui->h : 640);
+        if (!ui->touch_moved && fabsf(dy_dp) < TOUCH_SLOP_DP) break;
+        ui->touch_moved = 1;
+        ui->in.wheel += dy_dp / TOUCH_NOTCH_DP;
+        ui->touch_y = e->tfinger.y;
+        ui->in.any = 1;
+        break;
+    }
     case SDL_EVENT_MOUSE_MOTION: {
         float density = ui->window ? SDL_GetWindowPixelDensity(ui->window) : 1;
         ui->in.px = e->motion.x * density / ui->scale;
@@ -478,6 +500,13 @@ void dxl_ui_event(dxl_ui *ui, const SDL_Event *e) {
                 ui->in.captured = DXL_CAPTURED_MOUSE;
                 ui->in.captured_code = e->button.button;
             }
+            ui->in.any = 1;
+            break;
+        }
+        /* A finger's lift after a drag: the scroll's end, no click */
+        if (e->button.which == SDL_TOUCH_MOUSEID && e->type == SDL_EVENT_MOUSE_BUTTON_UP && ui->touch_moved) {
+            ui->held = 0;
+            ui->touch_moved = 0;
             ui->in.any = 1;
             break;
         }

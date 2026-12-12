@@ -8,6 +8,7 @@
  * another or off the window -- fails it.
  *
  *   dxl-shots [--out=<dir>] [--all] [--only=<shot>] [--fonts=<dir>]
+ *   dxl-shots --icon=<px> <file.png>    the launcher's icon, ui/icon.c's
  *
  * With --out it writes PNGs for review: every page with the keyboard, Home
  * with each device; --all writes them all.
@@ -25,6 +26,7 @@
 #include "platform/fs.h"
 #include "platform/os.h"
 #include "screens/shell.h"
+#include "ui/icon.h"
 #include "ui/text.h"
 #include "ui/widgets.h"
 #include "upkg_writer.h"
@@ -968,8 +970,18 @@ int main(int argc, char **argv) {
         else if (strcmp(argv[i], "--all") == 0) all = 1;
         else if (strncmp(argv[i], "--only=", 7) == 0) only = argv[i] + 7;
         else if (strncmp(argv[i], "--fonts=", 8) == 0) fonts_dir = argv[i] + 8;
+        else if (strncmp(argv[i], "--icon=", 7) == 0 && i + 1 < argc) {
+            /* The launcher's icon at px pixels into a PNG: the app's icons
+             * where a platform takes files (Android's mipmaps) */
+            SDL_Surface *icon = dxl_icon(atoi(argv[i] + 7));
+            int ok = icon && SDL_SavePNG(icon, argv[i + 1]);
+            if (icon) SDL_DestroySurface(icon);
+            if (!ok) fprintf(stderr, "dxl-shots: no icon %s: %s\n", argv[i + 1], SDL_GetError());
+            return ok ? 0 : 1;
+        }
         else {
-            fprintf(stderr, "usage: dxl-shots [--out=<dir>] [--all] [--only=<shot>] [--fonts=<dir>]\n");
+            fprintf(stderr, "usage: dxl-shots [--out=<dir>] [--all] [--only=<shot>] [--fonts=<dir>] "
+                            "| --icon=<px> <file.png>\n");
             return 2;
         }
     }
