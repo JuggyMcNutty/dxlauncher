@@ -248,6 +248,7 @@ static void probe_egl(dxl_gpu_probe *out) {
     }
 }
 
+#ifndef DXL_GPU_PROBE_IN_PROCESS
 /* Mesa's llvmpipe asked for (LIBGL_ALWAYS_SOFTWARE), where EGL's own driver
  * is a GPU's: in a child of its own, as the variable is read when the
  * driver loads, forked before any driver is loaded here (a driver's threads
@@ -421,6 +422,20 @@ static void child_end(probe_child *c, int timeout_ms, char *note, size_t size) {
         snprintf(note, size, "%s detection timed out after %d ms", c->api, timeout_ms);
 }
 
+#endif
+
+#ifdef DXL_GPU_PROBE_IN_PROCESS
+/* Android's (platform/android/gpu_probe.c): both probes here, the process
+ * the probe's alone, no fork */
+int dxl_gpu_probe_run(dxl_gpu_probe *out, int timeout_ms) {
+    (void)timeout_ms;
+    memset(out, 0, sizeof *out);
+    probe_vulkan(out);
+    probe_egl(out);
+    out->probed = 1;
+    return 0;
+}
+#else
 int dxl_gpu_probe_run(dxl_gpu_probe *out, int timeout_ms) {
     memset(out, 0, sizeof *out);
     probe_child kids[2];
@@ -471,3 +486,4 @@ int dxl_gpu_probe_run(dxl_gpu_probe *out, int timeout_ms) {
     snprintf(out->note, sizeof out->note, "%s%s%s", notes[0], notes[0][0] && notes[1][0] ? "; " : "", notes[1]);
     return out->probed ? 0 : -1;
 }
+#endif

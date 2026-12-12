@@ -253,10 +253,39 @@ static int list_servers(const char *master) {
 
 #ifdef __ANDROID__
 /* SDL3's activity loads this library, libdxlcli.so, in the game's process
- * and calls SDL_main with the words, its output to the run's capture file
- * (ports/android, the GPU probe's run) */
-#define main SDL_main
-__attribute__((visibility("default")))
+ * and calls SDL_main with the words (ports/android, the GPU probe's run):
+ * its output to the run's capture file (DXL_LOG_FILE), its code to the end
+ * file (DXL_LAUNCHER_END) once that is written, whole, as the engine's own
+ * run ends (platform/android/process.c reads both) */
+#include <fcntl.h>
+#include <unistd.h>
+static int cli_main(int argc, char **argv);
+__attribute__((visibility("default"))) int SDL_main(int argc, char **argv) {
+    const char *log = getenv("DXL_LOG_FILE"), *end = getenv("DXL_LAUNCHER_END");
+    if (log) {
+        int fd = open(log, O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0644);
+        if (fd >= 0) {
+            dup2(fd, STDOUT_FILENO);
+            dup2(fd, STDERR_FILENO);
+            close(fd);
+        }
+    }
+    int code = cli_main(argc, argv);
+    fflush(stdout);
+    fflush(stderr);
+    if (end) {
+        char part[4096];
+        snprintf(part, sizeof part, "%s.part", end);
+        FILE *f = fopen(part, "w");
+        if (f) {
+            fprintf(f, "%d\n", code);
+            if (fclose(f) == 0) rename(part, end);
+        }
+    }
+    return code;
+}
+#define main cli_main
+static
 #endif
 int main(int argc, char **argv) {
     int mode = 0;

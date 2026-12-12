@@ -18,3 +18,4 @@ set(DXL_PORT_LINK_OPTIONS "LINKER:-z,max-page-size=16384")
 # No desktop, a pad the way in: the big screen alone (src/screens/window.c),
 # DXController always on, as the Xbox 360's (src/core/dxcontroller.c).
 add_compile_definitions(DXL_DXC_ALWAYS)
+set(DXL_PLACES src/core/finder_places_android.c)

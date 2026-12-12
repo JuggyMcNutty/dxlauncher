@@ -511,7 +511,9 @@ handed to a game that plays.
    Home, on its words alone, an `INI=` or `USERINI=` of the line before
    gone with them and the profile's inis read and written:
    `-server` a dedicated server, `-changevideo` Graphics; with no
-   `RELAUNCH`, Home again when `[Launcher] ReturnAfterPlaying` is on. One
+   `RELAUNCH`, Home again when `[Launcher] ReturnAfterPlaying` is on, as it
+   is on the handheld unless the player turns it off (Back here after
+   playing), else the device's home screen. One
    that is not clean leaves `Running.ini`, and says how the run ended.
 
 The launcher's own options start with `--` (`--game=`, `--profile=`,

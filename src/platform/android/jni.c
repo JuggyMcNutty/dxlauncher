@@ -6,6 +6,7 @@
 #define _GNU_SOURCE
 #include "platform/android/jni.h"
 #include "core/paths.h"
+#include "core/log.h"
 
 #include <SDL3/SDL_system.h>
 #include <jni.h>
@@ -145,11 +146,21 @@ char *dxl_android_cache_dir(void) {
 int dxl_android_all_files(void) {
     jclass cls;
     JNIEnv *env = env_and_class(&cls);
-    if (!env) return 0;
+    if (!env) {
+        static int told;
+        if (!told++) dxl_log("all-files access: no activity to ask");
+        return 0;
+    }
     jboolean yes = JNI_FALSE;
     jmethodID m = (*env)->GetStaticMethodID(env, cls, "allFiles", "()Z");
     if (m) yes = (*env)->CallStaticBooleanMethod(env, cls, m);
-    failed(env, NULL, "allFiles");
+    dxl_err e = { "" };
+    if (failed(env, &e, "allFiles")) dxl_log("%s", dxl_err_msg(&e));
+    static int said = -1;
+    if (said != (yes == JNI_TRUE)) {
+        said = yes == JNI_TRUE;
+        dxl_log("all-files access: %s%s", said ? "granted" : "not granted", m ? "" : " (no allFiles method)");
+    }
     (*env)->DeleteLocalRef(env, cls);
     return yes == JNI_TRUE;
 }

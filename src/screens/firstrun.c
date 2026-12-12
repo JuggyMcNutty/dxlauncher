@@ -2,6 +2,9 @@
  * from; Your profile, what making it will do, shown before it is done --
  * a new profile's too, and a mod's (screens/mods.c). */
 #define _GNU_SOURCE
+#ifdef __ANDROID__
+#include "platform/android/jni.h"
+#endif
 #include "screens/shell.h"
 #include "core/engine_settings.h"
 #include "core/log.h"
@@ -35,12 +38,25 @@ void dxl_page_welcome(dxl_shell *s, dxl_rect r) {
     dxl_ui *ui = &s->ui;
     const dxl_theme *t = &ui->theme;
     float w = r.w < 760 ? r.w : 760;
+#ifdef __ANDROID__
+    /* The finder sees the game's folder with All-files access alone,
+     * which the system's own page grants (platform/android/jni.h) */
+    int may_read = dxl_android_all_files();
+    static const char *const text[] = {
+        "DXLauncher plays your copy of Deus Ex on DXEngine, natively on this device.",
+        ("It keeps its own copy of the game's settings, and your saves and screenshots, in its own "
+         "storage. The game's folder is never written to."),
+        "First, where the game is: copy the game's folder from your PC to the device (Games/DeusEx), "
+        "and allow DXLauncher to read it.",
+    };
+#else
     static const char *const text[] = {
         "DXLauncher plays your copy of Deus Ex on DXEngine, natively on this computer.",
         ("It keeps its own copy of the game's settings, and your saves and screenshots, in your home "
          "folder. The game's folder is never written to."),
         "First, where the game is.",
     };
+#endif
     float content = 0;
     for (size_t i = 0; i < sizeof text / sizeof *text; i++)
         content += dxl_text_size(ui, DXL_FONT_BODY, text[i], w - 44).y + 12;
@@ -53,6 +69,17 @@ void dxl_page_welcome(dxl_shell *s, dxl_rect r) {
         dxl_cut_top(&in, h + 12);
     }
 
+#ifdef __ANDROID__
+    if (!may_read) {
+        int allow = dxl_button(ui, "welcome allow", dxl_cut_left(&buttons, 290), "Allow reading the game",
+                               DXL_W_PRIMARY);
+        dxl_cut_left(&buttons, 12);
+        int quit = dxl_button(ui, "welcome quit", dxl_cut_left(&buttons, 150), "Quit", 0);
+        if (allow) dxl_android_ask_all_files();
+        else if (quit) s->result = 0;
+        return;
+    }
+#endif
     int find = dxl_button(ui, "welcome find", dxl_cut_left(&buttons, 230), "Find the game", DXL_W_PRIMARY);
     dxl_cut_left(&buttons, 12);
     int quit = dxl_button(ui, "welcome quit", dxl_cut_left(&buttons, 150), "Quit", 0);

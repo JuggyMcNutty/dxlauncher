@@ -15,6 +15,14 @@
 #include "platform/os.h"
 #include "platform/process.h"
 
+/* Home again after a clean game by default on the handheld, where leaving
+ * leaves for the device's home screen; the desktop's quits (core/settings_table.c) */
+#ifdef __ANDROID__
+#define RETURN_AFTER_PLAYING 1
+#else
+#define RETURN_AFTER_PLAYING 0
+#endif
+
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -1318,7 +1326,7 @@ int dxl_run_main(int argc, char **argv, const dxl_run_ui *ui, atomic_int *stop) 
          * Home whatever the line asks for (-safe, -changevideo), where Home
          * is shown at all. */
         if (ui && ui->view && !home_unshown && home_wanted(r) &&
-            dxl_ini_get_bool(r->session.ini, "Launcher", "ReturnAfterPlaying", 0)) {
+            dxl_ini_get_bool(r->session.ini, "Launcher", "ReturnAfterPlaying", RETURN_AFTER_PLAYING)) {
             dxl_log("back to Home after playing");
             back_home = 1;
             continue;
