@@ -3,13 +3,13 @@
 # layout with its sticks swapped, then Home: test_ui_scripts.c reads the
 # profile it made.
 pad attach xbox
-wait 2
+wait 0.5
 expect welcome
 key Return
-wait 1
+wait 0.5
 expect find
 key Return
-wait 1
+wait 0.5
 expect import
 find Graphics
 key Left *3
@@ -19,7 +19,7 @@ key Left *3
 key Right *2
 find Make the profile
 key Return
-wait 1.5
+wait 0.5
 expect home
 find Quit
 key Return

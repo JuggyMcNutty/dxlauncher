@@ -1,7 +1,7 @@
 # Home in a window while a second start asks for the big screen, as the
 # app menu's Big screen does with the launcher up (test_ui_scripts.c starts
 # it once this script has run its big off): the window on the big screen.
-wait 2
+wait 0.5
 expect home
 big off
 wait 5

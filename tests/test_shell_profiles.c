@@ -62,7 +62,7 @@ static void test_past_the_most(void) {
  * LAPP.26). */
 static void test_delete_for_good(void) {
     if (geteuid() == 0) {
-        printf("test_delete_for_good: root writes any folder: skipped\n");
+        SKIP_PART("root writes any folder");
         return;
     }
     char *home = dxl_xstrdup(scratch_dir("shell-profiles-good"));

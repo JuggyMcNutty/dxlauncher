@@ -4,7 +4,7 @@
 # sticks' four ways, skipped by A held: kept. Then again, cancelled by B
 # held, its letting go after leaving Settings as it is.
 pad attach raw
-wait 1.5
+wait 0.5
 expect home
 find Settings
 key Return
@@ -129,7 +129,7 @@ wait 0.15
 pad button 1 up
 wait 0.3
 pad button 1 down
-wait 1.3
+wait 0.5
 expect settings Controller
 pad button 1 up
 wait 0.4

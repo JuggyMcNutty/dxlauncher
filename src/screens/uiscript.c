@@ -20,12 +20,27 @@ struct dxl_uiscript {
     int      seek_still;  /* moves in a row the focus stayed put */
     uint32_t seek_from;   /* the focus before the last move */
     SDL_Joystick *pad;    /* a virtual controller's, pad attach's */
+    SDL_JoystickID pad_id;   /* its id, kept past its detach for its removal's events */
     int      failed;      /* a line failed: the script stopped there */
     int      done;        /* every line run: its end mark said */
+    double   expect_by;   /* an expect not yet met: when it fails; 0 for none */
 };
+
+/* How long an expect waits for its page, a frame at a time, before it
+ * fails: a page comes up as the machine's load lets it. */
+#define EXPECT_WAIT 10.0
 
 #define SEEK_TRIES 600
 #define SEEK_TABS  12
+
+int dxl_uiscript_unread(void) {
+    const char *path = getenv("DXL_UI_SCRIPT");
+    if (!path || !*path) return 0;
+    FILE *f = fopen(path, "r");
+    if (!f) return 1;
+    fclose(f);
+    return 0;
+}
 
 dxl_uiscript *dxl_uiscript_open(void) {
     const char *path = getenv("DXL_UI_SCRIPT");
@@ -160,6 +175,7 @@ static void pad(dxl_uiscript *u, const char *arg) {
         if (u->pad) SDL_CloseJoystick(u->pad);
         SDL_JoystickID id = SDL_AttachVirtualJoystick(&d);
         u->pad = id ? SDL_OpenJoystick(id) : NULL;
+        u->pad_id = id;
         if (!u->pad) fail(u, "no virtual controller");
         /* Where it rests, read at once, as a real one's is when SDL opens
          * it: a virtual controller's axes are read only once one moves. */
@@ -248,7 +264,7 @@ static double run_lines(dxl_uiscript *u, dxl_shell *s, double now) {
         /* The line's own text, which stays while the script does. */
         const char *rest = l + strlen(word);
         while (*rest == ' ' || *rest == '\t') rest++;
-        dxl_log("ui script: %s", l);
+        if (u->expect_by == 0) dxl_log("ui script: %s", l);
         if (!strcmp(word, "wait")) {
             u->next = now + atof(arg);
         } else if (!strcmp(word, "key")) {
@@ -300,10 +316,17 @@ static double run_lines(dxl_uiscript *u, dxl_shell *s, double now) {
             if (!strncmp(arg, "settings ", 9) && s->page == DXL_PAGE_SETTINGS && s->dialog == DXL_DIALOG_NONE)
                 snprintf(up, sizeof up, "settings %s", dxl_settings_page((size_t)s->settings_tab));
             if (strcmp(arg, up) != 0) {
+                if (u->expect_by == 0) u->expect_by = now + EXPECT_WAIT;
+                if (now < u->expect_by) {
+                    /* Not up yet: this line again next frame. */
+                    u->at--;
+                    return 0;
+                }
                 char what[200];
                 snprintf(what, sizeof what, "expected %.60s, %s is up", arg, up);
                 fail(u, what);
             }
+            u->expect_by = 0;
         } else if (!strcmp(word, "big")) {
             /* The shell's and the window's: full screen, on the big screen. */
             int want = !strcmp(arg, "on");
@@ -330,6 +353,34 @@ static double run_lines(dxl_uiscript *u, dxl_shell *s, double now) {
     }
     if (u->at >= u->count) return -1;
     return u->next > now ? u->next - now : 0;
+}
+
+int dxl_uiscript_foreign(const dxl_uiscript *u, const SDL_Event *e) {
+    if (!u) return 0;
+    switch (e->type) {
+    case SDL_EVENT_KEY_DOWN: case SDL_EVENT_KEY_UP:
+        return e->key.windowID != 0;
+    case SDL_EVENT_TEXT_INPUT:
+        return e->text.windowID != 0;
+    case SDL_EVENT_TEXT_EDITING:
+        return 1;
+    case SDL_EVENT_MOUSE_MOTION: case SDL_EVENT_MOUSE_BUTTON_DOWN: case SDL_EVENT_MOUSE_BUTTON_UP:
+    case SDL_EVENT_MOUSE_WHEEL:
+    case SDL_EVENT_FINGER_DOWN: case SDL_EVENT_FINGER_UP: case SDL_EVENT_FINGER_MOTION:
+    case SDL_EVENT_FINGER_CANCELED:
+    case SDL_EVENT_PEN_DOWN: case SDL_EVENT_PEN_UP: case SDL_EVENT_PEN_MOTION:
+    case SDL_EVENT_PEN_BUTTON_DOWN: case SDL_EVENT_PEN_BUTTON_UP: case SDL_EVENT_PEN_AXIS:
+        return 1;
+    default:
+        break;
+    }
+    /* A pad's: the script's virtual one's alone. */
+    if (e->type >= SDL_EVENT_JOYSTICK_AXIS_MOTION && e->type <= SDL_EVENT_GAMEPAD_STEAM_HANDLE_UPDATED) {
+        /* jdevice's which is every pad event's first field after the
+         * common ones, as SDL lays them out */
+        return u->pad_id == 0 || e->jdevice.which != u->pad_id;
+    }
+    return 0;
 }
 
 double dxl_uiscript_step(dxl_uiscript *u, dxl_shell *s, double now) {
