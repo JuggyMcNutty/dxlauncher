@@ -264,14 +264,14 @@ static void test_settings_roundtrip(void) {
 }
 
 /* Settings.json edited by hand, then Settings opened and left, nothing
- * changed: one the engine refuses -- a comma before a close, a comma
- * missing -- kept beside the new one, and said. */
+ * changed: one the engine refuses -- a comma before a close -- kept beside
+ * the new one, and said. Which files the reader refuses is
+ * test_engine_settings' and test_json's; this, the page's keeping it. */
 static void test_settings_kept(void) {
     static const char *const files[] = {
         "{\"RenderDevice\": {\"Antialias\": \"MSAA2x\",}}\n",
-        "{\"RenderDevice\": {\"Antialias\": \"MSAA2x\" \"Light\": \"OneX\"}}\n",
     };
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < 1; i++) {
         CHECK_INT(fresh_home(), 0);
         profile_files a, b;
         open_files(&a);
@@ -311,7 +311,27 @@ static void test_recovery(void) {
     open_files(&a);
     char was[32];
     snprintf(was, sizeof was, "%s", dxl_es_choice(a.es, DXL_ES_RENDER_TYPE));
+    /* The probe answered as a machine of Vulkan and OpenGL ES, whatever
+     * this one has: Another renderer... has a second to offer everywhere. */
+    char cli[300], real[310];
+    snprintf(cli, sizeof cli, "%s/dxl-cli", app);
+    snprintf(real, sizeof real, "%s/dxl-cli.real", app);
+    CHECK_INT(rename(cli, real), 0);
+    FILE *f = fopen(cli, "w");
+    CHECK(f != NULL);
+    if (f) {
+        fprintf(f, "#!/bin/sh\n"
+                   "case \" $* \" in *\" --probe \"*)\n"
+                   "    printf '[Probe]\\nProbed=True\\nVulkan=True\\nGLES=True\\nGL=False\\n'\n"
+                   "    exit 0 ;;\n"
+                   "esac\n"
+                   "exec '%s' \"$@\"\n",
+                real);
+        fclose(f);
+        chmod(cli, 0755);
+    }
     CHECK_INT(launch("recovery.script", "crash"), END_CRASH_STATUS);
+    rename(real, cli);
     script_ok();
     char *log = read_home("state/dxlauncher/launcher.log");
     CHECK_INT(count(log, "starting the game:"), 2);
@@ -321,18 +341,16 @@ static void test_recovery(void) {
     CHECK(strstr(first, "-nohard") == NULL);
     CHECK(strstr(second, "-nohard") != NULL);
     CHECK(strstr(second, "-noddraw") == NULL);
-    /* The renderer chosen, when this machine runs more than one. */
+    /* Another renderer chosen, the one after the first offered, and
+     * written as the next run's. */
     open_files(&b);
     char chose[256];
     line_with(log, "renderer: ", 0, chose, sizeof chose);
-    if (chose[0]) {
-        char want[64];
-        snprintf(want, sizeof want, "renderer: %s ", dxl_es_choice(b.es, DXL_ES_RENDER_TYPE));
-        CHECK(strncmp(chose, want, strlen(want)) == 0);
-    } else {
-        fprintf(stderr, "  (one renderer runs here: none chosen; it stays %s)\n", was);
-        CHECK_STR(dxl_es_choice(b.es, DXL_ES_RENDER_TYPE), was);
-    }
+    CHECK(chose[0] != 0);
+    char want[64];
+    snprintf(want, sizeof want, "renderer: %s ", dxl_es_choice(b.es, DXL_ES_RENDER_TYPE));
+    CHECK(strncmp(chose, want, strlen(want)) == 0);
+    CHECK(strcmp(dxl_es_choice(b.es, DXL_ES_RENDER_TYPE), was) != 0);
     free(log);
     close_files(&a);
     close_files(&b);
@@ -966,6 +984,16 @@ static void test_make_waits(void) {
     char looks[32], layout[32];
     first_run("make_waits.script", looks, layout);
     sh("mv '%s/dxl-cli.real' '%s/dxl-cli'", app, app);
+    /* One profile made, by the second Make; the first press went with its
+     * page. Made with Your profile's defaults: the console's As in 2000,
+     * and, no pad attached, the game's own buttons, Classic (a layout is
+     * applied with a pad alone: first_run_defaults' Modern). */
+    char *log = read_home("state/dxlauncher/launcher.log");
+    CHECK_INT(count(log, "] profile default made from "), 1);
+    free(log);
+    CHECK_INT(sh("test \"$(ls '%s/config/dxlauncher/profiles' | wc -l)\" = 1", home), 0);
+    CHECK_STR(looks, "as-in-2000");
+    CHECK_STR(layout, "classic");
 }
 
 /* Your profile's quick setup: as chosen; and as it comes, the console's
