@@ -2,6 +2,8 @@
 #include "ends.h"
 #include "scratch.h"
 #include "core/lastrun.h"
+#include "core/paths.h"
+#include "platform/fs.h"
 #include "platform/os.h"
 
 /* A run's end, written and read back. */
@@ -35,6 +37,22 @@ static void test_record(void) {
     scratch_remove(dir);
     CHECK_INT(dxl_lastrun_load(&back, dir), -1);
     CHECK_INT(back.known, 0);
+}
+
+/* A run's end past 2038, and a file's time: 64 bits on every port, where
+ * Windows' long is 32 (bugs.md LPORT.19). */
+static void test_past_2038(void) {
+    const char *dir = scratch_dir("lastrun-2038");
+    dxl_lastrun r = { .ended = 4102444800LL, .ready = 1, .clean = 1 };   /* 1 January 2100 */
+    CHECK_INT(dxl_lastrun_save(&r, dir, NULL), 0);
+    dxl_lastrun back;
+    CHECK_INT(dxl_lastrun_load(&back, dir), 0);
+    CHECK(back.ended == 4102444800LL);
+    char *f = dxl_path_join(dir, "LastRun.ini");
+    CHECK_INT(dxl_fs_set_mtime(f, 4102444800LL), 0);
+    CHECK(dxl_path_mtime(f) == 4102444800LL);
+    free(f);
+    scratch_remove(dir);
 }
 
 /* A run's start takes the run before's record away; one of a clean end is
@@ -169,6 +187,7 @@ TEST_MAIN_BEGIN
     RUN(test_record);
     RUN(test_audio_line);
     RUN(test_clear_and_shown);
+    RUN(test_past_2038);
     RUN(test_describe);
     RUN(test_log);
     RUN(test_rotate_refused);
