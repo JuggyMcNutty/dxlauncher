@@ -368,6 +368,19 @@ A mod's profile is made as the first run makes one
   mod had is asked about first, "Another mod?": the settings and the saves
   being the old one's, saves made with one mod may not load with another.
 
+**HX's co-op**, the one mod with native code that plays (DXEngine carries
+what its `HX.dll` does): HX's folder -- its `System` as its build ships, with
+HXFix's `HXFix.u` and `HXFix.int` beside its packages and `HXDefault.ini`
+registering HXFix as HXFix's installer leaves it (`EditPackages` and
+`ServerPackages` after HX's, `HXFix.HXFixUdpServerQuery` for HX's query) --
+is made a profile on Mods as any mod is, its natives all the engine's. Its
+host plays the map with `?Listen?Game=HXFix.HXFixGameInfo` as HXFix's "Host
+Co-op" starts `HX.exe` (the profile's next run's words, or the original's
+command line), and its friends join it from Multiplayer by its address,
+their game sent HXFix by the host as a server package (a host of DXEngine
+and a client of DXEngine, each from its own profile, on Liberty Island: the
+client joined as HXFix's player, HXFix in the host's package list).
+
 ## Saves and screenshots
 
 A profile's saves are its `Save` folder's, the engine's `SavePath`: each
