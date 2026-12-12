@@ -42,6 +42,15 @@ extern const char *dxl_test_current;
 
 #define RUN(fn) do { dxl_test_current = #fn; fn(); } while (0)
 
+/* A part of a test this machine cannot run, said: the test ends a skip
+ * (77) once its other checks pass, never an "ok" that ran less than it
+ * names (TEST_MAIN_END; ctest's SKIP_RETURN_CODE for it). */
+static int dxl_test_skipped_parts __attribute__((unused));
+#define SKIP_PART(why) do { \
+    printf("  skipped in %s: %s\n", dxl_test_current, (why)); \
+    dxl_test_skipped_parts++; \
+} while (0)
+
 #define TEST_MAIN_BEGIN int dxl_test_failures = 0; \
                         const char *dxl_test_current = "(none)"; \
                         int main(int argc, char **argv) { (void)argc; (void)argv; \
@@ -49,6 +58,10 @@ extern const char *dxl_test_current;
 #define TEST_MAIN_END   if (dxl_test_failures) { \
                             fprintf(stderr, "%d check(s) failed\n", dxl_test_failures); \
                             return 1; \
+                        } \
+                        if (dxl_test_skipped_parts) { \
+                            printf("skipped: %d part(s), the rest ok\n", dxl_test_skipped_parts); \
+                            return 77; \
                         } \
                         printf("ok\n"); \
                         return 0; }

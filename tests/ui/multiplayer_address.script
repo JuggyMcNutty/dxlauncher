@@ -1,10 +1,10 @@
 # Multiplayer: an address the list does not have, half typed and left with
 # Tab, which joins nothing; then typed whole and joined with Enter.
-wait 2
+wait 0.5
 expect home
 find Multiplayer
 key Return
-wait 1
+wait 0.5
 expect multiplayer
 find Address
 type 10.1.2

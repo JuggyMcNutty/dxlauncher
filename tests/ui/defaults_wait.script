@@ -2,7 +2,7 @@
 # (bugs.md LUI.8): done once it has, on the software renderer where it
 # found no GPU driver. test_ui_scripts.c makes the probe's dxl-cli one that
 # finds none, 3 s slow, and reads Settings.json.
-wait 1.5
+wait 0.5
 expect home
 find Settings
 key Return
@@ -18,6 +18,7 @@ wait 0.3
 expect confirm
 find Reset
 key Return
+# the probe's answer, 3 s off: the page the same before it and after
 wait 5
 expect settings Graphics
 quit

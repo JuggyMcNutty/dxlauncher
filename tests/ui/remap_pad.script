@@ -8,7 +8,7 @@
 # down, the rest skipped -- and Play: test_ui_scripts.c reads User.ini,
 # gamecontrollerdb.txt and what the engine got.
 pad attach xbox
-wait 1.5
+wait 0.5
 expect home
 find Settings
 key Return
@@ -196,7 +196,7 @@ wait 0.5
 expect home
 find Play
 key Return
-wait 2.5
+wait 0.5
 expect recovery
 find Quit
 key Return
