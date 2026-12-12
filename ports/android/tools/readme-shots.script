@@ -1,0 +1,45 @@
+# The README's screenshots (docs/screenshots/), taken on the device by
+# tools/readme-shots.sh: Home, Saves, Settings' Graphics and Controller,
+# Multiplayer's servers, each page's shot as the window draws it. The
+# profile and the game are the device's own; Multiplayer asks the master
+# server, so the device is on the network.
+wait 3
+expect home
+shot SHOTS/home.png
+wait 1
+find Saves
+key Return
+wait 1.5
+expect saves
+shot SHOTS/saves.png
+wait 1
+key Escape
+wait 1
+expect home
+find Settings
+key Return
+wait 1
+find Graphics
+key Return
+wait 1
+expect settings Graphics
+shot SHOTS/graphics.png
+wait 1
+find Controller
+key Return
+wait 1
+expect settings Controller
+shot SHOTS/controller.png
+wait 1
+key Escape
+wait 1
+find Multiplayer
+key Return
+wait 6
+expect multiplayer
+shot SHOTS/multiplayer.png
+wait 1
+key Escape
+wait 1
+find Quit
+key Return

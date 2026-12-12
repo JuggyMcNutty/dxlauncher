@@ -44,6 +44,17 @@ public class DXLauncherActivity extends SDLActivity {
             File data = new File(getFilesDir(), "app-data");
             copyData(data);
             Os.setenv("DXL_APP_DATA", data.getAbsolutePath(), true);
+            // A start's environment changes, "env" (NAME=value each): a UI
+            // script's (DXL_UI_SCRIPT, the port's tools/readme-shots.sh)
+            Intent intent = getIntent();
+            String[] env = intent == null ? null : intent.getStringArrayExtra("env");
+            if (env != null) {
+                for (String e : env) {
+                    int eq = e.indexOf('=');
+                    if (eq > 0)
+                        Os.setenv(e.substring(0, eq), e.substring(eq + 1), true);
+                }
+            }
         } catch (Exception e) {
             Log.e(TAG, "the launcher's environment not set", e);
         }
