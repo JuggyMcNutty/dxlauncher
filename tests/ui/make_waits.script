@@ -2,10 +2,10 @@
 # dxl-cli made slow), then Back: Your profile again once the probe has
 # answered, and nothing made until Make is pressed again;
 # test_ui_scripts.c reads the profile it made.
-wait 2
+wait 0.5
 expect welcome
 key Return
-wait 1
+wait 0.5
 expect find
 key Return
 wait 0.5
@@ -19,11 +19,11 @@ wait 0.5
 expect find
 wait 4
 key Return
-wait 1
+wait 0.5
 expect import
 find Make the profile
 key Return
-wait 1.5
+wait 0.5
 expect home
 find Quit
 key Return

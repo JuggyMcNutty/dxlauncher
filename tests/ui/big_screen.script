@@ -2,7 +2,7 @@
 # which the question takes, not Play -- stayed away from, and not offered
 # again; F11 on and off; Settings' Launcher page's Always, Never and Always
 # again, kept: test_ui_scripts.c reads launcher.ini after.
-wait 2
+wait 0.5
 expect home
 big off
 pad attach xbox

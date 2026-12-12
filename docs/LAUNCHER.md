@@ -1129,10 +1129,13 @@ linux-x86_64 has them but for what is desktop Linux's alone (Lutris'
 database in the finder, the GPU probe of Mesa's CPU drivers and its
 `test_gpu_probe`, which no Windows build has), then the same cross-built for
 Windows, under Proton's wine (Port Ex Machina's `scripts/wine.sh`, CMake's
-emulator), each side by side, all but the host's `test_ui_scripts` with no
-display, each of the host's with a runtime folder of its own
+emulator), each side by side, all but the host's `test_ui_scripts`' groups
+with no display, each of the host's with a runtime folder of its own
 (`XDG_RUNTIME_DIR`, set in `tests/test.h`), removed as it ends: a test's
-launchers leave no lock or channel in the user's. Under Wine run all of
+launchers leave no lock or channel in the user's. A test, or a part of one
+(`SKIP_PART`), that this machine cannot run exits 77, a skip ctest shows,
+never an "ok" that ran less than it names, and only once its other checks
+pass; `dx.sh test` fails on a skip but those it is told of. Under Wine run all of
 them but the POSIX ones, `test_xdg`, `test_icon`,
 `test_finder`, `test_desktop`, `test_desktop_mime_cache`, `test_trash` and
 `test_ui_scripts`, `test_gamefiles` there without its four that fork a
@@ -1298,12 +1301,19 @@ On the desktop's display, `DXL_UI_SCRIPT=<file>` gives the window a script
 of keys, text, controls found by their labels -- given the focus where the
 arrows, a pad's d-pad, reach them, FAILED where they do not -- virtual
 controllers, page
-checks and shots, through its own event queue (`src/screens/uiscript.h`),
+checks -- each waiting up to 10 s for its page, a frame at a time -- and
+shots, through its own event queue (`src/screens/uiscript.h`), the run's
+own input alone: the desk's keys, mouse, fingers and pads are dropped, which
+had pressed the launcher's buttons under a script (bugs.md X.22); a script
+that cannot be read ends the launcher at once, failed,
 `ui script: done` once its last line has run, FAILED for a line that fails
 or one never run: a first run from a fresh home to the game and its clean
 end, a crash into Recovery, and a second start handed over are run that
-way. `test_ui_scripts` runs `tests/ui/`'s, on a profile made from
-`gamefiles/` in a scratch home, with the stub for the engine and no beacon
+way. `test_ui_scripts` runs `tests/ui/`'s, in groups ctest runs side by
+side (`tests/CMakeLists.txt`'s `DXL_UI_GROUPS`, checked to name each of its
+tests once; the big screen's alone holds the screen), on a profile made from
+`gamefiles/` in a scratch home, `HOME` an empty folder of its own so the
+finder meets nothing of the machine's, with the stub for the engine and no beacon
 asked (`DXL_LAN=none`), each to its end and the launcher's exit, whose
 status it checks, and reads what they changed:
 `settings_roundtrip` changes a row of each kind on each page and finds each

@@ -51,11 +51,19 @@ typedef struct dxl_uiscript dxl_uiscript;
 
 /* DXL_UI_SCRIPT's, or NULL when it is not set or cannot be read. */
 dxl_uiscript *dxl_uiscript_open(void);
+/* 1 when DXL_UI_SCRIPT names a script that cannot be read: the run ends at
+ * once, failed, not the window's run of no script awaiting a player. */
+int           dxl_uiscript_unread(void);
 void          dxl_uiscript_free(dxl_uiscript *u);
 
 /* Before a frame at now: the lines whose time has come. Returns the
  * seconds until the next, or -1 when the script is done. */
 double        dxl_uiscript_step(dxl_uiscript *u, dxl_shell *s, double now);
+/* 1 for an event a script's run drops: the machine's own input -- a key, a
+ * text, the mouse, a finger, a pen, a pad not the script's -- which would
+ * move the window under the script's feet (bugs.md X.22). The script's own
+ * keys and text come with no window, the machine's with the one focused. */
+int           dxl_uiscript_foreign(const dxl_uiscript *u, const SDL_Event *e);
 /* After the frame is drawn, before it is presented: a shot asked for. */
 void          dxl_uiscript_shoot(dxl_uiscript *u, SDL_Renderer *r);
 /* At the window's end: 1 when there is no script or it ran to its end;

@@ -1,6 +1,6 @@
 # Settings, a row of each kind in each of their files, then Play: test_ui_scripts.c
 # reads what each change wrote. From Home on a profile just made.
-wait 1.5
+wait 0.5
 expect home
 find Settings
 key Return

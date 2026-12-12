@@ -1517,7 +1517,7 @@ static void test_dxcontroller_patch(void) {
     dxl_patch_info info;
     CHECK_INT(dxl_patch_info_read(DXL_DXC_PATCH_FILE, &info, NULL), 0);
     if (dxl_sha1_file(stock, hex) != 0 || strcmp(hex, info.source_sha1) != 0) {
-        printf("  DXController's patch passed over: the install's DeusEx.u is not the stock one\n");
+        SKIP_PART("DXController's patch passed over: the install's DeusEx.u is not the stock one");
         free(stock);
         return;
     }

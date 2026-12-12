@@ -12,6 +12,9 @@ function(dxl_test name)
     target_include_directories(${name} PRIVATE "${CMAKE_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}")
     target_compile_definitions(${name} PRIVATE DXL_FIXTURES="${DXL_FIXTURES}")
     add_test(NAME ${name} COMMAND ${name})
+    # 77: a test, or a part of one (test.h's SKIP_PART), this machine cannot
+    # run: a skip ctest shows, never a pass
+    set_tests_properties(${name} PROPERTIES SKIP_RETURN_CODE 77)
 endfunction()
 
 dxl_test(test_ini)
@@ -178,6 +181,38 @@ target_compile_definitions(test_ui_scripts PRIVATE
     DXL_UI_SCRIPTS="${CMAKE_CURRENT_SOURCE_DIR}/ui" DXL_GAME="${DXL_ROOT}/gamefiles")
 target_link_libraries(test_ui_scripts PRIVATE Threads::Threads)
 add_dependencies(test_ui_scripts deusex-launcher dxl-cli stub_engine)
-# Its scripts' waits alone some 200 s of its some 250: room for more, and
-# for a loaded machine.
-set_tests_properties(test_ui_scripts PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600)
+# Its tests in groups, each a ctest test of its own, so ctest runs them side
+# by side, each in scratch folders of its own; the script's run takes no
+# input but the script's (bugs.md X.22). The big screen's group alone holds
+# the screen whole: no other group's window beside it.
+set(DXL_UI_GROUPS
+    "pads:test_remap_pad,test_pad_test"
+    "padwizard:test_padwizard_pad_only"
+    "multiplayer:test_multiplayer"
+    "big:test_big_screen"
+    "settings:test_settings_roundtrip,test_settings_kept,test_defaults_wait,test_graphics_then_home"
+    "first:test_first_run,test_make_waits"
+    "play:test_recovery,test_play_refused,test_engine_and_game,test_continue"
+    "pages:test_profiles,test_mods,test_saves_page,test_shots_page")
+set(dxl_ui_all "")
+foreach(group IN LISTS DXL_UI_GROUPS)
+    string(REPLACE ":" ";" parts "${group}")
+    list(GET parts 0 gname)
+    list(GET parts 1 gtests)
+    string(REPLACE "," ";" gtests "${gtests}")
+    list(APPEND dxl_ui_all ${gtests})
+    add_test(NAME test_ui_scripts_${gname} COMMAND test_ui_scripts ${gtests})
+    set_tests_properties(test_ui_scripts_${gname} PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300
+                         LABELS "ui;display;gamefiles")
+endforeach()
+set_tests_properties(test_ui_scripts_big PROPERTIES RESOURCE_LOCK dxl_screen)
+# The ctest test of every one at once: none, but this one's list kept whole
+# against main's (a group forgotten is a test never run).
+set(dxl_ui_once ${dxl_ui_all})
+list(REMOVE_DUPLICATES dxl_ui_once)
+if(NOT dxl_ui_once STREQUAL dxl_ui_all)
+    message(FATAL_ERROR "DXL_UI_GROUPS names a test twice")
+endif()
+list(LENGTH dxl_ui_all dxl_ui_count)
+set_tests_properties(test_ui_scripts PROPERTIES DISABLED TRUE)
+add_test(NAME test_ui_scripts_groups COMMAND test_ui_scripts --count ${dxl_ui_count})

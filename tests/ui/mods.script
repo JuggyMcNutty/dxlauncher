@@ -1,7 +1,7 @@
 # Mods from Profiles: the made-up mod in the launcher's mods folder made a
 # profile of its own on Your profile, the one in use after; Mods again,
 # its row now its profile's; back to Profiles.
-wait 1
+wait 0.5
 expect home
 find Profiles
 key Return
@@ -17,7 +17,7 @@ wait 0.5
 expect import
 find Make the profile
 key Return
-wait 0.8
+wait 0.5
 expect home
 find Profiles
 key Return
