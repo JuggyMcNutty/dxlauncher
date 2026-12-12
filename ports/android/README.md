@@ -59,6 +59,18 @@ stat line, and the log land in `build/android/profile/<label>-*`. `PROFILE_SETTI
 `Settings.json` for the run, the app's own put back after; `PROFILE_ENV`'s words are the
 engine's `--env=` words.
 
+**Scripted runs.** [`tools/devicecap.sh`](tools/devicecap.sh) `<console> <map> [<secs>]` runs
+the engine on the device as DXEngine's `tools/dxcap.sh dxe` runs it on the desktop
+([scripted runs of both engines](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/DEVELOPMENT.md#scripted-runs-of-both-engines))
+and the Xbox 360's `consolecap.sh` on the console: a console class of the DXCapture package,
+built by `dxcap.sh compile`, drives the game, its ini the game's as `dxcap.sh` makes a dxe
+run's, its Settings.json dxcap's Vulkan one without multisampling. It takes `dxcap.sh`'s
+`DXCAP_CONFIG`, `DXCAP_INI`, `DXCAP_USERINI`, `DXCAP_SETTINGS`, `DXCAP_TIMELINE`,
+`DXCAP_FLAGS` and `DXCAP_ENV`, and `DXCAP_SAVES=1` (the run's saves in a folder of its own,
+brought back) and `DXCAP_PUT` (a file put in the run's folder first, a save among them). The
+run's files go to the game's `dxcap` folder on the device, taken away after; its log, shots and
+saves land in `build/dxcap/runs/android-<console>-<time>`.
+
 `--sdltest` builds `tools/sdltest.c` as `libmain.so` in an APK of its own id,
 `io.github.juggymcnutty.dx.engine.sdltest`: SDL3's window full screen, the pad's events
 logged (logcat's tag SDL/APP), the chain proven before the engine enters it.
@@ -111,6 +123,7 @@ On the Mangmi Air X, by `scripts/dx.sh run android`:
 | The main menu | drawn full screen by Vulkan, the right way up on the panel turned by the system |
 | Sound | the menu's music heard, through SDL3's AAudio |
 | The pad | the menus driven by the engine's own pad; no system keyboard on the screen |
+| Saves (`devicecap.sh`'s `SaveConsole` and `LoadConsole`, `DXCAP_SAVES`, `DXCAP_PUT`) | a save made on the device loaded there and on linux-x86_64, and linux-x86_64's loaded on the device: the player, his goals, notes (16-bit characters among them), key and logs as saved, every line the desktop's |
 | Home and back, the screen off and on | the picture and the music stop and come back: SDL3 holds the engine's thread at its next event pump while the app is paused (`SDL_HINT_ANDROID_BLOCK_ON_PAUSE`, on by default) and pauses its sound; the engine makes its Vulkan swapchain again on the new surface |
 
 ## Performance
