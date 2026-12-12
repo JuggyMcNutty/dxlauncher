@@ -140,8 +140,8 @@ add_test(NAME test_gamefiles_saves COMMAND test_gamefiles --saves)
 set_tests_properties(test_gamefiles_saves PROPERTIES SKIP_RETURN_CODE 77)
 
 # The window through its own loop, scripts of input (tests/ui/) driving it,
-# the stub engine in the engine's place: on the desktop's display, skipped
-# without one or without an install in gamefiles/.
+# the stub engine in the engine's place: headless, on gamefiles/'s install
+# or a stand-in of tests/fixtures/install/ where it has none.
 dxl_test(test_ui_scripts)
 target_compile_definitions(test_ui_scripts PRIVATE
     DXL_LAUNCHER="$<TARGET_FILE:deusex-launcher>" DXL_CLI="$<TARGET_FILE:dxl-cli>"
@@ -171,7 +171,7 @@ foreach(group IN LISTS DXL_UI_GROUPS)
     list(APPEND dxl_ui_all ${gtests})
     add_test(NAME test_ui_scripts_${gname} COMMAND test_ui_scripts ${gtests})
     set_tests_properties(test_ui_scripts_${gname} PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300
-                         LABELS "ui;display;gamefiles")
+                         LABELS "ui")
 endforeach()
 # The ctest test of every one at once: none, but this one's list kept whole
 # against main's (a group forgotten is a test never run).
