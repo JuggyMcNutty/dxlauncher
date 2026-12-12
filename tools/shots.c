@@ -7,8 +7,10 @@
  * A kit diagnostic in any frame -- a label cut short, focusables on one
  * another or off the window -- fails it.
  *
- *   dxl-shots [--out=<dir>] [--all] [--only=<shot>] [--fonts=<dir>]
+ *   dxl-shots [--out=<dir>] [--all] [--only=<shot>[+<part>...]] [--fonts=<dir>]
  *   dxl-shots --icon=<px> <file.png>    the launcher's icon, ui/icon.c's
+ *
+ * --only takes the shots whose names hold each of its parts.
  *
  * With --out it writes PNGs for review: every page with the keyboard, Home
  * with each device; --all writes them all.
@@ -837,7 +839,13 @@ static void shoot(scene sc, int si, mode m) {
         snprintf(name, sizeof name, "%s-%dx%d@%.1f-%s", scene_names[sc], z->w, z->h, z->scale, mode_names[m]);
     else
         snprintf(name, sizeof name, "%s-%dx%d-%s", scene_names[sc], z->w, z->h, mode_names[m]);
-    if (only && !strstr(name, only)) return;
+    /* --only=<a>+<b>: a name holding each of the parts */
+    if (only) {
+        char parts[128];
+        snprintf(parts, sizeof parts, "%s", only);
+        for (char *p = strtok(parts, "+"); p; p = strtok(NULL, "+"))
+            if (!strstr(name, p)) return;
+    }
 
     if (kit_for(si) != 0) exit(1);
     static dxl_shell s;
