@@ -912,6 +912,10 @@ byte is copied, the result built in memory and written only if its SHA-1 is
 the header's, whole or not at all (`dxl_path_write_atomic`): a kill or a
 full disk leaves the old file or none.
 
+**On the handheld** DXController is always on (`DXL_DXC_ALWAYS`): no option,
+its row on the Controller page shown on and held so, the test and the mapping
+wizard after it; a mod's profile plays without it, as below.
+
 **The option**, `DXController` in `profile.ini`'s `[Profile]`, is the
 Controller page's first row, on for a new profile. It can be on only for a
 profile of the game itself, not a mod's (the mod is made for the game

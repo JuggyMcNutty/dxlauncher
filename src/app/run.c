@@ -256,7 +256,11 @@ int dxl_run_engine_check(const dxl_session *s, dxl_engine_version *v, char *brie
 }
 
 char *dxl_engine_in(const char *dir) {
+#ifdef __ANDROID__
+    static const char *const names[] = { "libmain.so" };
+#else
     static const char *const names[] = { "DXEngine" DXL_EXE_SUFFIX };
+#endif
     for (size_t i = 0; dir && i < sizeof names / sizeof *names; i++) {
         char *p = dxl_path_join(dir, names[i]);
         if (dxl_path_exists(p) && !dxl_path_is_dir(p) && dxl_fs_is_program(p)) return p;

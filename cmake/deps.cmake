@@ -95,8 +95,23 @@ if(DXL_PORT_DEPS_ENV)
     set(dxl_dep_cmake ${CMAKE_COMMAND} -E env ${DXL_PORT_DEPS_ENV} ${CMAKE_COMMAND})
 endif()
 
+# A port's own SDL3, built before (port.cmake's DXL_PORT_SDL3_PREFIX: Android's
+# shared libSDL3.so, the one the engine and the app's Java are built with,
+# port.sh's port_deps; DXL_PORT_SDL3_LIB its file, libSDL3.a unless named):
+# none built here, SDL3_ttf built against it.
+if(DXL_PORT_SDL3_PREFIX)
+    if(NOT DXL_PORT_SDL3_LIB)
+        set(DXL_PORT_SDL3_LIB libSDL3.a)
+    endif()
+    set(dxl_sdl3_dir "${DXL_PORT_SDL3_PREFIX}/lib/cmake/SDL3")
+    set(dxl_sdl3_lib "${DXL_PORT_SDL3_PREFIX}/lib/${DXL_PORT_SDL3_LIB}")
+    set(dxl_sdl3_version "the port's")
+    add_custom_target(dep_sdl3)
+else()
 dxl_dep(sdl3)
 set(dxl_sdl3_version ${dep_version})
+set(dxl_sdl3_dir "${dxl_prefix}/lib/cmake/SDL3")
+set(dxl_sdl3_lib "${dxl_prefix}/lib/libSDL3.a")
 ExternalProject_Add(dep_sdl3
     URL "${dep_file}" URL_HASH SHA256=${dep_sha256}
     CMAKE_COMMAND ${dxl_dep_cmake}
@@ -107,6 +122,7 @@ ExternalProject_Add(dep_sdl3
         -DSDL_HIDAPI_LIBUSB_SHARED=ON -DSDL_JACK=OFF -DSDL_SNDIO=OFF -DSDL_IBUS=OFF
         -DSDL_LIBURING=OFF -DSDL_CAMERA=OFF
     BUILD_BYPRODUCTS "${dxl_prefix}/lib/libSDL3.a")
+endif()
 
 dxl_dep(freetype)
 ExternalProject_Add(dep_freetype
@@ -125,7 +141,7 @@ ExternalProject_Add(dep_sdl3_ttf
     CMAKE_COMMAND ${dxl_dep_cmake}
     CMAKE_ARGS ${dxl_dep_args} -DBUILD_SHARED_LIBS=OFF -DSDLTTF_VENDORED=OFF -DSDLTTF_SAMPLES=OFF
         -DSDLTTF_HARFBUZZ=OFF -DSDLTTF_PLUTOSVG=OFF
-        -DSDL3_DIR=${dxl_prefix}/lib/cmake/SDL3
+        -DSDL3_DIR=${dxl_sdl3_dir}
         -DFREETYPE_INCLUDE_DIRS=${dxl_prefix}/include/freetype2
         -DFREETYPE_LIBRARY=${dxl_prefix}/lib/libfreetype.a
     BUILD_BYPRODUCTS "${dxl_prefix}/lib/libSDL3_ttf.a")
@@ -141,7 +157,15 @@ ExternalProject_Add(dep_xmp
 message(STATUS "dxl: SDL3 ${dxl_sdl3_version}, SDL3_ttf ${dxl_ttf_version} and libxmp-lite ${dxl_xmp_version}, built here from cmake/deps.lock's sources")
 add_dependencies(dxl_sdl dep_sdl3_ttf dep_xmp)
 target_include_directories(dxl_sdl INTERFACE "${dxl_prefix}/include")
+if(DXL_PORT_SDL3_PREFIX)
+    target_include_directories(dxl_sdl INTERFACE "${DXL_PORT_SDL3_PREFIX}/include")
+endif()
+# The system's libraries the four need: a port's own list where it has no
+# rt, or more (port.cmake's DXL_PORT_SYSTEM_LIBS: Android's)
+if(NOT DEFINED DXL_PORT_SYSTEM_LIBS)
+    set(DXL_PORT_SYSTEM_LIBS m ${CMAKE_DL_LIBS} pthread rt)
+endif()
 target_compile_definitions(dxl_sdl INTERFACE DXL_XMP_LITE LIBXMP_STATIC)
 target_link_libraries(dxl_sdl INTERFACE
-    "${dxl_prefix}/lib/libSDL3_ttf.a" "${dxl_prefix}/lib/libfreetype.a" "${dxl_prefix}/lib/libSDL3.a"
-    "${dxl_prefix}/lib/libxmp-lite.a" m ${CMAKE_DL_LIBS} pthread rt)
+    "${dxl_prefix}/lib/libSDL3_ttf.a" "${dxl_prefix}/lib/libfreetype.a" "${dxl_sdl3_lib}"
+    "${dxl_prefix}/lib/libxmp-lite.a" ${DXL_PORT_SYSTEM_LIBS})

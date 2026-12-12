@@ -7,15 +7,17 @@
 # apksigner), no Gradle. The engine alone for now: no launcher program yet.
 PORT_DESC="Android (arm64-v8a, API 30+): DXEngine as an app, cross-built by the NDK"
 PORT_ENGINE=1
-PORT_LAUNCHER=""
+PORT_LAUNCHER="libdxlauncher.so"
 PORT_ENGINE_FILES="libmain.so DXEngine.pk3"
 
 # The device, adb over Wi-Fi: its mDNS name, which adb connects to at
 # whatever port Wireless debugging has (README.md, Build and run), or an
 # address:port.
 DEVICE=${DEVICE:-adb-MQ66142509142584-k4taB7._adb-tls-connect._tcp}
-# The engine-alone app's id, debug-signed, never released (README.md).
-ANDROID_APP_ID=io.github.juggymcnutty.dx.engine
+# The app's id, permanent, as its release key is (phase 3's; a debug key's
+# until then). The engine-alone app's, io.github.juggymcnutty.dx.engine, is
+# gone with the launcher.
+ANDROID_APP_ID=io.github.juggymcnutty.dx
 
 # What the build takes, each a zip or tarball pinned by our own SHA256
 # (Google's index gives SHA1 alone): the SDK's packages from
@@ -164,7 +166,7 @@ and_apk() {
     and_env
     ANDROID_SDK="$ANDROID_SDK" ANDROID_BUILD_TOOLS="$ANDROID_BUILD_TOOLS" ANDROID_API="$ANDROID_API" \
     ANDROID_TARGET_API="$ANDROID_TARGET_API" SDL3_JAVA="$AND_PREFIX/share/sdl3-java" \
-    APK_ID="${APK_ID:-$ANDROID_APP_ID}" APK_LABEL="${APK_LABEL:-DXEngine}" \
+    APK_ID="${APK_ID:-$ANDROID_APP_ID}" APK_LABEL="${APK_LABEL:-Deus Ex}" \
     APK_VERSION_CODE="${APK_VERSION_CODE:-1}" APK_VERSION_NAME="${APK_VERSION_NAME:-0.1}" \
     APK_KEYSTORE="$DX_DEPS/android-debug.keystore" "$PORT_DIR/tools/apk.sh" "$@"
 }
@@ -185,7 +187,7 @@ and_sdltest() {
     "$cc" -O2 -Wall -Wextra -fPIC -shared -Wl,-z,max-page-size=16384 -I"$AND_PREFIX/include" \
         -o "$d/lib/libmain.so" "$PORT_DIR/tools/sdltest.c" -L"$AND_PREFIX/lib" -lSDL3
     cp "$AND_PREFIX/lib/libSDL3.so" "$(and_libcxx)" "$d/lib/"
-    APK_ID="$ANDROID_APP_ID.sdltest" APK_LABEL="DX SDL test" and_apk "$d/sdltest.apk" "$d/lib"
+    APK_ID="$ANDROID_APP_ID.sdltest" APK_LABEL="DX SDL test" APK_LAUNCHER=0 and_apk "$d/sdltest.apk" "$d/lib"
     say "built $d/sdltest.apk"
 }
 
@@ -203,27 +205,32 @@ and_sdltest_run() {
     and_adb logcat -d -s SDL SDL/APP DEBUG AndroidRuntime libc | tail -n 80
 }
 
-# The staged app keeps the engine's files as stage copies them, which
-# scripts/dx.sh check and run look for, and the APK made of them,
-# DXEngine.apk: libmain.so stripped (the NDK's build keeps its debug
-# information, which addr2line reads from build/android/engine's), libSDL3.so
-# and libc++_shared.so beside it; DXEngine.pk3 an asset, which DXActivity
-# copies out at a first start; the notices in the assets' licenses/. The
-# APK's inputs in build/android/apk.
+# The staged app keeps the launcher's install (libdxlauncher.so, libdxlcli.so,
+# data/) and the engine's files as stage copies them, which scripts/dx.sh
+# check and run look for, and the APK made of them, DeusEx.apk: the
+# libraries stripped (the builds keep their debug information, which addr2line
+# reads from build/android/engine's and the launcher's build), libSDL3.so and
+# libc++_shared.so beside them; the launcher's data/ and DXEngine.pk3
+# assets, which the activities copy out; the notices in the assets'
+# licenses/. The APK's inputs in build/android/apk.
 port_stage() {
-    local in="$BUILD/apk" strip
+    local in="$BUILD/apk" strip f
     strip="$ANDROID_NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
     rm -rf "$in"
     mkdir -p "$in/lib" "$in/assets/licenses"
-    "$strip" --strip-unneeded -o "$in/lib/libmain.so" "$APP/libmain.so"
+    for f in libmain.so libdxlauncher.so libdxlcli.so; do
+        "$strip" --strip-unneeded -o "$in/lib/$f" "$APP/$f"
+    done
     cp "$AND_PREFIX/lib/libSDL3.so" "$(and_libcxx)" "$in/lib/"
     cp "$APP/DXEngine.pk3" "$in/assets/"
+    cp -a "$APP/data" "$in/assets/data"
+    cp "$APP/THIRD-PARTY.md" "$in/assets/licenses/"
     # The engine's settings at a first start (apk/engine-settings.json, the
     # README's Performance), which DXActivity seeds Settings.json from; the
     # launcher's data/ takes them over with the launcher
     cp "$PORT_DIR/apk/engine-settings.json" "$in/assets/engine-settings.json.default"
     cp "$APP/DXEngine-LICENSE.md" "$AND_PREFIX/share/sdl3-java/SDL3-LICENSE.txt" "$in/assets/licenses/"
-    and_apk "$APP/DXEngine.apk" "$in/lib" "$in/assets"
+    APK_LAUNCHER=1 and_apk "$APP/DeusEx.apk" "$in/lib" "$in/assets"
 }
 
 # The game's own folders, from the gamefiles/ beside the repositories, as
@@ -244,7 +251,9 @@ port_deploy() {
             *) die "deploy takes --game and --run, not '$a'" ;;
         esac
     done
-    and_adb install -r "$APP/DXEngine.apk"
+    # The engine-alone app of phase 1 gone, where it is still there
+    and_adb uninstall "$ANDROID_APP_ID.engine" >/dev/null 2>&1 || true
+    and_adb install -r "$APP/DeusEx.apk"
     and_adb shell appops set "$ANDROID_APP_ID" MANAGE_EXTERNAL_STORAGE allow
     if [ "$game" = 1 ]; then
         local g="$DX_ROOT/gamefiles" d t
@@ -265,10 +274,21 @@ port_deploy() {
     [ "$run" = 0 ] || port_run
 }
 
-# run [engine words]: the engine started, its words the given ones, by
-# default the game in AND_GAME_DIR; its log (logcat's DXEngine and SDL
-# lines) printed until the app ends.
+# The engine's process, the app's ":game" (DXActivity's, the manifest's).
+AND_GAME_PROC="$ANDROID_APP_ID:game"
+
+# run [--launcher | engine words]: the engine started by itself, its words the
+# given ones, by default the game in AND_GAME_DIR, its log (logcat's DXEngine
+# and SDL lines) printed until it ends; --launcher starts the app as the home
+# screen does, DXLauncher first, and prints the launcher's and the game's
+# lines until it is stopped (Ctrl-C).
 port_run() {
+    if [ "${1:-}" = --launcher ]; then
+        and_adb shell am force-stop "$ANDROID_APP_ID"
+        and_adb logcat -c
+        and_adb shell am start -W -n "$ANDROID_APP_ID/io.github.juggymcnutty.dx.DXLauncherActivity"
+        exec "$ANDROID_SDK/platform-tools/adb" -s "$DEVICE" logcat -v time -s DXLauncher DXEngine SDL SDL/APP DXActivity DEBUG AndroidRuntime libc
+    fi
     local words=("$@") joined w
     [ "${#words[@]}" -gt 0 ] || words=("$AND_GAME_DIR")
     joined=""
@@ -281,7 +301,7 @@ port_run() {
     and_adb shell am start -W -n "$ANDROID_APP_ID/io.github.juggymcnutty.dx.DXActivity" --esa args "$joined"
     local pid=""
     for w in $(seq 1 20); do
-        pid="$(and_adb shell pidof "$ANDROID_APP_ID" 2>/dev/null | tr -d '\r' || true)"
+        pid="$(and_adb shell pidof "$AND_GAME_PROC" 2>/dev/null | tr -d '\r' || true)"
         [ -z "$pid" ] || break
         sleep 0.5
     done
@@ -291,7 +311,7 @@ port_run() {
     # The engine's end is SDL's "Finished main function", or the process gone
     # (a crash): Android keeps a finished app's process cached, and adb's
     # shell may not signal it (kill -0 is refused); stopped after
-    while [ "$(and_adb shell pidof "$ANDROID_APP_ID" 2>/dev/null | tr -d '\r')" = "$pid" ] &&
+    while [ "$(and_adb shell pidof "$AND_GAME_PROC" 2>/dev/null | tr -d '\r')" = "$pid" ] &&
         ! and_adb logcat -d --pid="$pid" -s SDL 2>/dev/null | grep -q 'Finished main function'; do
         sleep 2
     done

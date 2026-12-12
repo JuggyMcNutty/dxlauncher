@@ -15,16 +15,32 @@
 #include <string.h>
 
 #define LAUNCHER "Launcher"
+#ifdef __ANDROID__
+/* Android's engine is the app's own library, beside the launcher's in the
+ * app's native libraries (ports/android), started in ":game" by an intent
+ * (platform/android/process.c) */
+#define ENGINE_NAME "libmain.so"
+#else
 #define ENGINE_NAME "DXEngine" DXL_EXE_SUFFIX
+#endif
 
 int dxl_session_open(dxl_session *s, const char *profile_id, dxl_err *err) {
     memset(s, 0, sizeof *s);
     if (dxl_xdg_open(&s->xdg, err) != 0) return -1;
 
+#ifdef __ANDROID__
+    /* Android's app is no folder: its libraries are the system's folder of
+     * them (DXL_APP_LIBS, the activity's), the engine among them, and its
+     * data/ copied out of the APK into its files folder (DXL_APP_DATA) */
+    const char *libs = getenv("DXL_APP_LIBS"), *data = getenv("DXL_APP_DATA");
+    s->app_dir = dxl_xstrdup(libs && *libs ? libs : ".");
+    s->data_dir = data && *data ? dxl_xstrdup(data) : dxl_path_join(s->app_dir, "data");
+#else
     char *self = dxl_path_self();
     s->app_dir = self ? dxl_path_dirname(self) : dxl_xstrdup(".");
     free(self);
     s->data_dir = dxl_path_join(s->app_dir, "data");
+#endif
 
     s->ini_path = dxl_path_join(s->xdg.config, "launcher.ini");
     s->ini = dxl_ini_load_utf8(s->ini_path, NULL);

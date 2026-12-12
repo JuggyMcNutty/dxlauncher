@@ -149,6 +149,12 @@ if(DXL_PORT_INCLUDE_DIRS)
 endif()
 find_package(Threads REQUIRED)
 target_link_libraries(dxl_platform PUBLIC dxl_core ${CMAKE_DL_LIBS} Threads::Threads)
+# Android's calls into the activity's Java (src/platform/android/jni.c), by
+# SDL3's JNI environment.
+if(ANDROID)
+    target_sources(dxl_platform PRIVATE src/platform/android/jni.c)
+    target_link_libraries(dxl_platform PUBLIC dxl_sdl)
+endif()
 
 # One start of the launcher and the game it plays (src/app/run.h), shared
 # by both programs.
@@ -206,9 +212,19 @@ target_link_libraries(dxl_screens PUBLIC dxl_ui dxl_app)
 
 # deusex-launcher, the launcher; dxl-cli, the same with no window, for
 # scripts and for looking.
-add_executable(deusex-launcher src/main.c)
+# On Android each is a library SDL3's activity loads and calls the main of
+# as SDL_main (SDL_main.h): libdxlauncher.so, the app's first activity's,
+# and libdxlcli.so, its GPU probe's in the game's process (ports/android).
+if(ANDROID)
+    add_library(deusex-launcher SHARED src/main.c)
+    set_target_properties(deusex-launcher PROPERTIES OUTPUT_NAME dxlauncher)
+    add_library(dxl-cli SHARED src/cli_main.c)
+    set_target_properties(dxl-cli PROPERTIES OUTPUT_NAME dxlcli)
+else()
+    add_executable(deusex-launcher src/main.c)
+    add_executable(dxl-cli src/cli_main.c)
+endif()
 target_link_libraries(deusex-launcher PRIVATE dxl_screens)
-add_executable(dxl-cli src/cli_main.c)
 target_link_libraries(dxl-cli PRIVATE dxl_app)
 foreach(program deusex-launcher dxl-cli)
     target_compile_definitions(${program} PRIVATE DXL_VERSION="${DXL_VERSION}")
@@ -220,17 +236,19 @@ endforeach()
 
 # dxl-shots: every page drawn offscreen, for review and for the tests
 # (tools/shots.c). Not part of the app.
+if(NOT ANDROID)
 add_executable(dxl-shots tools/shots.c)
 target_link_libraries(dxl-shots PRIVATE dxl_screens)
 target_compile_definitions(dxl-shots PRIVATE DXL_SHOTS_FONTS="${DXL_ROOT}/data/fonts")
 # The scenes' saves, written as the tests write theirs (tests/upkg_writer.h).
 target_include_directories(dxl-shots PRIVATE tests)
+endif()
 
 # The app as it ships, one flat folder (cmake --install <build> --prefix
 # <app>; Port Ex Machina's scripts/dx.sh stage adds the engine): the
 # programs, data/ and the notices of what is in them; DXController's files
 # by cmake/dxcontroller.cmake.
-install(TARGETS deusex-launcher dxl-cli RUNTIME DESTINATION .)
+install(TARGETS deusex-launcher dxl-cli RUNTIME DESTINATION . LIBRARY DESTINATION .)
 install(FILES data/renderers.ini data/engine-settings.json.default DESTINATION data)
 install(DIRECTORY data/fonts DESTINATION data)
 install(FILES THIRD-PARTY.md DESTINATION .)

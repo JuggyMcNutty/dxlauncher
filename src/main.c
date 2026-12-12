@@ -10,6 +10,11 @@
 
 #include <stdio.h>
 #include <string.h>
+#ifdef __ANDROID__
+/* SDL3's activity loads this library, libdxlauncher.so, and calls its
+ * main as SDL_main (ports/android) */
+#include <SDL3/SDL_main.h>
+#endif
 
 #ifndef DXL_VERSION
 #define DXL_VERSION "unversioned"

@@ -14,10 +14,19 @@ import java.nio.charset.StandardCharsets;
 import org.libsdl.app.SDLActivity;
 
 /**
- * SDL3's activity, with what the engine finds on the desktop made here
- * before it starts:
- * - its words, the intent's extra "args", a string array (`adb shell am
- *   start --esa args a,b`); none from the home screen;
+ * The engine's activity, SDL3's: started from the home screen, by
+ * `adb shell am start`, or by DXLauncherActivity in this app's ":game"
+ * process (the manifest). Before SDL loads the engine:
+ * - its words, the intent's extra "args", a string array; none from the
+ *   home screen;
+ * - the environment's changes, "env" (NAME=value each), set in this
+ *   process, the launcher's line among them (DXL_LAUNCHER_SOCKET), and its
+ *   log ("log": the engine's stdout and stderr appended there,
+ *   DXL_LOG_FILE) and its end ("end": its exit code written there as it
+ *   ends, DXL_LAUNCHER_END), its folder ("workdir", DXL_WORKDIR);
+ * - "mode" capture: a short run of words ("--version", "--audit-natives=",
+ *   or the launcher's GPU probe, libdxlcli.so's main, by "--probe"), no
+ *   window of its own kept;
  * - HOME, XDG_CONFIG_HOME and XDG_DATA_HOME the app's files folder, where
  *   the engine keeps its own (config/DXEngine) and looks for DXEngine.pk3
  *   (share/dxengine);
@@ -36,11 +45,57 @@ public class DXActivity extends SDLActivity {
     protected void onCreate(Bundle savedInstanceState) {
         try {
             prepareFiles();
+            takeEnvironment(getIntent());
         } catch (Exception e) {
             Log.e(TAG, "the engine's files not made ready", e);
         }
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+
+    // The launcher's changes to this process's environment, and the run's
+    // files, before the engine's library is loaded
+    private void takeEnvironment(Intent intent) throws Exception {
+        if (intent == null)
+            return;
+        String[] env = intent.getStringArrayExtra("env");
+        if (env != null) {
+            for (String e : env) {
+                int eq = e.indexOf('=');
+                if (eq > 0)
+                    Os.setenv(e.substring(0, eq), e.substring(eq + 1), true);
+                else if (eq < 0)
+                    Os.unsetenv(e);
+            }
+        }
+        String log = intent.getStringExtra("log");
+        if (log != null)
+            Os.setenv("DXL_LOG_FILE", log, true);
+        String end = intent.getStringExtra("end");
+        if (end != null)
+            Os.setenv("DXL_LAUNCHER_END", end, true);
+        String line = intent.getStringExtra("line");
+        if (line != null)
+            Os.setenv("DXL_LAUNCHER_SOCKET", line, true);
+        String workdir = intent.getStringExtra("workdir");
+        if (workdir != null)
+            Os.setenv("DXL_WORKDIR", workdir, true);
+    }
+
+    // A capture of the launcher's GPU probe runs the launcher's own probe,
+    // libdxlcli.so's main, in this process: a driver that crashes takes
+    // this process, not the launcher's
+    @Override
+    protected String getMainSharedObject() {
+        if (isProbe())
+            return getContext().getApplicationInfo().nativeLibraryDir + "/libdxlcli.so";
+        return super.getMainSharedObject();
+    }
+
+    private boolean isProbe() {
+        Intent intent = getIntent();
+        String[] args = intent == null ? null : intent.getStringArrayExtra("args");
+        return args != null && args.length > 0 && "--probe".equals(args[0]);
     }
 
     private void prepareFiles() throws Exception {
@@ -103,5 +158,15 @@ public class DXActivity extends SDLActivity {
         Intent intent = getIntent();
         String[] args = intent == null ? null : intent.getStringArrayExtra("args");
         return args == null ? new String[0] : args;
+    }
+
+    // The game over, this process with it: a finished engine is never
+    // started again in it (SDL starts once a process), and the launcher
+    // under it comes back
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (isFinishing())
+            System.exit(0);
     }
 }

@@ -194,13 +194,13 @@ a logcat -c
 a shell am start -W -n "$APP_ID/io.github.juggymcnutty.dx.DXActivity" --esa args "$joined" >/dev/null
 pid=""
 for _ in $(seq 1 20); do
-    pid="$(a shell pidof "$APP_ID" 2>/dev/null | tr -d '\r' || true)"
+    pid="$(a shell pidof "$APP_ID:game" 2>/dev/null | tr -d '\r' || true)"
     [ -z "$pid" ] || break
     sleep 0.5
 done
 [ -n "$pid" ] || die "the app did not start"
 end=$((SECONDS + secs + 120))
-while [ "$(a shell pidof "$APP_ID" 2>/dev/null | tr -d '\r')" = "$pid" ] &&
+while [ "$(a shell pidof "$APP_ID:game" 2>/dev/null | tr -d '\r')" = "$pid" ] &&
     ! a logcat -d --pid="$pid" -s SDL 2>/dev/null | grep -q 'Finished main function'; do
     [ "$SECONDS" -lt "$end" ] || { say "warning: the engine still ran $((secs + 120)) s after its start: stopped"; break; }
     sleep 3

@@ -251,6 +251,13 @@ static int list_servers(const char *master) {
     return 0;
 }
 
+#ifdef __ANDROID__
+/* SDL3's activity loads this library, libdxlcli.so, in the game's process
+ * and calls SDL_main with the words, its output to the run's capture file
+ * (ports/android, the GPU probe's run) */
+#define main SDL_main
+__attribute__((visibility("default")))
+#endif
 int main(int argc, char **argv) {
     int mode = 0;
     for (int i = 1; i < argc; i++) {

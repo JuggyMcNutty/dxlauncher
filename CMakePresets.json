@@ -22,11 +22,18 @@
       "inherits": "port",
       "displayName": "Linux aarch64 (cross from a PC, native on aarch64)",
       "toolchainFile": "${sourceDir}/ports/linux-aarch64/toolchain-c.cmake"
+    },
+    {
+      "name": "android",
+      "inherits": "port",
+      "displayName": "Android arm64-v8a, API 30 (the NDK's)",
+      "toolchainFile": "${sourceDir}/ports/android/toolchain-c.cmake"
     }
   ],
   "buildPresets": [
     { "name": "linux-x86_64",    "configurePreset": "linux-x86_64" },
-    { "name": "linux-aarch64",   "configurePreset": "linux-aarch64" }
+    { "name": "linux-aarch64",   "configurePreset": "linux-aarch64" },
+    { "name": "android",         "configurePreset": "android" }
   ],
   "testPresets": [
     {

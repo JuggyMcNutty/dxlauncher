@@ -26,9 +26,29 @@ export PATH="$JAVA_HOME/bin:$PATH"
 w="$(mktemp -d)"
 trap 'rm -rf "$w"' EXIT
 
-# The manifest, the app's id and label in it
-sed -e "s/@APK_ID@/$APK_ID/g" -e "s/@APK_LABEL@/$APK_LABEL/g" \
-    "$port/apk/AndroidManifest.xml" > "$w/AndroidManifest.xml"
+# The manifest, the app's id and label in it; with the launcher
+# (APK_LAUNCHER=1) its activity the first, the engine's in ":game", else the
+# engine's the first, in the app's own process
+filter='<intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>'
+if [ "${APK_LAUNCHER:-0}" = 1 ]; then
+    launcher="<activity android:name=\"io.github.juggymcnutty.dx.DXLauncherActivity\" android:label=\"$APK_LABEL\" android:launchMode=\"singleTask\" android:screenOrientation=\"sensorLandscape\" android:configChanges=\"layoutDirection|locale|grammaticalGender|fontScale|fontWeightAdjustment|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation\" android:exported=\"true\">$filter</activity>"
+    process='android:process=":game"'
+    game_filter=''
+else
+    launcher=''
+    process=''
+    game_filter="$filter"
+fi
+python3 -I - "$port/apk/AndroidManifest.xml" "$w/AndroidManifest.xml" "$APK_ID" "$APK_LABEL" \
+    "$launcher" "$process" "$game_filter" <<'PY'
+import sys
+src, out, app, label, launcher, process, game_filter = sys.argv[1:]
+s = open(src).read()
+for k, v in (('@APK_ID@', app), ('@APK_LABEL@', label), ('@APK_LAUNCHER_ACTIVITY@', launcher),
+             ('@APK_GAME_PROCESS@', process), ('@APK_GAME_FILTER@', game_filter), ('@APK_LAUNCHER@', '')):
+    s = s.replace(k, v)
+open(out, 'w').write(s)
+PY
 link=(link -o "$w/base.apk" --manifest "$w/AndroidManifest.xml" -I "$jar"
     --min-sdk-version "$ANDROID_API" --target-sdk-version "$ANDROID_TARGET_API"
     --version-code "$APK_VERSION_CODE" --version-name "$APK_VERSION_NAME" --debug-mode)
