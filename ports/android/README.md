@@ -49,6 +49,10 @@ asset. At a start `DXActivity` sets `HOME`, `XDG_CONFIG_HOME` and `XDG_DATA_HOME
 files folder, where the engine keeps its own as on the desktop, copies `DXEngine.pk3` there at
 the first start of each install, and keeps the screen on.
 
+At a first start `DXActivity` writes the engine's `Settings.json` from
+`apk/engine-settings.json`, the device's defaults ([Performance](#performance)): Vulkan, no
+multisampling, vsync, the scene at a render scale of 0.67.
+
 `deploy` installs the APK and gives it All-files access (`appops`), which a player grants in
 Settings; `--game` pushes `gamefiles/`'s game folders to `/sdcard/Games/DeusEx`, `--run` runs
 it after. `run` starts the engine with its words (the game's folder if none; no word with a
@@ -90,8 +94,8 @@ on its own.
 Begun from `linux-aarch64`. The port's folder, `ports/android/`: `port.sh`, the SDK's and the
 JDK's pins and their fetch, SDL3's build, the APK's staging, the device's deploy and run;
 `toolchain-cxx.cmake`, the NDK's; `engine.cmake`, SDL3 alone and its sound; `port.cmake`, a
-stub until the launcher builds; `apk/`, the manifest and the activity; `tools/`, `apk.sh` and
-`sdltest.c`. The engine is DXEngine's `android` branch: `libmain.so`, its run on a thread of
+stub until the launcher builds; `apk/`, the manifest, the activity and the engine's default
+settings; `tools/`, `apk.sh`, `sdltest.c`, `devicecap.sh` and its settings file. The engine is DXEngine's `android` branch: `libmain.so`, its run on a thread of
 16 MB, its log to logcat (its `docs/ENGINE.md`, running on our devices).
 
 ## The device, as measured
@@ -119,7 +123,7 @@ probes built by the NDK and run from `/data/local/tmp`.
 
 ## Verified
 
-On the Mangmi Air X, by `scripts/dx.sh run android`:
+On the Mangmi Air X, by `scripts/dx.sh run android` and `tools/devicecap.sh`:
 
 | What | How it went |
 |---|---|
@@ -130,9 +134,6 @@ On the Mangmi Air X, by `scripts/dx.sh run android`:
 | A session (`PlayMemConsole`, `Session`): a new game from the menu by `ShowIntro`, the intro, Liberty Island toured, a quick save and its load, the island toured again, UNATCO HQ held 30 s | played through to its exit, no error |
 | DXCapture's rendering consoles at 1920x1080 against linux-x86_64's, both with gamma-corrected shots (`tools/dxcap/shots.py`) | `TileConsole`, `LightConsole`, `FaceConsole` and `MirrorConsole` alike, their logged lines too, each block within the desktop's (RMSE 0.1 to 2.8 grey levels, correlation 0.993 or more); `MeshConsole` alike but for the crates and the barrel caught a fraction of a unit higher as they settle |
 | Home and back, the screen off and on | the picture and the music stop and come back: SDL3 holds the engine's thread at its next event pump while the app is paused (`SDL_HINT_ANDROID_BLOCK_ON_PAUSE`, on by default) and pauses its sound; the engine makes its Vulkan swapchain again on the new surface |
-
-A first start writes the engine's `Settings.json` from `apk/engine-settings.json`, the defaults
-the profile below chose: Vulkan, no multisampling, vsync, render scale 1.
 
 ## Performance
 
@@ -149,8 +150,9 @@ milliseconds a frame by the engine's `stat fps`, its line read from the shot, th
 | Vulkan | Off | off | 0.67 | 41.6 | 24.0 | 16.8 |
 | GL ES 3.2 | Off | off | 1 | 16.7 | 60.0 | 50.3 |
 
-GL ES has no S3TC on the Adreno: its BC1 textures are decoded on the CPU. The frame is the
-GPU's: the render scale moves it most.
+The render scale moves the frame most, Render with it (27.5 ms to 16.8): where the drawing's
+time goes on this device, the CPU's work or its wait for the GPU, is not measured. The defaults are the fourth row's
+with vsync. GL ES has no S3TC on the Adreno: its BC1 textures are decoded on the CPU.
 
 ## Gotchas
 

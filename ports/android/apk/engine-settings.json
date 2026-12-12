@@ -6,7 +6,7 @@
     "GammaCorrectScreenshots": true
   },
   "Performance": {
-    "RenderScale": 1
+    "RenderScale": 0.67
   },
   "Gamepad": {
     "Enabled": true
