@@ -39,7 +39,7 @@ static void test_delete(void) {
  * as root, whom no mode stops. */
 static void test_delete_profile_part(void) {
     if (geteuid() == 0) {
-        printf("test_delete_profile_part: as root: skipped\n");
+        SKIP_PART("as root, which writes any folder");
         return;
     }
     char *home = dxl_xstrdup(scratch_dir("delete-part"));
