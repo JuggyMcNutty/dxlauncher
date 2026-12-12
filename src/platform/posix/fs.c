@@ -220,7 +220,7 @@ char *dxl_fs_temp_dir(void) {
 }
 
 int dxl_fs_set_mtime(const char *path, long long when) {
-    struct timeval tv[2] = { { when, 0 }, { when, 0 } };
+    struct timeval tv[2] = { { (time_t)when, 0 }, { (time_t)when, 0 } };
     return utimes(path, tv);
 }
 
