@@ -1049,7 +1049,7 @@ static int play(dxl_run *r, const dxl_run_ui *ui, atomic_int *stop, const dxl_en
     dxl_lastrun *last = &r->last;
     memset(last, 0, sizeof *last);
     last->known = 1;
-    last->ended = (long)time(NULL);
+    last->ended = (long long)time(NULL);
     last->status = r->played.started ? r->played.status : 127;
     last->signal = r->played.signal;
     last->ready = r->played.ready;

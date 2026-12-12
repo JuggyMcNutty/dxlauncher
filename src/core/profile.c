@@ -593,7 +593,7 @@ static int copy_whole(const char *src, const char *dst, copy_job *j, dxl_err *er
     int folder = dxl_path_is_dir(src);
     int rc = folder ? dxl_path_copy_dir(src, tmp, copied_one, j, err) : dxl_path_copy(src, tmp, err);
     if (rc == 0 && !folder) {
-        long when = dxl_path_mtime(src);
+        long long when = dxl_path_mtime(src);
         if (when >= 0) dxl_fs_set_mtime(tmp, when);
         if (copied_one(j, dxl_path_size(tmp)) != 0) {
             dxl_err_set(err, "the copy was cancelled");
