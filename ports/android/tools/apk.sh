@@ -9,7 +9,8 @@
 # ANDROID_BUILD_TOOLS, ANDROID_TARGET_API, ANDROID_API, JAVA_HOME, SDL3_JAVA
 # (SDL3's android-project java/ folder, of the one version libSDL3.so is
 # built from), APK_ID, APK_LABEL, APK_VERSION_CODE, APK_VERSION_NAME,
-# APK_KEYSTORE (a debug key: made there at first use); APK_ICONS, a folder
+# APK_KEYSTORE (a debug key: made there at first use), or ANDROID_KEYSTORE
+# and its passwords (the release key, below); APK_ICONS, a folder
 # of the icon's PNGs by density (none: Android's default icon).
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -86,12 +87,28 @@ cp "$libs"/*.so "$w/lib/lib/arm64-v8a/"
 
 "$bt/zipalign" -f -P 16 4 "$w/base.apk" "$w/aligned.apk"
 
-if [ ! -f "$APK_KEYSTORE" ]; then
-    mkdir -p "$(dirname "$APK_KEYSTORE")"
-    keytool -genkeypair -keystore "$APK_KEYSTORE" -storepass android -keypass android \
-        -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
-        -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1 || die "no debug key made"
+# The release key where ANDROID_KEYSTORE names one (CI's, from the owner's
+# secrets: ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD,
+# each passed to apksigner by the environment, never a command line); else
+# the debug key, made at its first use
+if [ -n "${ANDROID_KEYSTORE:-}" ]; then
+    [ -f "$ANDROID_KEYSTORE" ] || die "no keystore $ANDROID_KEYSTORE"
+    [ -n "${ANDROID_KEYSTORE_PASSWORD:-}" ] && [ -n "${ANDROID_KEY_ALIAS:-}" ] ||
+        die "ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS are needed with ANDROID_KEYSTORE"
+    export ANDROID_KEY_PASSWORD="${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
+    "$bt/apksigner" sign --ks "$ANDROID_KEYSTORE" --ks-key-alias "$ANDROID_KEY_ALIAS" \
+        --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
+        --out "$out" "$w/aligned.apk"
+    echo "signed with the release key ($ANDROID_KEY_ALIAS)" >&2
+else
+    if [ ! -f "$APK_KEYSTORE" ]; then
+        mkdir -p "$(dirname "$APK_KEYSTORE")"
+        keytool -genkeypair -keystore "$APK_KEYSTORE" -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1 || die "no debug key made"
+    fi
+    "$bt/apksigner" sign --ks "$APK_KEYSTORE" --ks-pass pass:android --key-pass pass:android \
+        --out "$out" "$w/aligned.apk"
+    echo "signed with the debug key" >&2
 fi
-"$bt/apksigner" sign --ks "$APK_KEYSTORE" --ks-pass pass:android --key-pass pass:android \
-    --out "$out" "$w/aligned.apk"
 "$bt/apksigner" verify "$out" || die "$out does not verify"

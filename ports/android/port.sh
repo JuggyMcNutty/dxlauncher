@@ -161,13 +161,24 @@ port_deps() {
     [ "${1:-}" != --sdltest ] || and_sdltest_run "${2:-20}"
 }
 
+# The APK's version: its code the build's time, minutes since 2026, which
+# rises with each build as an update needs, a shallow checkout's too (CI's);
+# its name the launcher's commit and date, as its own --version has them.
+and_version_code() { echo $(( ($(date -u +%s) - 1767225600) / 60 )); }
+and_version_name() {
+    local c d
+    c="$(git -C "$SRC" rev-parse --short=8 HEAD 2>/dev/null || echo unknown)"
+    d="$(date -u +%Y.%m.%d)"
+    printf '%s-%s\n' "$d" "$c"
+}
+
 # apk <out> <libs dir> [assets dir]: tools/apk.sh with the port's pins.
 and_apk() {
     and_env
     ANDROID_SDK="$ANDROID_SDK" ANDROID_BUILD_TOOLS="$ANDROID_BUILD_TOOLS" ANDROID_API="$ANDROID_API" \
     ANDROID_TARGET_API="$ANDROID_TARGET_API" SDL3_JAVA="$AND_PREFIX/share/sdl3-java" \
     APK_ID="${APK_ID:-$ANDROID_APP_ID}" APK_LABEL="${APK_LABEL:-Deus Ex}" \
-    APK_VERSION_CODE="${APK_VERSION_CODE:-1}" APK_VERSION_NAME="${APK_VERSION_NAME:-0.1}" \
+    APK_VERSION_CODE="${APK_VERSION_CODE:-$(and_version_code)}" APK_VERSION_NAME="${APK_VERSION_NAME:-$(and_version_name)}" \
     APK_KEYSTORE="$DX_DEPS/android-debug.keystore" "$PORT_DIR/tools/apk.sh" "$@"
 }
 
@@ -224,12 +235,29 @@ port_stage() {
     cp "$AND_PREFIX/lib/libSDL3.so" "$(and_libcxx)" "$in/lib/"
     cp "$APP/DXEngine.pk3" "$in/assets/"
     cp -a "$APP/data" "$in/assets/data"
+    # The launcher's defaults for a profile's Settings.json, the device's
+    # (apk/engine-settings.json) over the branch's own (data/, which its
+    # host tests read): a new profile plays Vulkan without multisampling, the
+    # scene at the device's render scale
+    python3 -I - "$APP/data/engine-settings.json.default" "$PORT_DIR/apk/engine-settings.json" \
+        "$in/assets/data/engine-settings.json.default" <<'PY'
+import json, sys
+base, over, out = sys.argv[1:]
+d = json.load(open(base))
+for section, keys in json.load(open(over)).items():
+    d.setdefault(section, {}).update(keys)
+json.dump(d, open(out, 'w'), indent=4)
+open(out, 'a').write('\n')
+PY
     cp "$APP/THIRD-PARTY.md" "$in/assets/licenses/"
     # The engine's settings at a first start (apk/engine-settings.json, the
     # README's Performance), which DXActivity seeds Settings.json from; the
     # launcher's data/ takes them over with the launcher
     cp "$PORT_DIR/apk/engine-settings.json" "$in/assets/engine-settings.json.default"
     cp "$APP/DXEngine-LICENSE.md" "$AND_PREFIX/share/sdl3-java/SDL3-LICENSE.txt" "$in/assets/licenses/"
+    # libc++_shared.so's notice, the NDK toolchain's (LLVM's, Apache 2.0 with
+    # LLVM Exceptions)
+    cp "$ANDROID_NDK_DIR/NOTICE.toolchain" "$in/assets/licenses/NDK-toolchain-NOTICE.txt"
     # The app's icon, the launcher's own (src/ui/icon.c) at each density
     # Android takes, by the host build's dxl-shots
     local shots="$SRC/build/linux-x86_64/launcher/dxl-shots" d
