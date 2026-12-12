@@ -1,6 +1,6 @@
 # The big screen offered on a pad's first press on Home and switched to:
 # test_ui_scripts.c finds it Always in launcher.ini.
-wait 2
+wait 0.5
 expect home
 big off
 pad attach xbox
@@ -11,7 +11,7 @@ wait 0.5
 expect confirm
 find Switch to it
 key Return
-wait 1
+wait 0.5
 expect home
 big on
 find Quit

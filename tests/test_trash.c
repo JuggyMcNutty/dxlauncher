@@ -93,7 +93,7 @@ static void test_delete_cache_elsewhere(void) {
     snprintf(shm, sizeof shm, "/dev/shm/dxl-trash-xdev-%ld", dxl_os_pid());
     struct stat a, b;
     if (stat("/dev/shm", &a) != 0 || stat(home, &b) != 0 || a.st_dev == b.st_dev || dxl_fs_mkdir(shm) != 0) {
-        printf("test_delete_cache_elsewhere: no tmpfs apart from %s: skipped\n", home);
+        SKIP_PART("no tmpfs apart from the home");
         scratch_remove(home);
         free(home);
         return;
@@ -206,7 +206,7 @@ static void test_other_fs(void) {
     struct stat a, b, t;
     if (stat("/dev/shm", &a) != 0 || stat(home, &b) != 0 || a.st_dev == b.st_dev || lstat("/dev/shm/.Trash", &t) == 0 ||
         dxl_fs_mkdir(shm) != 0) {
-        printf("test_other_fs: no tmpfs apart from %s: skipped\n", home);
+        SKIP_PART("no tmpfs apart from the home");
         free(data);
         scratch_remove(home);
         free(home);
@@ -253,7 +253,7 @@ static void test_profile_other_fs(void) {
     struct stat a, b, t;
     if (stat("/dev/shm", &a) != 0 || stat(home, &b) != 0 || a.st_dev == b.st_dev || lstat("/dev/shm/.Trash", &t) == 0 ||
         dxl_fs_mkdir(shm) != 0) {
-        printf("test_profile_other_fs: no tmpfs apart from %s: skipped\n", home);
+        SKIP_PART("no tmpfs apart from the home");
         scratch_remove(home);
         free(home);
         return;
@@ -384,7 +384,7 @@ static void test_top_trashes(void) {
  * where one can, each to its own file system's trash. */
 static void test_profile_two_fs(void) {
     if (geteuid() == 0) {
-        printf("test_profile_two_fs: root writes any folder: skipped\n");
+        SKIP_PART("root writes any folder");
         return;
     }
     char *home = dxl_xstrdup(scratch_dir("trash-two"));

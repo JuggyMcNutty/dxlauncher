@@ -3,7 +3,7 @@
 # the engine's own folder -- that one refused again, its reason on the
 # browser's line -- and then the game's folder from Settings > Launcher, the
 # first install The game lists; and the launcher's own engine again.
-wait 1
+wait 0.5
 expect home
 key Return
 wait 0.3

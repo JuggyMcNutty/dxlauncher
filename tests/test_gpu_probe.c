@@ -136,6 +136,9 @@ TEST_MAIN_BEGIN
     }
     crashing_vulkan(&p);
     if (!mesa_gpu_gles()) {
+        /* A skip only for what this machine cannot show: the checks above
+         * ran, and a failure of theirs is the test's (no skip hides it). */
+        if (dxl_test_failures) return 1;
         printf("skipped: no GPU's OpenGL ES of Mesa's here\n");
         return 77;
     }

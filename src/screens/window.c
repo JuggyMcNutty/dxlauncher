@@ -1239,6 +1239,7 @@ static int open_window(dxl_window *w, dxl_run *r) {
 
 static void handle(dxl_window *w, const SDL_Event *e) {
     dxl_shell *s = &w->shell;
+    if (dxl_uiscript_foreign(w->script, e)) return;
     dxl_ui_event(&s->ui, e);
     if (e->type == SDL_EVENT_GAMEPAD_ADDED) {
         if (now_s() - w->opened > PADS_SETTLE_S) {

@@ -2,10 +2,10 @@
 # start: F5 plays nothing; its Play off, the reason beside it, so no Play
 # to be found -- the script ends there, its window closed. test_ui_scripts.c
 # finds that, no game started and the launcher's exit 0.
-wait 1.5
+wait 0.5
 expect settings Graphics
 key F5
-wait 1
+wait 0.5
 expect settings Graphics
 find Play
 key Return
