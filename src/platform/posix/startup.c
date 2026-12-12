@@ -100,3 +100,5 @@ void dxl_startup(atomic_int *stop, void (*wake)(void)) {
 }
 
 void dxl_startup_ended(void) {}
+
+int dxl_startup_unheard(void) { return 0; }

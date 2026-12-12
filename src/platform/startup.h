@@ -20,6 +20,12 @@ void dxl_startup(atomic_int *stop, void (*wake)(void));
  * handler returns -- may let go. Nothing on POSIX. */
 void dxl_startup_ended(void);
 
+/* 1 when what the program writes to stderr shows nowhere: Windows' GUI
+ * launcher started from a shortcut or the Run box, with no console to
+ * borrow; a failure is then said in a box of the system's (bugs.md
+ * LPORT.19). 0 on POSIX, where stderr is the start's own to see. */
+int dxl_startup_unheard(void);
+
 /* Whether SDL is to be asked for X11 before Wayland: a Wayland session with
  * X11 at hand (XWayland) and no video driver chosen by the player, whose
  * compositor draws no window's frame itself (decorates: 1 it does, 0 it
