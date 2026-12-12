@@ -149,6 +149,14 @@ void dxl_startup_detach(void) {
     FreeConsole();
 }
 
+/* stderr unseen: no console borrowed, and none of the program's own nor a
+ * file or pipe it was given (a shortcut's start, the Run box's). */
+int dxl_startup_unheard(void) {
+    if (borrowed) return 0;
+    HANDLE err = GetStdHandle(STD_ERROR_HANDLE);
+    return !err || err == INVALID_HANDLE_VALUE;
+}
+
 /* Before main: a GUI program started from a console writes to it, in
  * UTF-8; the error mode for this program and those it starts. */
 __attribute__((constructor)) static void startup_early(void) {

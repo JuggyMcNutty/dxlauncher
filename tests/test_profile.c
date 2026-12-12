@@ -185,7 +185,7 @@ static void test_import(void) {
     free(f);
     f = dxl_path_join(p.shots_dir, "Shot0003.bmp");
     CHECK_INT(dxl_path_exists(f), 1);
-    CHECK(dxl_path_mtime(f) <= (long)time(NULL) - 7000);   /* taken when the game wrote it */
+    CHECK(dxl_path_mtime(f) <= (long long)time(NULL) - 7000);   /* taken when the game wrote it */
     free(f);
     f = dxl_path_join(p.engine_dir, "Screenshots/Shot0003.bmp");
     CHECK_INT(dxl_path_exists(f), 1);

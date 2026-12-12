@@ -477,7 +477,7 @@ char *dxl_fs_temp_dir(void) {
     return t;
 }
 
-int dxl_fs_set_mtime(const char *path, long when) {
+int dxl_fs_set_mtime(const char *path, long long when) {
     wchar_t *w = dxl_w(path, 1);
     HANDLE h = CreateFileW(w, FILE_WRITE_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
                            OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);

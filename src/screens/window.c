@@ -2,6 +2,7 @@
 #include "screens/window.h"
 #include "screens/shell.h"
 #include "screens/uiscript.h"
+#include "platform/startup.h"
 #include "app/browser.h"
 #include "core/argv.h"
 #include "core/bigscreen.h"
@@ -918,11 +919,23 @@ static void desktop(dxl_shell *s, int install) {
     s->desktop_entry = entry_state(ss->xdg.data_home);
 }
 
+/* --install-desktop's or --remove-desktop's failure: on stderr, and in a
+ * box of the system's where stderr shows nowhere (bugs.md LPORT.19). */
+static void desktop_failed(int install, const char *why) {
+    fprintf(stderr, "%s\n", why);
+    if (!dxl_startup_unheard()) return;
+    char text[700];
+    snprintf(text, sizeof text, "%s\n\n%s",
+             install ? "DXLauncher could not be put on " DXL_DESKTOP_MENU "." : "DXLauncher could not be taken off " DXL_DESKTOP_MENU ".",
+             why);
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "DXLauncher", text, NULL);
+}
+
 int dxl_window_desktop_entry(int install) {
     dxl_xdg x;
     dxl_err e;
     if (dxl_xdg_open(&x, &e) != 0) {
-        fprintf(stderr, "%s\n", dxl_err_msg(&e));
+        desktop_failed(install, dxl_err_msg(&e));
         return 1;
     }
     char *self = dxl_path_self();
@@ -931,7 +944,7 @@ int dxl_window_desktop_entry(int install) {
     int rc = write_entry(x.data_home, data, install, &e);
     char *entry = dxl_desktop_entry_path(x.data_home);
     if (rc == 0) printf("%s %s\n", install ? "wrote" : "removed", entry);
-    else fprintf(stderr, "%s\n", dxl_err_msg(&e));
+    else desktop_failed(install, dxl_err_msg(&e));
     free(entry);
     free(data);
     free(app);

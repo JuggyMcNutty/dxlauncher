@@ -44,4 +44,10 @@ void dxl_startup_detach(void);
 char **dxl_startup_link_argv(char **argv);
 #endif
 
+/* 1 when what the program writes to stderr shows nowhere: Windows' GUI
+ * launcher started from a shortcut or the Run box, with no console to
+ * borrow; a failure is then said in a box of the system's (bugs.md
+ * LPORT.19). 0 on POSIX, where stderr is the start's own to see. */
+int dxl_startup_unheard(void);
+
 #endif
