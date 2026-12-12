@@ -94,6 +94,7 @@ static const dxl_set_choice hud_themes[] = {
     THEME("Violet"), { NULL, NULL, NULL },
 };
 
+#ifndef __ANDROID__
 static const dxl_set_choice render_drivers[] = {
     { "", "Chosen by SDL", "The renderer SDL starts first here: OpenGL, Vulkan, or the software one." },
     { "opengl", "OpenGL", NULL },
@@ -102,6 +103,7 @@ static const dxl_set_choice render_drivers[] = {
     { "software", "Software", "Drawn on the CPU: slow, but it needs no graphics driver." },
     { NULL, NULL, NULL },
 };
+#endif
 
 /* Home after a clean game: on the handheld by default, where leaving the
  * launcher leaves for the device's home screen (app/run.c's
@@ -208,9 +210,12 @@ const dxl_setting dxl_settings_table[] = {
     { .id = "graphics.gamma_shots", .page = "Graphics", .label = "Screenshots with the brightness",
       .help = "A screenshot as the screen shows it, brightness and all, not the scene as drawn.",
       .kind = DXL_SET_BOOL, .def = "1", .at = { JSON(DXL_ES_GAMMA_SCREENSHOTS) }, .flags = DXL_SET_ADVANCED },
+#ifndef __ANDROID__
+    /* Android's device has one GPU: no row to choose it */
     { .id = DXL_GPU_ROW, .page = "Graphics", .label = "GPU",
       .help = "The GPU the Vulkan renderer draws on. Automatic: a discrete one before an integrated one.",
       .kind = DXL_SET_CHOICE, .def = "", .at = { JSON(DXL_ES_DEVICE) }, .flags = DXL_SET_GPU | DXL_SET_ADVANCED },
+#endif
 
     /* ---- Audio -------------------------------------------------------------- */
     { .id = "audio.music_volume", .page = "Audio", .label = "Music", .help = "The music's volume.",
@@ -401,11 +406,16 @@ const dxl_setting dxl_settings_table[] = {
     { .id = "next.nojoy", .page = "Launcher", .label = "Next run: no pad",
       .help = "The next run alone with the pad ignored (-nojoy).", .kind = DXL_SET_BOOL, .def = "0",
       .at = { NEXT("-nojoy") }, .flags = DXL_SET_ADVANCED },
+#ifndef __ANDROID__
+    /* Android's launcher draws by OpenGL ES, SDL's one renderer there that
+     * every device has: no row to choose another (the game's renderer is
+     * Graphics') */
     { .id = "launcher.render_driver", .page = "Launcher", .label = "The launcher's renderer",
       .help = "What draws the launcher's own window, from the next time it opens. The game's renderer is "
               "on Graphics.",
       .kind = DXL_SET_CHOICE, .choices = render_drivers, .def = "",
       .at = { LAUNCHER("RenderDriver", DXL_CODEC_TEXT) }, .flags = DXL_SET_ADVANCED },
+#endif
     { .id = "profile.engine_args", .page = "Launcher", .label = "The game's extra words",
       .help = "Words for the engine's command line besides the launcher's, as a shell would split them: "
               "for testing.",

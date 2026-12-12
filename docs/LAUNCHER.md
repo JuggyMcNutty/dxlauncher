@@ -726,7 +726,10 @@ such an engine is logged, the engine taking its own; a profile's GPU that is
 none of those listed shows as it is, "(not on this machine)" after it once
 the probe has looked, unless it is a part of a listed GPU's name, which the
 engine takes; with another renderer chosen, its help says it is the Vulkan
-renderer's alone.
+renderer's alone. Android's has no GPU row, its device having one GPU, nor
+the launcher's renderer row on Launcher, SDL's OpenGL ES drawing it on every
+device; its new profile's defaults are the device's
+([the port](../ports/android/README.md#build-and-run)).
 
 **On a GPU that multisamples badly**, a PowerVR, whose resolve turns
 partly covered pixels into speckle (`dxl_gpu_msaa_broken`),
