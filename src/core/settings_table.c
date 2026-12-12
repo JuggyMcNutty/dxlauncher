@@ -60,6 +60,17 @@ static const dxl_set_choice rates[] = {
     { NULL, NULL, NULL },
 };
 
+/* The rate a net game asks of a server ([Engine.Player]
+ * ConfiguredInternetSpeed): the game's own Player Setup's "DSL or better",
+ * 20,000, and a LAN's. Its Modem, the stock 2,600, is none of them: DXEngine
+ * plays it as 20,000 (DXEngine's NATIVES.md, multiplayer), and the row shows
+ * it so; another rate set by hand shows as it is. */
+static const dxl_set_choice net_speeds[] = {
+    { "20000", "DSL or better (20,000)", "The game's own fast choice: a net game up to 312 frames a second." },
+    { "100000", "A local network (100,000)", "For a server on this network, whose own MaxClientRate holds it." },
+    { NULL, NULL, NULL },
+};
+
 /* The preset row's choices: dxl_presets' ids, and Custom (the page's). */
 static const dxl_set_choice presets[] = {
     { "as-in-2000", "As in 2000", NULL }, { "enhanced", "Enhanced", NULL }, { "performance", "Performance", NULL },
@@ -373,6 +384,10 @@ const dxl_setting dxl_settings_table[] = {
               "them.",
       .kind = DXL_SET_TEXT, .def = "Player", .chars = "[]()",
       .at = { { DXL_STORE_USER, "DefaultPlayer", "Name", DXL_CODEC_TEXT, 0, 0, 0 } } },
+    { .id = "mp.net_speed", .page = "Multiplayer", .label = "Connection",
+      .help = "The rate the game asks of a server, as its Player Setup's Connection Type sets it.",
+      .kind = DXL_SET_CHOICE, .choices = net_speeds, .def = "20000",
+      .at = { { DXL_STORE_SYSTEM, "Engine.Player", "ConfiguredInternetSpeed", DXL_CODEC_INT, 1, 0, 0 } } },
     { .id = "mp.master", .page = "Multiplayer", .label = "Master server",
       .help = "Where the game's server browser gets its list of servers from: its address, and its port after a "
               "colon.",
