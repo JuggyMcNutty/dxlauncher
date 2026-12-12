@@ -248,6 +248,14 @@ static void test_choices_and_text(void) {
     CHECK_STR(dxl_ini_get(st.profile, "Profile", "EngineArgs"), "-log -nosound");
     CHECK_INT(set(&st, "mp.master", ""), 0);
     CHECK_STR(get(&st, "mp.master"), "master.333networks.com:28900");
+    /* The net speed: the game's Connection Type's rates, in DeusEx.ini's
+     * [Engine.Player]; one set by hand read as it is. */
+    CHECK_INT(set(&st, "mp.net_speed", "100000"), 0);
+    CHECK_STR(dxl_ini_get(st.system, "Engine.Player", "ConfiguredInternetSpeed"), "100000");
+    CHECK_INT(set(&st, "mp.net_speed", "20000"), 0);
+    CHECK_STR(get(&st, "mp.net_speed"), "20000");
+    dxl_ini_set(st.system, "Engine.Player", "ConfiguredInternetSpeed", "5000");
+    CHECK_STR(get(&st, "mp.net_speed"), "5000");
     close_all(&st);
 }
 
