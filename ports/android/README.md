@@ -140,6 +140,7 @@ gone; the window's sizing gone; `dxl_icon_save` gone. Then Android's own:
 | Home again after a clean game by default | | `src/core/settings_table.c`, `src/app/run.c`, `docs/LAUNCHER.md` |
 | DXController always on (`DXL_DXC_ALWAYS`), its row held on, the test and the wizard kept | `port.cmake` | `src/core/dxcontroller.c`, `src/screens/controller.c`, `docs/LAUNCHER.md` |
 | A finger dragged scrolls the page under it, its lift no click | | `src/ui/kit.c`, `src/ui/kit.h` |
+| The on-screen pad's settings on the Controller page, beside DXController's: On-screen controls, Looking by touch (`Settings.json`'s `Touch`) | | `src/core/engine_settings.c`, `src/core/settings_table.c`, `src/screens/controller.c`, `docs/LAUNCHER.md` |
 | The settings' GPU row gone, the device having one GPU, and the launcher's renderer row, SDL's OpenGL ES the one every device has; the renderer row offers what the probe finds (Vulkan, OpenGL ES, Software) | | `src/core/settings_table.c` |
 | The launcher's icon drawn into a PNG for the app | `port.sh`, `tools/apk.sh` | `tools/shots.c` (`--icon`) |
 

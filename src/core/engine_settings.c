@@ -21,6 +21,7 @@ static const char *const gamma_modes[]  = { "D3D9", "XOpenGL", NULL };
 #define RD "RenderDevice"
 #define GP "Gamepad"
 #define PF "Performance"
+#define TC "Touch"
 
 /* The defaults where the packaged engine-settings.json.default has none
  * (it has the engine's own for every member but RenderScale). These are
@@ -61,6 +62,10 @@ static const dxl_es_info fields[DXL_ES_FIELD_COUNT] = {
     /* The engine clamps to 0.25..1; the UI offers dxl_es_render_heights. No
      * step: a height's exact fraction of the panel is kept, off any grid. */
     [DXL_ES_RENDER_SCALE]      = { PF, "RenderScale",       DXL_ES_NUMBER, NULL, NULL, 1.00, 0.25, 1.00, 0    },
+
+    /* The engine's own defaults (DXEngine android's LauncherSettings.h) */
+    [DXL_ES_TOUCH_ENABLED]     = { TC, "Enabled",           DXL_ES_BOOL,   NULL, NULL, 1,    0, 1, 1 },
+    [DXL_ES_TOUCH_LOOK]        = { TC, "LookSensitivity",   DXL_ES_NUMBER, NULL, NULL, 1.00, 0.25, 3.00, 0.25 },
 };
 
 int dxl_es_render_heights(int panel_h, int *heights, int max) {

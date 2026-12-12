@@ -311,6 +311,17 @@ const dxl_setting dxl_settings_table[] = {
       .help = "Off, the engine reads no pad, and SDL gives its buttons as keys instead: the d-pad the arrows, "
               "the south button Enter. The sticks then do nothing.",
       .kind = DXL_SET_BOOL, .def = "1", .at = { JSON(DXL_ES_PAD_ENABLED) }, .flags = DXL_SET_ADVANCED },
+#ifdef __ANDROID__
+    /* Android's on-screen pad, where no pad is attached (Settings.json's
+     * Touch, DXEngine android's TouchPad) */
+    { .id = "touch.enabled", .page = "Controller", .label = "On-screen controls",
+      .help = "With no controller attached, a stick, buttons and a drag to look drawn over the game for your "
+              "fingers; a controller attached hides them.",
+      .kind = DXL_SET_BOOL, .def = "1", .at = { JSON(DXL_ES_TOUCH_ENABLED) } },
+    { .id = "touch.look", .page = "Controller", .label = "Looking by touch",
+      .help = "How far a finger's drag on the screen turns you.", .kind = DXL_SET_NUMBER, .min = 0.25, .max = 3,
+      .step = 0.25, .format = "%.2fx", .shown_scale = 1, .def = "1", .at = { JSON(DXL_ES_TOUCH_LOOK) } },
+#endif
 
     /* ---- Gameplay & HUD ------------------------------------------------------ */
     { .id = "game.subtitles", .page = "Gameplay & HUD", .label = "Subtitles",

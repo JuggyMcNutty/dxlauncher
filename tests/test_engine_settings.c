@@ -213,6 +213,15 @@ static void test_setters_validate(void) {
     for (int i = 0; i < 5; i++) v += 0.05;
     dxl_es_set_number(s, DXL_ES_PAD_DEADZONE, v);
     CHECK(dxl_es_number(s, DXL_ES_PAD_DEADZONE) == 0.3);
+
+    /* Android's on-screen pad: the engine's defaults, on, a drag's look 1;
+     * the look held to 0.25..3, as the Controller page offers it */
+    CHECK_INT(dxl_es_bool(s, DXL_ES_TOUCH_ENABLED), 1);
+    CHECK(dxl_es_number(s, DXL_ES_TOUCH_LOOK) == 1.0);
+    dxl_es_set_bool(s, DXL_ES_TOUCH_ENABLED, 0);
+    CHECK_INT(dxl_es_bool(s, DXL_ES_TOUCH_ENABLED), 0);
+    dxl_es_set_number(s, DXL_ES_TOUCH_LOOK, 9.0);
+    CHECK(dxl_es_number(s, DXL_ES_TOUCH_LOOK) == 3.0);
     dxl_es_free(s);
     teardown();
 }

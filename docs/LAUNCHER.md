@@ -810,6 +810,11 @@ and `Joy10` the stick clicks, `Joy11` and `Joy12` the triggers,
 their own
 ([the gamepad](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/ENGINE.md#running-on-our-devices)).
 
+With no controller attached, Android's engine draws an on-screen pad: the
+Controller page's On-screen controls and Looking by touch rows, beside
+DXController's, are `Settings.json`'s `Touch.Enabled` and
+`Touch.LookSensitivity` (0.25x to 3x), the engine's own defaults on and 1.
+
 Settings' Controller page (`src/screens/controller.c`) has on its left the
 controller shown: a model of its family, of our own shapes, no maker's --
 an Xbox pad's, a PlayStation pad's, a Nintendo pad's, any other's

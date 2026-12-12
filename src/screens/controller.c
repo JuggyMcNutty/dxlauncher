@@ -542,17 +542,21 @@ void dxl_page_controller(dxl_shell *s, dxl_rect area, const char **why, const dx
      * buttons, the tuning, the wizard. DXController on, the game's own
      * Controller screen holds the pad: its row, the test and the wizard
      * alone, the mapping of a controller still the launcher's. */
-    const dxl_setting *rows[16], *dxc = NULL;
-    int all = dxl_settings_rows("Controller", rows, 16), tuning = 0;
+    const dxl_setting *rows[16], *dxc = NULL, *touch_rows[4];
+    int all = dxl_settings_rows("Controller", rows, 16), tuning = 0, touch = 0;
+    /* Android's on-screen pad's rows (touch.*) after the others: theirs
+     * whatever DXController does, shown beside it too. */
     for (int i = 0; i < all; i++) {
         if (!strcmp(rows[i]->id, DXL_DXC_ROW)) dxc = rows[i];
+        else if (!strncmp(rows[i]->id, "touch.", 6) && touch < 4) touch_rows[touch++] = rows[i];
         else rows[tuning++] = rows[i];
     }
+    for (int t = 0; t < touch; t++) rows[tuning++] = touch_rows[t];
     char dxc_why[400] = "";
     int able = dxc && dxc_able(s, dxc_why, sizeof dxc_why);
     dxc_shown = able && dxl_setting_bool(&s->stores, dxc);
     int buttons = (int)dxl_pad_button_count(), first = 4, full = first + buttons + tuning + 1;
-    int count = dxc_shown ? 3 : full;
+    int count = dxc_shown ? 3 + touch : full;
     dxl_well(ui, right);
     dxl_list l;
     dxl_list_begin(ui, &l, "pad rows", dxl_inset(right, 4), count, ROW_H, DXL_LIST_WHOLE_ROWS);
@@ -569,7 +573,9 @@ void dxl_page_controller(dxl_shell *s, dxl_rect area, const char **why, const dx
         uint32_t id = dxl_list_row_id(&l, r);
         /* Its row among the page's whole list: standing down, the test's
          * and the wizard's after DXController's. */
-        int i = dxc_shown && r ? (r == 1 ? 2 : full - 1) : r;
+        int i = r;
+        if (dxc_shown && r)
+            i = r == 1 ? 2 : r < 2 + touch ? first + buttons + tuning - touch + (r - 2) : full - 1;
         if (i == 0) {
             if (dxc) dxc_row(s, dxc, able, id, rr);
             if (ui->focus == id) {
