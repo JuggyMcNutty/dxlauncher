@@ -110,6 +110,9 @@ typedef struct {
     /* The run stopped short, saying why (dxl_run's message), after it is on
      * stderr and in the log. NULL for none. */
     void (*stopped)(void *ctx, dxl_run *r, const char *message);
+    /* A join the game handed back, its server's host, shown until the
+     * game's start takes the screen (before_play). NULL for none. */
+    void (*joining)(void *ctx, dxl_run *r, const char *host);
 } dxl_run_ui;
 
 /* argv as main() has it; stop, set by a signal, stops the game. Returns the

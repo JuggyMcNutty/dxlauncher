@@ -927,6 +927,19 @@ int dxl_shell_stopped_frame(dxl_shell *s, double now, const char *text) {
     return answered;
 }
 
+void dxl_shell_wait_frame(dxl_shell *s, double now, const char *title, const char *text) {
+    dxl_ui *ui = &s->ui;
+    dxl_ui_begin(ui, now);
+    dxl_backdrop(ui);
+    float pw = ui->w - 80 < 760 ? ui->w - 80 : 760;
+    float ph = dxl_text_size(ui, DXL_FONT_BODY, text, pw - 44).y + 87;
+    if (ph > ui->h - 40) ph = ui->h - 40;
+    dxl_rect panel = { (ui->w - pw) / 2, (ui->h - ph) / 2, pw, ph };
+    dxl_rect in = dxl_window(ui, panel, title);
+    dxl_paragraph(ui, in, DXL_FONT_BODY, text, ui->theme.text);
+    dxl_ui_end(ui);
+}
+
 void dxl_shell_frame(dxl_shell *s, double now) {
     dxl_ui *ui = &s->ui;
     dxl_dialog dialog_was = s->dialog;

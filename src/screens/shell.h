@@ -406,6 +406,9 @@ void dxl_shell_enter(dxl_shell *s, dxl_run *r, dxl_view v);
  * every page and dialog drawn, s->result set when the screen is done. The
  * caller clears and presents. */
 void dxl_shell_frame(dxl_shell *s, double now);
+/* A page with a title and its text alone, nothing to answer: shown while
+ * the launcher gets a game ready (a join the game handed back). */
+void dxl_shell_wait_frame(dxl_shell *s, double now, const char *title, const char *text);
 /* Seconds until something changes with no input (a toast goes), or -1. */
 double dxl_shell_idle_for(const dxl_shell *s);
 
