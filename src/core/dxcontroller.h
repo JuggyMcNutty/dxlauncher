@@ -63,7 +63,10 @@ char *dxl_dxc_make(const dxl_dxc_place *w, dxl_err *err);
  * (the caller's dxl_config_save writes them, then dxl_dxc_pad); else
  * everything undone (dxl_dxc_rest) and 0, or -1 when it was wanted and able
  * and failed, why said and kept for the Controller page (DXL_DXC_PROBLEM).
- * multiplayer: a game that joins or hosts runs without it, 2. */
+ * multiplayer: a game that joins or hosts runs without it, 2; where it is
+ * always on (DXL_DXC_ALWAYS), with its layout on the engine's own pad
+ * (dxl_dxc_multiplayer_binding), the player's kept and put back by
+ * dxl_dxc_rest as the mod's are. */
 #define DXL_DXC_MULTIPLAYER 2
 int dxl_dxc_start(const dxl_dxc_place *w, int multiplayer, char *why, size_t size);
 
@@ -92,5 +95,7 @@ typedef struct {
 } dxl_dxc_binding;
 size_t                 dxl_dxc_binding_count(void);
 const dxl_dxc_binding *dxl_dxc_binding_at(size_t i);
+/* The multiplayer layout's binding of the i-th key (dxl_dxc_start) */
+const char *dxl_dxc_multiplayer_binding(size_t i);
 
 #endif
