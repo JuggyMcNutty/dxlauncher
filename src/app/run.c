@@ -990,7 +990,7 @@ static int join_address(dxl_run *r, const atomic_int *stop, char *why, size_t si
  * started again at once on that server, as Multiplayer's Join starts it,
  * DXController off for it (dxl_dxc_multiplayer). Only a server's address,
  * host:port, with its ?password= alone. */
-static int join_handed_back(dxl_run *r) {
+static int join_handed_back(dxl_run *r, const dxl_run_ui *ui) {
     const char *url = r->played.join;
     size_t n = strcspn(url, "?");
     char host[256];
@@ -1010,6 +1010,9 @@ static int join_handed_back(dxl_run *r) {
     snprintf(r->url, sizeof r->url, "%s", url);
     dxl_log("play: joining %s, handed back by the game, without DXController", host);
     r->relaunched = 1;
+    /* The screen not black while the next game gets ready (bugs.md
+     * LPORT.29) */
+    if (ui && ui->joining) ui->joining(ui->ctx, r, host);
     return 1;
 refused:
     dxl_log("join handed back: not a server's address, not joined");
@@ -1341,7 +1344,7 @@ int dxl_run_main(int argc, char **argv, const dxl_run_ui *ui, atomic_int *stop) 
             if (rc == 0) rc = 1;
             goto done;
         }
-        if (r->played.join && join_handed_back(r)) continue;
+        if (r->played.join && join_handed_back(r, ui)) continue;
         if (r->played.relaunch) {
             /* The original's RELAUNCH starts DeusEx.exe again with the line:
              * a dedicated server (-server), the renderer page
