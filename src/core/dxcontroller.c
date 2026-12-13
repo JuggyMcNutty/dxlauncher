@@ -37,7 +37,29 @@ static const dxl_dxc_binding bindings[] = {
     { "JoyZ", "" }, { "JoyR", "" },
 };
 
+/* Where it is always on (DXL_DXC_ALWAYS), a multiplayer game, which runs
+ * without it, has its layout on the engine's own pad, the player's own
+ * bindings of the same keys kept and put back as for the mod: the same
+ * keys, in the same order. The engine's pad reads A, B, X and Y as Joy1 to
+ * Joy4, the shoulders Joy5 and Joy6, Back and Start Joy7 and Joy8, the
+ * stick clicks Joy9 and Joy10, the triggers buttons Joy11 and Joy12, its
+ * axes -100 to 100: the stock game's commands where the mod's wheels and
+ * menu are its own (bugs.md ENG.74). */
+static const char *const mp_layout[] = {
+    "Jump", "ReloadWeapon", "ParseRightClick", "SwitchAmmo",
+    "PrevBeltItem", "NextBeltItem", "ShowInventoryWindow", "ShowMainMenu",
+    "Duck", "ToggleLaser", "ToggleScope", "ParseLeftClick|Fire", "", "",
+    "", "",
+    "ActivateBelt 1", "ActivateBelt 2", "ActivateBelt 3",
+    "ActivateBelt 4",
+    "Axis aStrafe Speed=3.75", "Axis aBaseY Speed=3.75", "Axis aBaseX Speed=3.75", "Axis aLookUp Speed=2.25",
+    "", "",
+};
+_Static_assert(sizeof mp_layout / sizeof *mp_layout == sizeof bindings / sizeof *bindings,
+               "the multiplayer layout binds the mod's keys");
+
 size_t dxl_dxc_binding_count(void) { return sizeof bindings / sizeof *bindings; }
+const char *dxl_dxc_multiplayer_binding(size_t i) { return i < dxl_dxc_binding_count() ? mp_layout[i] : NULL; }
 const dxl_dxc_binding *dxl_dxc_binding_at(size_t i) { return i < dxl_dxc_binding_count() ? &bindings[i] : NULL; }
 
 int dxl_dxc_option(const dxl_profile *p) {
@@ -255,13 +277,17 @@ int dxl_dxc_rest(const dxl_dxc_place *w, dxl_err *err) {
     size_t before = dxl_ini_get_all(sys, "Core.System", "Paths", NULL, 0);
     set_paths(sys, NULL, 0);
     if (dxl_ini_get_all(sys, "Core.System", "Paths", NULL, 0) != before) changed = 1;
+    /* The layout the start wrote: the mod's, or a multiplayer game's */
+    const char *layout = dxl_ini_get(pini, UNDO, "Layout");
+    int mp = layout && !strcmp(layout, "multiplayer");
     for (size_t i = 0; had && i < dxl_dxc_binding_count(); i++) {
         const char *was = dxl_ini_get(pini, INPUT, bindings[i].key);
         const char *now = dxl_ini_get(usr, DXL_INPUT_SECTION, bindings[i].key);
+        const char *ours = mp ? mp_layout[i] : bindings[i].binding;
         /* A binding the game wrote while the mod was on, neither the mod's
          * nor the player's kept one: dropped for the player's, and said. */
         int kept = now && was ? !strcmp(now, was) : now == was;
-        if (now && dxl_stricmp(now, bindings[i].binding) != 0 && !kept) {
+        if (now && dxl_stricmp(now, ours) != 0 && !kept) {
             if (was)
                 dxl_log("DXController: %s set back to the player's \"%s\", the \"%s\" a game with it on wrote dropped",
                         bindings[i].key, was, now);
@@ -331,6 +357,26 @@ int dxl_dxc_start(const dxl_dxc_place *w, int multiplayer, char *why, size_t siz
         if (dxl_dxc_rest(w, &e) < 0 && !why[0])
             snprintf(why, size, "DXController's changes could not be taken back: %s", dxl_err_msg(&e));
         if (why[0]) return -1;
+#ifdef DXL_DXC_ALWAYS
+        /* Its layout on the engine's own pad for the multiplayer game, the
+         * player's bindings kept as for the mod */
+        if (able && multiplayer) {
+            if (record(w, &e) != 0) {
+                snprintf(why, size, "DXController's layout not set for this game: profile.ini could not keep the "
+                                    "player's own: %s", dxl_err_msg(&e));
+                return -1;
+            }
+            dxl_ini *usr = dxl_config_user_ini(w->config);
+            for (size_t i = 0; i < dxl_dxc_binding_count(); i++)
+                set_or_remove(usr, DXL_INPUT_SECTION, bindings[i].key, mp_layout[i]);
+            dxl_ini_set(w->profile->ini, UNDO, "Layout", "multiplayer");
+            if (dxl_profile_save(w->profile, &e) != 0) {
+                snprintf(why, size, "DXController's layout not set for this game: %s", dxl_err_msg(&e));
+                dxl_dxc_rest(w, NULL);
+                return -1;
+            }
+        }
+#endif
         return able && multiplayer ? DXL_DXC_MULTIPLAYER : 0;
     }
     if (record(w, &e) != 0) {
@@ -349,6 +395,8 @@ int dxl_dxc_start(const dxl_dxc_place *w, int multiplayer, char *why, size_t siz
     set_paths(sys, first, 2);
     set_or_remove(sys, ENGINE_SECTION, "Console", DXL_DXC_CONSOLE);
     set_or_remove(sys, ENGINE_SECTION, "Root", DXL_DXC_ROOT);
+    /* The mod's layout, whatever a start cut short left named */
+    dxl_ini_remove(w->profile->ini, UNDO, "Layout");
     for (size_t i = 0; i < dxl_dxc_binding_count(); i++)
         set_or_remove(usr, DXL_INPUT_SECTION, bindings[i].key, bindings[i].binding);
     free(made);
