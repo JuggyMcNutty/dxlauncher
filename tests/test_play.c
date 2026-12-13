@@ -105,6 +105,18 @@ static void test_relaunch(void) {
     done(&s, &r);
 }
 
+/* A join handed back, kept for after a clean end (bugs.md ENG.74). */
+static void test_join_handed_back(void) {
+    char *env[] = { "DXL_STUB=join", "DXL_STUB_LINE=10.0.0.5:7790?password=pw", "DXL_LAUNCHER_JOIN=1", NULL };
+    scratch_run s;
+    dxl_play_result r;
+    play_stub(&s, "play-join", env, NULL, NULL, &r);
+    CHECK_INT(r.clean, 1);
+    CHECK_STR(r.join, "10.0.0.5:7790?password=pw");
+    CHECK(r.relaunch == NULL);
+    done(&s, &r);
+}
+
 /* The quotes of a word arrive as they were given. */
 static void test_quotes_kept(void) {
     char *env[] = { "DXL_STUB=args", NULL };
@@ -441,6 +453,7 @@ TEST_MAIN_BEGIN
     RUN(test_failed);
     RUN(test_crash);
     RUN(test_relaunch);
+    RUN(test_join_handed_back);
     RUN(test_quotes_kept);
     RUN(test_stop_then_kill);
     RUN(test_stop_clean);

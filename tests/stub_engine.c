@@ -28,6 +28,11 @@
  *   relaunch    hello, ready, "relaunch <DXL_STUB_LINE>", exit 0; started
  *               with that line for its --cmdline, as the run it relaunches,
  *               ready's
+ *   join        hello, ready, "join <DXL_STUB_LINE>", exit 0, where
+ *               DXL_LAUNCHER_JOIN is 1, as the engine hands back a join
+ *               DXController's DeusEx.u cannot make; started with
+ *               --url=<DXL_STUB_LINE>, the join's game, it prints
+ *               DXL_LAUNCHER_JOIN's value, ready's
  *   stubborn    hello, ready, deaf to the launcher's stop (SIGTERM; on
  *               Windows Quit and WM_CLOSE), sleeps until killed
  *   fork        (POSIX) hello, ready, then exits 0 leaving a child of its
@@ -353,6 +358,21 @@ int main(int argc, char **argv) {
         raise(SIGSEGV);
 #endif
         return 2;
+    }
+    if (strcmp(mode, "join") == 0) {
+        const char *url = env_or("DXL_STUB_LINE", "127.0.0.1:7790");
+        int on_it = 0;
+        for (int i = 1; i < argc; i++)
+            if (strncmp(argv[i], "--url=", 6) == 0 && strcmp(argv[i] + 6, url) == 0) on_it = 1;
+        if (on_it) {
+            printf("join game, DXL_LAUNCHER_JOIN %s\n", env_or("DXL_LAUNCHER_JOIN", "(unset)"));
+        } else if (!strcmp(env_or("DXL_LAUNCHER_JOIN", ""), "1")) {
+            char *text = malloc(strlen(url) + 6);
+            sprintf(text, "join %s", url);
+            say(text);
+            free(text);
+            return 0;
+        }
     }
     if (strcmp(mode, "relaunch") == 0 && !started_with(argc, argv, env_or("DXL_STUB_LINE", "-changevideo"))) {
         const char *said = env_or("DXL_STUB_LINE", "-changevideo");

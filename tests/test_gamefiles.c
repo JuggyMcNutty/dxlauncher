@@ -1083,6 +1083,71 @@ static void test_relaunch_drops_ini(void) {
     free(home);
 }
 
+/* A join the game hands back (bugs.md ENG.74): the game started again at
+ * once on that server, its --url the server's, Home not shown between; a
+ * handed-back word that is no server's address is not joined. The stub says
+ * it where DXL_LAUNCHER_JOIN is 1, here set for the whole run: the
+ * launcher's own setting of it needs DXController wired, which the test's
+ * app has no files for (test_dxcontroller). */
+static int join_views;
+static int count_views(void *ctx, dxl_run *r, dxl_view which) {
+    (void)ctx;
+    (void)r;
+    join_views++;
+    return which == DXL_VIEW_HOME && join_views == 1 ? 1 : 0;
+}
+static void test_join_handed_back(void) {
+    char *home = dxl_xstrdup(scratch_dir("gamefiles-join"));
+    dxl_env_set("DXL_HOME", home);
+    dxl_env_set("DXL_ENGINE", DXL_STUB_ENGINE);
+    char *root = dxl_path_dirname(DXL_GAMEFILES);
+    dxl_env_set("DXL_STUB", "ready");
+    dxl_env_set("DXL_STUB_MS", "200");
+    CHECK_INT(run_launcher(root, NULL), 0);
+    dxl_session ss;
+    CHECK_INT(dxl_session_open(&ss, NULL, NULL), 0);
+    char *log = dxl_path_join(ss.xdg.state, "launcher.log");
+    const char *lines[] = { "10.0.0.5:7790?password=pw", "10.0.0.5:7790?Name=x", "-server" };
+    for (int i = 0; i < 3; i++) {
+        remove(log);
+        dxl_env_set("DXL_STUB", "join");
+        dxl_env_set("DXL_STUB_LINE", lines[i]);
+        dxl_env_set("DXL_LAUNCHER_JOIN", "1");
+        char opt[700];
+        snprintf(opt, sizeof opt, "--game=%s", root);
+        char *argv[] = { "deusex-launcher", opt, NULL };
+        static atomic_int stop;
+        join_views = 0;
+        dxl_run_ui ui = { .view = count_views };
+        CHECK_INT(dxl_run_main(2, argv, &ui, &stop), 0);
+        char *text = slurp(log, NULL);
+        int starts = 0;
+        for (const char *p = text; p && (p = strstr(p, "starting the game:")); p++) starts++;
+        if (i == 0) {
+            CHECK_INT(starts, 2);
+            CHECK(text && strstr(text, "play: joining 10.0.0.5, handed back by the game") != NULL);
+            CHECK(text && strstr(text, "--url=10.0.0.5:7790?password=**") != NULL);
+            /* Home once, before the first game: none between the two. */
+            CHECK_INT(join_views, 1);
+        } else {
+            CHECK_INT(starts, 1);
+            CHECK(text && strstr(text, "join handed back: not a server's address, not joined") != NULL);
+        }
+        free(text);
+    }
+    free(log);
+    dxl_session_close(&ss);
+    free(root);
+    dxl_env_set("DXL_LAUNCHER_JOIN", NULL);
+    dxl_env_set("DXL_STUB_LINE", NULL);
+    dxl_env_set("DXL_STUB", NULL);
+    dxl_env_set("DXL_STUB_MS", NULL);
+    dxl_env_set("DXL_ENGINE", NULL);
+    dxl_env_set("DXL_HOME", NULL);
+    scratch_remove(home);
+    free(home);
+}
+
 /* A window that answers nothing, as one that does not open or that a
  * signal closes, but for Play at Recovery while play is set. */
 static int unanswered_views, play_at_recovery;
@@ -1581,4 +1646,5 @@ TEST_MAIN_BEGIN
 #ifdef _WIN32
     RUN(test_session_end);
 #endif
+    RUN(test_join_handed_back);
 TEST_MAIN_END
