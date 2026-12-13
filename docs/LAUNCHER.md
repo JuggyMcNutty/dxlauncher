@@ -911,9 +911,11 @@ conversation and in-world device, an on-screen keyboard
 scripts, `DXController.u`, and the game's `DeusEx.u` with the mod's hooks
 in it, which DXEngine plays with its pad in a mode of the mod's own.
 
-**What ships**, in the app's `data/dxcontroller/`: `DXController.u`, the
-author's build of release v1.6.1, taken from its release zip as the app is
-built (`cmake/dxcontroller.cmake`, the zip pinned by `cmake/deps.lock`);
+**What ships**, in the app's `data/dxcontroller/`: `DXController.u`, release
+v1.6.1 with gamepad navigation for the game's multiplayer screens, Port Ex
+Machina's fork's build ([v1.6.1-pem.1](https://github.com/JuggyMcNutty/DXController/releases/tag/v1.6.1-pem.1)),
+taken from its release zip as the app is built (`cmake/dxcontroller.cmake`,
+the zip pinned by `cmake/deps.lock`); its `DeusEx.u` is v1.6.1's, unchanged;
 `COPYING`, the GPL's text; `README`, what the folder is and where its source
 is; and `DeusEx-v1.6.1.dxlpatch`, the launcher's patch from the stock
 `DeusEx.u` of the GOG and Steam editions (5,386,972 bytes, SHA-1
