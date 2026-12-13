@@ -524,17 +524,17 @@ static void test_on_and_off(void) {
     CHECK_INT(start(&x, 0, why, sizeof why), 1);
     CHECK(dxl_path_size(made_u) == RES_N);
 
-    /* The option off: a start undoes what the last one did. Where it is
-     * always on there is no off. */
-#ifndef DXL_DXC_ALWAYS
+    /* The option off: a start undoes what the last one did. Where the
+     * branch's option is always on there is no off. */
     dxl_profile_set(&x.profile, DXL_DXC_OPTION, "False");
+    if (!dxl_dxc_option(&x.profile)) {
     CHECK_INT(start(&x, 0, why, sizeof why), 0);
     char *u1 = file(&x, "profile/DeusEx.ini"), *u2 = file(&x, "profile/User.ini");
     CHECK_STR(u1, sys_ini);
     CHECK_STR(u2, user_ini);
     CHECK_INT(pad_mode(&x), 0);
     free(u1); free(u2);
-#endif
+    }
     free(made_u);
     free(leaf);
     close_world(&x);
@@ -823,12 +823,12 @@ static void test_cannot_be_on(void) {
     CHECK(dxl_profile_get(&x.profile, DXL_DXC_PROBLEM) == NULL);
     free(nohome);
 
-    /* The option: on unless the profile says it is not; always on where it
-     * is built so. */
+    /* The option: on unless the profile says it is not (but where the
+     * branch's is always on: test_xbox360's test_dxc_always). */
     CHECK_INT(dxl_dxc_option(&x.profile), 1);
     dxl_profile_set(&x.profile, DXL_DXC_OPTION, "False");
-#ifdef DXL_DXC_ALWAYS
-    CHECK_INT(dxl_dxc_option(&x.profile), 1);
+#if defined(DXL_DXC_ALWAYS)
+    (void)0;
 #else
     CHECK_INT(dxl_dxc_option(&x.profile), 0);
 #endif
