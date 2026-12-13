@@ -550,7 +550,9 @@ static void test_multiplayer(void) {
     CHECK_INT(start(&x, 1, why, sizeof why), DXL_DXC_MULTIPLAYER);
     char *b = file(&x, "profile/DeusEx.ini"), *c = file(&x, "profile/User.ini");
     CHECK_STR(b, sys_ini);
-    CHECK_STR(c, user_ini);
+#ifndef DXL_DXC_ALWAYS
+    CHECK_STR(c, user_ini);   /* always on, its layout (test_multiplayer_layout) */
+#endif
     CHECK_INT(pad_mode(&x), 0);
     free(b);
     free(c);
@@ -565,6 +567,59 @@ static void test_multiplayer(void) {
     CHECK_INT(dxl_dxc_multiplayer("", "example.org:7790?password=x"), 1);
     CHECK_INT(dxl_dxc_multiplayer("", "01_NYC_UNATCOIsland.dx -log"), 0);
     CHECK_INT(dxl_dxc_multiplayer("", "-safe INI=a.b"), 0);
+}
+
+/* Where it is always on (DXL_DXC_ALWAYS): a multiplayer start has the
+ * mod's layout on the engine's own pad, the player's bindings of its keys
+ * kept and put back as the mod's are (bugs.md ENG.74). Elsewhere a
+ * multiplayer start leaves the bindings alone. */
+static void test_multiplayer_layout(void) {
+    world x;
+    char why[600];
+    open_world(&x, "dxc-mplayout");
+    CHECK_INT(start(&x, 1, why, sizeof why), DXL_DXC_MULTIPLAYER);
+    CHECK_STR(why, "");
+    char *sys = file(&x, "profile/DeusEx.ini");
+    CHECK_STR(sys, sys_ini);
+    free(sys);
+    CHECK_INT(pad_mode(&x), 0);
+    dxl_ini *usr = dxl_ini_load(x.profile.user_ini, NULL);
+#ifdef DXL_DXC_ALWAYS
+    for (size_t i = 0; i < dxl_dxc_binding_count(); i++) {
+        const char *got = dxl_ini_get(usr, "Engine.Input", dxl_dxc_binding_at(i)->key);
+        CHECK_STR(got, dxl_dxc_multiplayer_binding(i));
+    }
+    CHECK_STR(dxl_ini_get(usr, "Engine.Input", "Joy3"), "ParseRightClick");
+    CHECK_STR(dxl_ini_get(usr, "Engine.Input", "Joy12"), "ParseLeftClick|Fire");
+    CHECK_STR(dxl_ini_get(x.profile.ini, "DXController.Undo", "Layout"), "multiplayer");
+#else
+    char *u = file(&x, "profile/User.ini");
+    CHECK_STR(u, user_ini);
+    free(u);
+#endif
+    CHECK_STR(dxl_ini_get(usr, "Engine.Input", "Space"), "Jump");
+    dxl_ini_free(usr);
+    /* After the game: the player's own back; a single-player start then
+     * the mod's whole */
+    dxl_err e;
+    dxl_dxc_rest(&x.w, &e);
+    char *u2 = file(&x, "profile/User.ini");
+    CHECK_STR(u2, user_ini);
+    free(u2);
+    CHECK(dxl_ini_get(x.profile.ini, "DXController.Undo", "Layout") == NULL);
+    CHECK_INT(start(&x, 0, why, sizeof why), 1);
+    dxl_ini *u3 = dxl_ini_load(x.profile.user_ini, NULL);
+    for (size_t i = 0; i < dxl_dxc_binding_count(); i++)
+        CHECK_STR(dxl_ini_get(u3, "Engine.Input", dxl_dxc_binding_at(i)->key), dxl_dxc_binding_at(i)->binding);
+    dxl_ini_free(u3);
+    /* And a multiplayer start after it: the layout over the mod's, the
+     * player's still the ones put back */
+    CHECK_INT(start(&x, 1, why, sizeof why), DXL_DXC_MULTIPLAYER);
+    dxl_dxc_rest(&x.w, &e);
+    char *u4 = file(&x, "profile/User.ini");
+    CHECK_STR(u4, user_ini);
+    free(u4);
+    close_world(&x);
 }
 
 /* Cut short after profile.ini kept the player's, before the inis were
@@ -782,6 +837,7 @@ TEST_MAIN_BEGIN
     RUN(test_patch_diagonal_past_end);
     RUN(test_on_and_off);
     RUN(test_multiplayer);
+    RUN(test_multiplayer_layout);
     RUN(test_cut_short);
     RUN(test_app_moved);
     RUN(test_players_path_kept);
