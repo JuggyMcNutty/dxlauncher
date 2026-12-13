@@ -7,9 +7,10 @@ menu, conversation and in-world device, an on-screen keyboard. DXLauncher
 plays a profile with it while the profile's option is on (Settings,
 Controller).
 
-  DXController.u          the mod's scripts: the author's own build of
-                          release v1.6.1, unchanged, as its release zip
-                          DXController-v1.6.1.zip carries it
+  DXController.u          the mod's scripts: v1.6.1 with gamepad
+                          navigation for the game's multiplayer screens,
+                          Port Ex Machina's fork's build, as its release
+                          zip DXController-v1.6.1-pem.1.zip carries it
   DeusEx-v1.6.1.dxlpatch  a binary difference, made by DXLauncher's
                           tools/dxpatch.py, from the game's stock DeusEx.u
                           to the one release v1.6.1 carries: with it
@@ -20,9 +21,11 @@ Controller).
 
 DXController is free software by dsgls, licensed under the GNU General
 Public License, version 3 or (at your option) any later version, as its
-README says. The source of DXController.u is the mod's repository at the
-tag v1.6.1 (its DXController/Classes, with the scripts that build it):
+README says. The source of DXController.u is the fork's repository at
+the tag v1.6.1-pem.1 (its DXController/Classes, with the scripts that
+build it), the mod's own at v1.6.1 with the addition:
 
+  https://github.com/JuggyMcNutty/DXController/tree/v1.6.1-pem.1
   https://github.com/dsgls/DXController/tree/v1.6.1
 
 The changed DeusEx.u is Ion Storm's package with the mod's hooks in it;
