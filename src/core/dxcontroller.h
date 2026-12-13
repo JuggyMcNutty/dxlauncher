@@ -1,5 +1,6 @@
 /* DXController, dsgls's mod for the pad (github.com/dsgls/DXController,
- * GPLv3+): its scripts, DXController.u, the author's own build, ship in the
+ * GPLv3+): its scripts, DXController.u, Port Ex Machina's fork's build
+ * (v1.6.1 with the multiplayer screens' navigation), ship in the
  * app's data/dxcontroller beside a patch (core/patch.h) that makes the
  * game's DeusEx.u, on the player's machine from the player's own stock
  * copy, into the one the mod's release carries, with its hooks. A profile

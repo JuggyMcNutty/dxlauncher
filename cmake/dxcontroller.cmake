@@ -1,6 +1,7 @@
-# DXController's own build of its scripts, DXController.u, for the app's
-# data/dxcontroller (data/dxcontroller/README): the author's release zip
-# that cmake/deps.lock pins by version and SHA256, fetched into
+# DXController's scripts, DXController.u, for the app's data/dxcontroller
+# (data/dxcontroller/README): the release zip of Port Ex Machina's fork of
+# the mod (v1.6.1 with the multiplayer screens' navigation) that
+# cmake/deps.lock pins by version and SHA256, fetched into
 # DXL_DEPS_SRC beforehand (deps/cache/src) by Port Ex Machina's
 # scripts/dx.sh deps, as SQLite's is (cmake/sqlite.cmake). The package
 # alone is taken out of it and installed beside the patch; nothing else of
@@ -32,7 +33,7 @@ execute_process(COMMAND ${CMAKE_COMMAND} -E tar xf "${dxl_dxc_zip}" DXController
 if(NOT dxl_dxc_rc EQUAL 0 OR NOT EXISTS "${dxl_dxc_dir}/DXController.u")
     message(FATAL_ERROR "${dxl_dxc_zip} holds no DXController.u")
 endif()
-message(STATUS "dxl: DXController ${dxl_dxc_version}, the author's build, from ${dxl_dxc_file}")
+message(STATUS "dxl: DXController ${dxl_dxc_version}, the fork's build, from ${dxl_dxc_file}")
 
 install(FILES data/dxcontroller/README data/dxcontroller/COPYING data/dxcontroller/DeusEx-v1.6.1.dxlpatch
               "${dxl_dxc_dir}/DXController.u" DESTINATION data/dxcontroller)
