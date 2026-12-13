@@ -209,6 +209,7 @@ On the Mangmi Air X (the Pixel 6 Pro where a row says so), by `scripts/dx.sh run
 | DXLauncher: the hand-over | Play started the engine in `:game`, the launcher's log naming it up; quitting the game brought Home back, its end clean; a kill of `:game` left the launcher on Recovery, "killed by SIGKILL" |
 | DXLauncher: the GPU probe and `--version` through `:game` | the Graphics page offered Vulkan, GL ES and Software, the probe naming the Adreno 610 and GL ES 3.2; the engine's version and features read |
 | DXController | the game's menus and play by its pad, the look the right way, the shoulders and triggers bound |
+| DXController's multiplayer screens (its fork's v1.6.1-pem.1) | the main menu's Multiplayer, Join Internet (the server list, a row's address taken), Host and Player Setup by the pad, the on-screen keyboard on the address and the name |
 | Touch, on the Pixel 6 Pro | DXLauncher's pages by taps and a finger's drag; the game by its on-screen pad, the look a drag on the right half, the layout and the look's speed good; the overlay hidden on the Air X, its pad attached |
 | Home and back, the screen off and on | the picture and the music stop and come back: SDL3 holds the engine's thread at its next event pump while the app is paused (`SDL_HINT_ANDROID_BLOCK_ON_PAUSE`, on by default) and pauses its sound; the engine makes its Vulkan swapchain again on the new surface |
 
