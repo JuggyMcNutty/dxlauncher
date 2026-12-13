@@ -100,6 +100,11 @@ void dxl_play(const dxl_play_request *req, dxl_play_result *out) {
                 free(out->relaunch);
                 out->relaunch = dxl_xstrdup(line[8] ? line + 9 : "");
                 dxl_log("relaunch: %s", out->relaunch);
+            } else if (strncmp(line, "join ", 5) == 0 && line[5]) {
+                free(out->join);
+                out->join = dxl_xstrdup(line + 5);
+                const char *pw = strstr(out->join, "?password=");
+                dxl_log("join handed back: %.*s", pw ? (int)(pw - out->join) : (int)strlen(out->join), out->join);
             }
             free(line);
         }
@@ -127,6 +132,8 @@ void dxl_play(const dxl_play_request *req, dxl_play_result *out) {
     if (!out->clean) {
         free(out->relaunch);
         out->relaunch = NULL;
+        free(out->join);
+        out->join = NULL;
     }
 }
 
@@ -134,4 +141,6 @@ void dxl_play_result_free(dxl_play_result *r) {
     if (!r) return;
     free(r->relaunch);
     r->relaunch = NULL;
+    free(r->join);
+    r->join = NULL;
 }
