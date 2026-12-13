@@ -997,10 +997,22 @@ joins from the game's own Multiplayer menu with it on, refused by a server of
 the stock `DeusEx.u`, hands the join back: the engine, whose `--version` names
 `join-handback` and which the start gives `DXL_LAUNCHER_JOIN=1`, says `join
 <host:port>` and ends, and the launcher starts the game again at once on that
-server without the mod, Home not shown between (`launcher.log`: `play:
-joining <host>, handed back by the game, without DXController`); a word that
+server without the mod, Home not shown between but a page saying it joins
+the server without DXController, up until the game takes the screen
+(`launcher.log`: `play: joining <host>, handed back by the game, without
+DXController`); a word that
 is no server's address, with no option but `?password=`, is not joined. A
 server of DXController's own `DeusEx.u` joins in place, the mod on.
+Where it is always on (`DXL_DXC_ALWAYS`: the console, the handheld), a
+multiplayer game has the mod's layout on the engine's own pad, the stock
+game's commands in place of its wheels and menu: A `Jump`, B
+`ReloadWeapon`, X `ParseRightClick` (use, pick up), Y `SwitchAmmo`, the
+shoulders `PrevBeltItem` and `NextBeltItem`, Back `ShowInventoryWindow`,
+Start `ShowMainMenu`, the stick clicks `Duck` and `ToggleLaser`, the left
+trigger `ToggleScope`, the right `ParseLeftClick|Fire`, the d-pad
+`ActivateBelt` 1 to 4; the player's own bindings of those keys kept in
+`[DXController.Input]` and put back after the game as the mod's are
+(`[DXController.Undo]` `Layout=multiplayer`).
 
 **Saves** made with it on load with it off, the player's variables the mod
 adds dropped as the engine meets them; saves made with it off load with it

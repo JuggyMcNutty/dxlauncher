@@ -1158,10 +1158,34 @@ static void stopped(void *ctx, const char *message) {
         dxl_log("no message box: %s", SDL_GetError());
 }
 
+/* A join the game handed back: its page drawn once, held on the screen
+ * until the game's start closes the window (before_play), where the window
+ * opens; the console's TV, else black from one game's end to the next's
+ * first frame (bugs.md LPORT.29). */
+static void joining(void *ctx, dxl_run *r, const char *host) {
+    dxl_window *w = ctx;
+    if (w->script || open_window(w, r) != 0) return;
+    char text[400];
+    snprintf(text, sizeof text, "Joining %s without DXController, which a server of the stock game does not take. "
+                                "The game starts again on it.",
+             host);
+    /* Two frames: the first a buffer behind on a swap chain of two */
+    for (int i = 0; i < 2; i++) {
+        SDL_Event e;
+        while (SDL_PollEvent(&e)) {
+        }
+        SDL_SetRenderDrawColor(w->renderer, 0, 0, 0, 255);
+        SDL_RenderClear(w->renderer);
+        dxl_shell_wait_frame(&w->shell, now_s(), "Joining the server", text);
+        SDL_RenderPresent(w->renderer);
+    }
+}
+
 void dxl_window_ui(dxl_window *w, dxl_run_ui *ui) {
     ui->ctx = w;
     ui->view = view;
     ui->before_play = before_play;
     ui->after_play = after_play;
     ui->stopped = stopped;
+    ui->joining = joining;
 }
