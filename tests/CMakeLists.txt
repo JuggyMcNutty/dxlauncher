@@ -69,6 +69,15 @@ target_compile_definitions(test_settings PRIVATE DXL_ES_DEFAULTS="${DXL_ROOT}/da
 # DXController's option and start, and the patches, on made-up files.
 dxl_test(test_dxcontroller)
 target_compile_definitions(test_dxcontroller PRIVATE DXL_ES_DEFAULTS="${DXL_ROOT}/data/engine-settings.json.default")
+# Again as the ports where it is always on build it (xbox360, android): its
+# multiplayer layout on the engine's own pad, src/core/dxcontroller.c with
+# the test, on its own (bugs.md ENG.74)
+add_executable(test_dxcontroller_always test_dxcontroller.c "${DXL_ROOT}/src/core/dxcontroller.c")
+target_link_libraries(test_dxcontroller_always PRIVATE dxl_core)
+target_include_directories(test_dxcontroller_always PRIVATE "${CMAKE_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}")
+target_compile_definitions(test_dxcontroller_always PRIVATE DXL_FIXTURES="${DXL_FIXTURES}" DXL_DXC_ALWAYS
+                           DXL_ES_DEFAULTS="${DXL_ROOT}/data/engine-settings.json.default")
+add_test(NAME test_dxcontroller_always COMMAND test_dxcontroller_always)
 target_compile_definitions(test_renderers PRIVATE DXL_RENDERERS="${DXL_ROOT}/data/renderers.ini")
 
 dxl_test(test_delete)
