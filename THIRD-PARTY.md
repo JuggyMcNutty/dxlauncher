@@ -70,11 +70,13 @@ source `cmake/deps.lock` pins.
 controller support, is free software under the GNU General Public License, version 3 or (at
 your option) any later version, as its README says. `data/dxcontroller/` holds:
 
-- `DXController.u`, the mod's scripts: the author's own build, unchanged, as the release zip
-  `DXController-v1.6.1.zip` carries it, which `cmake/deps.lock` pins by its SHA256. Its source
-  is the mod's repository at the tag
-  [`v1.6.1`](https://github.com/dsgls/DXController/tree/v1.6.1); `COPYING` beside it is the
-  licence's text, and `README` says what the folder is.
+- `DXController.u`, the mod's scripts: v1.6.1 with gamepad navigation for the game's
+  multiplayer screens, Port Ex Machina's fork's build, as its release zip
+  `DXController-v1.6.1-pem.1.zip` carries it, which `cmake/deps.lock` pins by its SHA256. Its
+  source is the fork's repository at the tag
+  [`v1.6.1-pem.1`](https://github.com/JuggyMcNutty/DXController/tree/v1.6.1-pem.1), the mod's own at
+  [`v1.6.1`](https://github.com/dsgls/DXController/tree/v1.6.1) with the addition; `COPYING`
+  beside it is the licence's text, and `README` says what the folder is.
 - `DeusEx-v1.6.1.dxlpatch`, a binary difference made by `tools/dxpatch.py` from the game's
   stock `DeusEx.u` to the one that release carries, the mod's hooks in it: the bytes of that
   file the stock one lacks, with which DXLauncher makes it on the player's machine from the
