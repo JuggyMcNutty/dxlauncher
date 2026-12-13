@@ -4,8 +4,10 @@
  *
  * The two talk over a line, the engine's end DXL_LAUNCHER_FD in its
  * environment (platform/process.h). The engine says "hello" as it starts,
- * "ready" once its first map is in, and "relaunch <line>" for the
- * original's RELAUNCH before it exits; the launcher hands it "TakeFocus"
+ * "ready" once its first map is in, "relaunch <line>" for the
+ * original's RELAUNCH before it exits, and "join <host:port>", a join from
+ * the game's own menu that DXController's DeusEx.u cannot make, handed
+ * back to start again without the mod (bugs.md ENG.74); the launcher hands it "TakeFocus"
  * and "Open <url>" for a line a second launch forwarded once it is ready
  * (DXEngine's ENGINE.md, running it); a server's link in it, "OpenLink
  * <host:port>", which the engine opens only from a game on a server. The
@@ -49,6 +51,7 @@ typedef struct {
     int   stopped;     /* the launcher stopped it */
     int   killed;      /* it took no notice of the stop: killed */
     char *relaunch;    /* the RELAUNCH it passed on, or NULL */
+    char *join;        /* a join it handed back, host:port[?password=], or NULL */
     char  error[256];  /* why it did not start */
 } dxl_play_result;
 

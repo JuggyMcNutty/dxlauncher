@@ -992,9 +992,15 @@ have none; the page's help line says so.
 **Multiplayer**: a start that joins a server (the server browser, a link) or
 hosts one (`-server`, a `?listen` URL) runs without it, whatever the option
 says, and `launcher.log` says so: the changed `DeusEx.u` is not the stock
-one to a server, which refuses a client whose packages differ. A game joined
-from the game's own Multiplayer menu with it on meets that refusal; joined
-from the launcher, it plays.
+one to a server, which refuses a client whose packages differ. A game that
+joins from the game's own Multiplayer menu with it on, refused by a server of
+the stock `DeusEx.u`, hands the join back: the engine, whose `--version` names
+`join-handback` and which the start gives `DXL_LAUNCHER_JOIN=1`, says `join
+<host:port>` and ends, and the launcher starts the game again at once on that
+server without the mod, Home not shown between (`launcher.log`: `play:
+joining <host>, handed back by the game, without DXController`); a word that
+is no server's address, with no option but `?password=`, is not joined. A
+server of DXController's own `DeusEx.u` joins in place, the mod on.
 
 **Saves** made with it on load with it off, the player's variables the mod
 adds dropped as the engine meets them; saves made with it off load with it
@@ -1024,8 +1030,9 @@ mark ([one start](#one-start)), `DXL_LAUNCHER_MARK_FD`, which DXEngine
 keeps from what it starts in turn, alone: the rest, the window's fonts
 among them, close as it starts, as for every program the launcher runs.
 On that line the
-engine says `hello` as it starts, `ready` once its first map is in, and
-`relaunch <line>` for the original's `RELAUNCH`; the launcher hands it
+engine says `hello` as it starts, `ready` once its first map is in,
+`relaunch <line>` for the original's `RELAUNCH`, and `join <host:port>` for a
+join handed back ([DXController](#dxcontroller)); the launcher hands it
 `TakeFocus` and `Open <url>` for a line a second start forwards, once the
 engine is ready (`src/app/play.c`), and `OpenLink <host:port>` for a
 `deusex://` link in it, which the engine opens only from a game on a

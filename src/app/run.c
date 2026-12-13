@@ -342,9 +342,12 @@ char *dxl_run_pad_db(const dxl_run *r) { return dxl_path_join(r->session.xdg.dat
  * environment); and the pad mappings, Steam's and the launcher's, when the
  * launcher keeps any. */
 static char **engine_env(const dxl_run *r) {
-    static char *env[3], *pads;
+    static char *env[4], *pads;
     int n = 0;
     if (!getenv("DXE_DISPLAY_BACKEND")) env[n++] = "DXE_DISPLAY_BACKEND=SDL2";
+    /* A join from the game's own menu that DXController's DeusEx.u cannot
+     * make comes back as "join <url>" (bugs.md ENG.74). */
+    if (r->join_back) env[n++] = "DXL_LAUNCHER_JOIN=1";
     char *db = dxl_run_pad_db(r);
     char *config = dxl_padmap_engine_config(getenv("SDL_GAMECONTROLLERCONFIG"), db);
     free(db);
@@ -935,6 +938,7 @@ static void commit(dxl_run *r, atomic_int *stop, const dxl_engine_version *v) {
     if (!saved) dxl_log("warning: %s", dxl_err_msg(&e));
     /* The engine's pad in the mod's mode only with the mod's console saved:
      * not saved, the stock console plays with the engine's own pad. */
+    r->join_back = dxc == 1 && v && dxl_engine_has(v, "join-handback");
     if (dxc == 1) {
         if (!saved) dxl_log("warning: DXController: the inis not saved, the engine's pad left in its own mode");
         if (dxl_dxc_pad(&w, saved, &e) != 0)
@@ -984,6 +988,37 @@ static int join_address(dxl_run *r, const atomic_int *stop, char *why, size_t si
     memmove(r->url + a, r->url + n, rest + 1);
     memcpy(r->url, address, a);
     dxl_log("play: the server's name %s is %s", host, address);
+    return 0;
+}
+
+/* A join the game's own menu made with DXController on, which a server of
+ * the stock DeusEx.u refused, handed back (bugs.md ENG.74): the game
+ * started again at once on that server, as Multiplayer's Join starts it,
+ * DXController off for it (dxl_dxc_multiplayer). Only a server's address,
+ * host:port, with its ?password= alone. */
+static int join_handed_back(dxl_run *r) {
+    const char *url = r->played.join;
+    size_t n = strcspn(url, "?");
+    char host[256];
+    const char *colon = memchr(url, ':', n);
+    if (!colon || (size_t)(colon - url) >= sizeof host) goto refused;
+    memcpy(host, url, colon - url);
+    host[colon - url] = '\0';
+    char port[16];
+    size_t pn = n - (size_t)(colon + 1 - url);
+    if (!pn || pn >= sizeof port) goto refused;
+    memcpy(port, colon + 1, pn);
+    port[pn] = '\0';
+    if (!dxl_server_host_ok(host) || dxl_server_port_of(port) <= 0) goto refused;
+    if (url[n] && strncmp(url + n, "?password=", 10)) goto refused;
+    if (url[n] && strpbrk(url + n + 10, "?# \t")) goto refused;
+    if (strlen(url) >= sizeof r->url) goto refused;
+    snprintf(r->url, sizeof r->url, "%s", url);
+    dxl_log("play: joining %s, handed back by the game, without DXController", host);
+    r->relaunched = 1;
+    return 1;
+refused:
+    dxl_log("join handed back: not a server's address, not joined");
     return 0;
 }
 
@@ -1327,6 +1362,7 @@ int dxl_run_main(int argc, char **argv, const dxl_run_ui *ui, atomic_int *stop) 
             if (rc == 0) rc = 1;
             goto done;
         }
+        if (r->played.join && join_handed_back(r)) continue;
         if (r->played.relaunch) {
             /* The original's RELAUNCH starts DeusEx.exe again with the line:
              * a dedicated server (-server), the renderer page
