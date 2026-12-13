@@ -29,7 +29,8 @@ within the title's memory by scripted runs, the owner's play of it due, and a lo
 UNATCO HQ too
 ([ENG.62, ENG.69](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md#eng-the-engine-its-input-and-its-config));
 the owner's play on the console found the pad's and the menus' defects bugs.md lists (ENG.70 to
-ENG.72); no sound has been listened to on the TV.
+ENG.72); a public server joins from the game's own Multiplayer menu and plays; no sound has been
+listened to on the TV.
 
 ## Build and run
 
@@ -208,6 +209,7 @@ Read over xbdm (`tools/xbdm.py info`) on the owner's console:
 | Home's Play by the script, the engine's title playing a 30 s timeline, then the launcher's title again | Home, the game handed over, its timeline's exit, the hand-back "0, cleanly", Home again with "ended cleanly" and the game's time, the script's second half on the second start; in the game, DXController's root window (`ControllerRootWindow`, its 38 places to move between) and the pad active, the mod's `DeusEx.u` made on the console by the launcher's patch (`game:/DXLauncher/data/dxcontroller/`) |
 | DXLauncher's first start with no `game:/DXLauncher` (moved aside) | the profile made from `game:/Game` at once, its save copied, Home with no first run's pages; Home's ten buttons on the screen |
 | Multiplayer by a UI script | the servers of 333networks' master and of the local network listed, 7 answering, sorted by ping; none joined |
+| A public server joined from the game's own Multiplayer, Join Internet, by hand with the pad (DXEngine-xbox360 `09f5127b`, deusex-launcher `057b4a2`) | the start's screen, "DEUS EX" and "Loading", in place of a black TV; the join refused for DXController's `DeusEx.u` and handed back, the launcher's "Joining the server" page, the start's "Joining <server>", then the match, played with the mod's layout on the engine's pad, things picked up by X ([ENG.74, ENG.75](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md#eng-the-engine-its-input-and-its-config), [LPORT.29](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md#lport-the-launchers-ports-win32-the-smart-pro-the-sysroots)) |
 | A new game from the game's menu, by hand with the pad, after DXLauncher's Play | the menus worked by the pad in DXController's mode, XAM's keyboard taking the new game's name; the intro, Liberty Island played through its fight and into UNATCO HQ, where the title ran out of memory after half an hour of play (ENG.69, the decoded speech since held to 8 MB, the play again due); a run out of memory ends in the engine's hand-back, status 1, and DXLauncher's next start on Recovery with the engine's error, `std::bad_alloc`, which Home's last run then shows |
 | `PlayMemConsole`'s session (DXCAP_CONFIG `Session=True`) with DXController as DXLauncher wires it: a new game through the intro, Liberty Island toured, a quick save and load, toured again, UNATCO HQ held 300 s | within the title's memory, never under 45 MB free, HQ some 100 MB free (ENG.69) |
 | Hotel Carone in `game:/Mods`, its switch on Mods by a UI script, then off | its profile made at once from the game and the mod, Home with "Mod: HotelCarone"; DXController held off there (a mod's profile); off, `default` again; Settings' Launcher page with no engine or game's folder row |
