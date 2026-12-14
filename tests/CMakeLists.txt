@@ -135,6 +135,16 @@ foreach(name test_process test_play)
     add_dependencies(${name} stub_engine)
 endforeach()
 
+# Android's runs in ":game" (src/platform/android/process.c) on the host,
+# the activity's calls stood in for by the test: one run at a time, each
+# its own files (bugs.md LPORT.30). Linux's own calls, as Android's.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    add_executable(test_android_process test_android_process.c "${DXL_ROOT}/src/platform/android/process.c")
+    target_link_libraries(test_android_process PRIVATE dxl_core Threads::Threads)
+    target_include_directories(test_android_process PRIVATE "${CMAKE_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME test_android_process COMMAND test_android_process)
+endif()
+
 # The same checks against the real game files, which this repository does not
 # carry: skipped unless gamefiles/ holds an install.
 dxl_test(test_gamefiles)

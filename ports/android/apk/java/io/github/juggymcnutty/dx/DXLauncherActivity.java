@@ -142,17 +142,32 @@ public class DXLauncherActivity extends SDLActivity {
 
     /** ":game" stopped at once, whatever it runs. */
     public static void stopGame() {
+        int pid = gamePid();
+        if (pid > 0)
+            Process.killProcess(pid);
+    }
+
+    /** Whether a ":game" process is there: the launcher starts no run while one is. */
+    public static boolean gameRunning() {
+        return gamePid() > 0;
+    }
+
+    private static int gamePid() {
         DXLauncherActivity a = self;
         if (a == null)
-            return;
+            return 0;
         ActivityManager am = (ActivityManager) a.getSystemService(Context.ACTIVITY_SERVICE);
         if (am == null)
-            return;
+            return 0;
         String game = a.getPackageName() + ":game";
-        for (ActivityManager.RunningAppProcessInfo p : am.getRunningAppProcesses()) {
+        java.util.List<ActivityManager.RunningAppProcessInfo> all = am.getRunningAppProcesses();
+        if (all == null)
+            return 0;
+        for (ActivityManager.RunningAppProcessInfo p : all) {
             if (game.equals(p.processName))
-                Process.killProcess(p.pid);
+                return p.pid;
         }
+        return 0;
     }
 
     public static String filesDir() {

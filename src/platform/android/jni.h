@@ -19,6 +19,9 @@ int dxl_android_start_game(char *const argv[], char *const env[], const char *wo
 /* The ":game" process stopped at once, whatever it runs. */
 void dxl_android_stop_game(void);
 
+/* Whether a ":game" process is there, a run in it or ending. */
+int dxl_android_game_process_running(void);
+
 /* The app's own folders: its files folder (the launcher's XDG folders are
  * there) and its cache. Caller frees. */
 char *dxl_android_files_dir(void);

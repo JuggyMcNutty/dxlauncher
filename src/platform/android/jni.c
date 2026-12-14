@@ -133,6 +133,18 @@ static char *call_string(const char *name) {
 
 void dxl_android_stop_game(void) { call_void("stopGame"); }
 
+int dxl_android_game_process_running(void) {
+    jclass cls;
+    JNIEnv *env = env_and_class(&cls);
+    if (!env) return 0;
+    jboolean yes = JNI_FALSE;
+    jmethodID m = (*env)->GetStaticMethodID(env, cls, "gameRunning", "()Z");
+    if (m) yes = (*env)->CallStaticBooleanMethod(env, cls, m);
+    failed(env, NULL, "gameRunning");
+    (*env)->DeleteLocalRef(env, cls);
+    return yes == JNI_TRUE;
+}
+
 char *dxl_android_files_dir(void) {
     char *d = call_string("filesDir");
     return d ? d : dxl_xstrdup("/data/local/tmp");

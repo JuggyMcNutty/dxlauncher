@@ -139,7 +139,7 @@ gone; the window's sizing gone; `dxl_icon_save` gone. Then Android's own:
 | The platform's files by `port.cmake`'s `DXL_OS`, POSIX's where it names none; the finder's places by `DXL_PLACES` | `port.cmake` | `CMakeLists.txt` |
 | The port's own SDL3 (`DXL_PORT_SDL3_PREFIX`, `DXL_PORT_SDL3_LIB`), the system's libraries (`DXL_PORT_SYSTEM_LIBS`) | `port.cmake` | `cmake/deps.cmake` |
 | The launcher and `dxl-cli` built as libraries SDL3's activity loads, their mains `SDL_main`; `dxl-cli`'s run's output and code to the files the launcher names | `apk/java` | `CMakeLists.txt`, `src/main.c`, `src/cli_main.c` |
-| The game in `:game` by an intent, its line an abstract local socket, its end an end file; the short runs the same; the app's folders; the JNI | `apk/java` | `src/platform/android/` (new), `src/app/session.c` (the app's folders, the engine `libmain.so`), `src/app/run.c` (`libmain.so`) |
+| The game in `:game` by an intent, its line an abstract local socket, its end an end file; the short runs the same, one run there at a time; the app's folders; the JNI | `apk/java` | `src/platform/android/` (new), `src/app/session.c` (the app's folders, the engine `libmain.so`), `src/app/run.c` (`libmain.so`), `tests/test_android_process.c` (new), `tests/CMakeLists.txt` |
 | The GPU probe in `:game`'s own process, no fork | | `src/platform/android/gpu_probe.c` (new), `src/platform/posix/gpu_probe.c` (`DXL_GPU_PROBE_IN_PROCESS`) |
 | The finder's places: Games/DeusEx on the shared storage, then each storage volume | `port.cmake` | `src/core/finder_places_android.c` (new) |
 | All-files access asked from Welcome, Welcome in the device's words | | `src/screens/firstrun.c` |

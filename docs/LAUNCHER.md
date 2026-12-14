@@ -1027,7 +1027,14 @@ line closed: the end file's code, or with none a crash (128 + SIGKILL). A
 short run of the engine (`--version`, `--audit-natives`) and the GPU probe
 (`dxl-cli --probe`, `libdxlcli.so` loaded in `:game`, its probe run there
 with no fork, a driver loaded in a forked child aborting on Android) are the
-same start, its output and its code read back once it has ended. The
+same start, its output and its code read back once it has ended. Each
+start's files are its own, named for it in the app's cache (the game's end
+file beside its log), and taken away after its end. `:game` runs one at a
+time: a start waits for the run before it to end and its process to go
+(one still there 5 s after its end stopped), SDL's activity started again
+in a live process exiting it with the run there; a game started while the
+GPU probe runs waits for its answer, and a mod's audit waiting is given up
+as the window goes. The
 desktop's words, which the intent carries as they are:
 
 ```
@@ -1226,7 +1233,11 @@ answers `--version` -- or
 fails it as a loader that cannot start it does -- and `--audit-natives`, and talks on the line as
 the engine does, or crashes, fails, relaunches, prints its words or never
 ends (`test_process`, which has the engine's refusals and its choice too,
-`test_play`).
+`test_play`). `test_android_process` runs Android's `src/platform/android/process.c`
+on the host, the activity's calls stood in for: short runs from four
+threads at once one after another, each its own answer and files, none
+left; a run waiting given up at its stop; the game waiting for the probe;
+a `:game` left after its run stopped.
 `test_profile` imports from a fake install made read-only, which it leaves
 as it was, and makes, lists and copies profiles; an import that fails on a
 save it cannot read, one cancelled, one after another killed half-way and

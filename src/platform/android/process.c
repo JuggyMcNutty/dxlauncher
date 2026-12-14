@@ -19,6 +19,14 @@
  * A short run of the engine (--version, --audit-natives) or of the GPU
  * probe is the same start with its words and no line, its stdout to a
  * capture file read back at its end (dxl_run_capture_until).
+ *
+ * One run in ":game" at a time: the probe's thread, a mod's audit, the
+ * engine's --version and the game share one lock, held from the start to
+ * the end (a game's to dxl_game_close), and a start waits under it for the
+ * last run's process to be gone. SDL's activity started again in a live
+ * process, one finishing its run among them, exits it, the run there with
+ * it (SDL3's SDLActivity.onCreate). Each start's files are named for it and
+ * taken away after it.
  */
 #define _GNU_SOURCE
 #include "platform/process.h"
@@ -26,11 +34,14 @@
 #include "platform/posix/internal.h"
 #include "platform/fs.h"
 #include "core/paths.h"
+#include "core/log.h"
 
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
+#include <pthread.h>
 #include <signal.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -57,10 +68,64 @@ static long long now_ms(void) {
     return (long long)t.tv_sec * 1000 + t.tv_nsec / 1000000;
 }
 
-/* A name of its own for each start: this process's id, a count, the clock. */
-static void socket_name(char *buf, size_t size) {
-    static unsigned count;
-    snprintf(buf, size, "io.github.juggymcnutty.dx.line.%d.%u.%lld", (int)getpid(), ++count, now_ms());
+/* An id of its own for each start, for its socket and its files: this
+ * process's id, a count, the clock. */
+static void start_id(char *buf, size_t size) {
+    static atomic_uint count;
+    snprintf(buf, size, "%d.%u.%lld", (int)getpid(), atomic_fetch_add(&count, 1) + 1, now_ms());
+}
+
+/* The one run in ":game": held from a start to its end. */
+static pthread_mutex_t game_lock = PTHREAD_MUTEX_INITIALIZER;
+
+/* How long a start waits for the run before's process to be gone. */
+#define GONE_MS 5000
+
+static void nap_ms(long ms) {
+    struct timespec t = { ms / 1000, (ms % 1000) * 1000000L };
+    nanosleep(&t, NULL);
+}
+
+/* The lock taken, waited for as long as another run holds it, given up at
+ * *stop (NULL: never): 0, or DXL_RUN_STOPPED. Said once where it waits. */
+static int game_lock_take(const char *what, const atomic_int *stop) {
+    if (pthread_mutex_trylock(&game_lock) == 0) return 0;
+    dxl_log("%s waits for the run in :game to end", what);
+    while (pthread_mutex_trylock(&game_lock) != 0) {
+        if (stop && atomic_load(stop)) return DXL_RUN_STOPPED;
+        nap_ms(50);
+    }
+    return 0;
+}
+
+/* With the lock held: ":game" gone, the run before's process with its end
+ * (DXActivity exits it). One still there after GONE_MS runs nothing of the
+ * launcher's, the lock being free: stopped, and waited for as long again;
+ * else -1 with the reason, nothing started. */
+static int game_process_gone(dxl_err *err) {
+    long long deadline = now_ms() + GONE_MS;
+    int stopped = 0;
+    while (dxl_android_game_process_running()) {
+        if (now_ms() > deadline && !stopped) {
+            dxl_log(":game still there %d s after its run: stopped", GONE_MS / 1000);
+            dxl_android_stop_game();
+            stopped = 1;
+            deadline = now_ms() + GONE_MS;
+        } else if (now_ms() > deadline) {
+            dxl_err_set(err, "the run before is still in :game after %d s", 2 * GONE_MS / 1000);
+            return -1;
+        }
+        nap_ms(50);
+    }
+    return 0;
+}
+
+/* An end file and the part it is written as, taken away. */
+static void remove_end(const char *end) {
+    char part[4096];
+    snprintf(part, sizeof part, "%s.part", end);
+    remove(part);
+    remove(end);
 }
 
 /* A listening socket of the abstract name; -1 with the reason. */
@@ -105,15 +170,26 @@ int dxl_game_start_marked(dxl_game *g, char *const argv[], char *const env[], co
                           const char *log_path, dxl_instance *inst, dxl_err *err) {
     (void)inst;   /* the mark is the launcher's own here: one app, one task */
     memset(g, 0, sizeof *g);
-    char name[96];
-    socket_name(name, sizeof name);
+    game_lock_take("the game", NULL);
+    if (game_process_gone(err) != 0) {
+        pthread_mutex_unlock(&game_lock);
+        return -1;
+    }
+    char id[64], name[96], leaf[96];
+    start_id(id, sizeof id);
+    snprintf(name, sizeof name, "io.github.juggymcnutty.dx.line.%s", id);
+    snprintf(leaf, sizeof leaf, "game-%s.end", id);
     int lfd = listen_on(name, err);
-    if (lfd < 0) return -1;
-    char *end = run_file(log_path, "game.end");
-    remove(end);
+    if (lfd < 0) {
+        pthread_mutex_unlock(&game_lock);
+        return -1;
+    }
+    char *end = run_file(log_path, leaf);
+    remove_end(end);
     if (dxl_android_start_game(argv, env, workdir, log_path, end, name, NULL, err) != 0) {
         close(lfd);
         free(end);
+        pthread_mutex_unlock(&game_lock);
         return -1;
     }
     g->os = dxl_xmalloc(sizeof *g->os);
@@ -138,9 +214,11 @@ void dxl_game_close(dxl_game *g) {
     if (!g->os) return;
     if (g->os->channel >= 0) close(g->os->channel);
     if (g->os->listen_fd >= 0) close(g->os->listen_fd);
+    remove_end(g->os->end_path);
     free(g->os->end_path);
     free(g->os);
     g->os = NULL;
+    pthread_mutex_unlock(&game_lock);
 }
 
 /* The engine's connection taken, its uid the app's own. */
@@ -309,13 +387,28 @@ int dxl_run_capture_until(char *const argv[], int timeout_ms, const atomic_int *
                           char *errs, size_t errs_size, int *status, dxl_err *err) {
     if (size) out[0] = '\0';
     if (errs && errs_size) errs[0] = '\0';
-    char *capture = run_file(NULL, "capture.txt");
-    char *end = run_file(NULL, "capture.end");
+    if (game_lock_take(argv[0], stop) != 0) {
+        dxl_err_set(err, "%s stopped", argv[0]);
+        if (status) *status = 128 + SIGKILL;
+        return DXL_RUN_STOPPED;
+    }
+    if (game_process_gone(err) != 0) {
+        pthread_mutex_unlock(&game_lock);
+        if (status) *status = 127;
+        return -1;
+    }
+    char id[64], leaf[96];
+    start_id(id, sizeof id);
+    snprintf(leaf, sizeof leaf, "capture-%s.txt", id);
+    char *capture = run_file(NULL, leaf);
+    snprintf(leaf, sizeof leaf, "capture-%s.end", id);
+    char *end = run_file(NULL, leaf);
     remove(capture);
-    remove(end);
+    remove_end(end);
     if (dxl_android_start_game(argv, NULL, NULL, capture, end, NULL, "capture", err) != 0) {
         free(capture);
         free(end);
+        pthread_mutex_unlock(&game_lock);
         if (status) *status = 127;
         return -1;
     }
@@ -332,8 +425,7 @@ int dxl_run_capture_until(char *const argv[], int timeout_ms, const atomic_int *
             rc = DXL_RUN_TIMED_OUT;
             break;
         }
-        struct timespec t = { 0, 50 * 1000000L };
-        nanosleep(&t, NULL);
+        nap_ms(50);
     }
     slurp(capture, out, size);
     if (rc != 0) {
@@ -342,8 +434,9 @@ int dxl_run_capture_until(char *const argv[], int timeout_ms, const atomic_int *
     }
     if (status) *status = code >= 0 ? code : 128 + SIGKILL;
     remove(capture);
-    remove(end);
+    remove_end(end);
     free(capture);
     free(end);
+    pthread_mutex_unlock(&game_lock);
     return rc;
 }
