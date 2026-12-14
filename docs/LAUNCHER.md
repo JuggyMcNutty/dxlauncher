@@ -1034,7 +1034,11 @@ time: a start waits for the run before it to end and its process to go
 (one still there 5 s after its end stopped), SDL's activity started again
 in a live process exiting it with the run there; a game started while the
 GPU probe runs waits for its answer, and a mod's audit waiting is given up
-as the window goes. The
+as the window goes. A run given up -- a short one stopped or out of time,
+a game closed before the engine connected -- keeps the lock until its
+process has come (the intent is only posted, at most 5 s waited for it),
+been stopped and gone, so that the next start's activity lands in no
+process of its, and its files written late are taken away too. The
 desktop's words, which the intent carries as they are:
 
 ```
@@ -1237,7 +1241,9 @@ ends (`test_process`, which has the engine's refusals and its choice too,
 on the host, the activity's calls stood in for: short runs from four
 threads at once one after another, each its own answer and files, none
 left; a run waiting given up at its stop; the game waiting for the probe;
-a `:game` left after its run stopped.
+a `:game` left after its run stopped; and, its process coming 300 ms after
+the start as the intent's does, a run stopped at once and another
+started, no collision, no file left.
 `test_profile` imports from a fake install made read-only, which it leaves
 as it was, and makes, lists and copies profiles; an import that fails on a
 save it cannot read, one cancelled, one after another killed half-way and

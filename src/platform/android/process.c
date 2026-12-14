@@ -81,6 +81,10 @@ static pthread_mutex_t game_lock = PTHREAD_MUTEX_INITIALIZER;
 /* How long a start waits for the run before's process to be gone. */
 #define GONE_MS 5000
 
+/* How long a run given up waits for its ":game" to come: the start is an
+ * intent the UI thread posts, the process started after it. */
+#define APPEAR_MS 5000
+
 static void nap_ms(long ms) {
     struct timespec t = { ms / 1000, (ms % 1000) * 1000000L };
     nanosleep(&t, NULL);
@@ -166,6 +170,25 @@ static int read_end(const char *path) {
     return code;
 }
 
+/* A short run given up, the lock still held: the start only posted to the
+ * UI thread, so its ":game" may come after the stop, which would find none
+ * to stop, and a next start's DXActivity would land in it. Waited for, at
+ * most APPEAR_MS, until it is there or its run has ended, then stopped and
+ * waited for until it is gone, writing nothing more. */
+static void run_given_up(const char *end) {
+    long long deadline = now_ms() + APPEAR_MS;
+    while (!dxl_android_game_process_running() && read_end(end) < 0) {
+        if (now_ms() > deadline) {
+            dxl_log("the run given up: no :game %d s after its start", APPEAR_MS / 1000);
+            break;
+        }
+        nap_ms(20);
+    }
+    dxl_android_stop_game();
+    dxl_err gone;
+    if (game_process_gone(&gone) != 0) dxl_log("the run given up: %s", dxl_err_msg(&gone));
+}
+
 int dxl_game_start_marked(dxl_game *g, char *const argv[], char *const env[], const char *workdir,
                           const char *log_path, dxl_instance *inst, dxl_err *err) {
     (void)inst;   /* the mark is the launcher's own here: one app, one task */
@@ -214,6 +237,7 @@ void dxl_game_close(dxl_game *g) {
     if (!g->os) return;
     if (g->os->channel >= 0) close(g->os->channel);
     if (g->os->listen_fd >= 0) close(g->os->listen_fd);
+    if (!g->os->had_line) run_given_up(g->os->end_path);
     remove_end(g->os->end_path);
     free(g->os->end_path);
     free(g->os);
@@ -429,7 +453,7 @@ int dxl_run_capture_until(char *const argv[], int timeout_ms, const atomic_int *
     }
     slurp(capture, out, size);
     if (rc != 0) {
-        dxl_android_stop_game();
+        run_given_up(end);
         dxl_err_set(err, "%s %s", argv[0], rc == DXL_RUN_STOPPED ? "stopped" : "gave no answer in time");
     }
     if (status) *status = code >= 0 ? code : 128 + SIGKILL;

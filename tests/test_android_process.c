@@ -3,7 +3,9 @@
  * of threads, which writes a run's output and its end file as DXActivity
  * does and stays a while after it, as the process does before it exits. A
  * start while it is there is SDL's exit of the run in it (SDLActivity's
- * onCreate), counted here as a collision.
+ * onCreate), counted here as a collision. In its slow mode (appear_ms)
+ * the process comes a while after the start, as an intent the UI thread
+ * posts does: a start meanwhile lands in it, and a stop finds none to kill.
  */
 #include "test.h"
 #include "scratch.h"
@@ -18,6 +20,10 @@
 /* The stand-in ":game": its process there (from a start to a while after
  * its run's end), the runs that met one there, the files each start named. */
 static atomic_int game_there, collisions, starts, stop_ignored;
+/* The slow mode: how long a start's process takes to come (0: at once),
+ * one coming, and the stops so far (a run its process killed writes no
+ * more). */
+static atomic_int appear_ms, spawning, kills;
 static char *cache;
 static pthread_mutex_t names_lock = PTHREAD_MUTEX_INITIALIZER;
 static char names[16][512];
@@ -35,7 +41,19 @@ static void nap(int ms) {
 
 static void *fake_game(void *p) {
     fake_run *r = p;
+    int appear = atomic_load(&appear_ms);
+    int killed_at = atomic_load(&kills);
+    if (appear) {
+        nap(appear);
+        killed_at = atomic_load(&kills);
+        atomic_store(&game_there, 1);
+        atomic_store(&spawning, 0);
+    }
     nap(r->run_ms);
+    if (atomic_load(&kills) != killed_at) {   /* its process killed */
+        free(r);
+        return NULL;
+    }
     FILE *f = fopen(r->log, "a");
     if (f) {
         fprintf(f, "answer %s\n", r->word);
@@ -59,7 +77,11 @@ static void *fake_game(void *p) {
 int dxl_android_start_game(char *const argv[], char *const env[], const char *workdir, const char *log_path,
                            const char *end_path, const char *line, const char *mode, dxl_err *err) {
     (void)env; (void)workdir; (void)line; (void)mode; (void)err;
-    if (atomic_exchange(&game_there, 1)) atomic_fetch_add(&collisions, 1);
+    if (atomic_load(&appear_ms)) {
+        if (atomic_load(&game_there) || atomic_exchange(&spawning, 1)) atomic_fetch_add(&collisions, 1);
+    } else if (atomic_exchange(&game_there, 1)) {
+        atomic_fetch_add(&collisions, 1);
+    }
     atomic_fetch_add(&starts, 1);
     pthread_mutex_lock(&names_lock);
     if (named < 16) snprintf(names[named++], sizeof names[0], "%s", end_path);
@@ -77,6 +99,8 @@ int dxl_android_start_game(char *const argv[], char *const env[], const char *wo
 }
 
 void dxl_android_stop_game(void) {
+    if (!atomic_load(&game_there)) return;   /* none yet, or gone: nothing killed */
+    atomic_fetch_add(&kills, 1);
     atomic_store(&stop_ignored, 0);
     atomic_store(&game_there, 0);
 }
@@ -102,6 +126,8 @@ static void reset(void) {
     atomic_store(&collisions, 0);
     atomic_store(&starts, 0);
     atomic_store(&stop_ignored, 0);
+    atomic_store(&appear_ms, 0);
+    atomic_store(&spawning, 0);
     named = 0;
 }
 
@@ -244,11 +270,37 @@ static void test_lingering_game_stopped(void) {
     while (atomic_load(&game_there)) nap(10);
 }
 
+/* A run stopped right after its start, before its process has come -- a
+ * mod's audit as Play closes the window -- and another started: the second
+ * in a ":game" of its own, the first's files none, even late. */
+static void test_stopped_before_its_process(void) {
+    reset();
+    atomic_store(&appear_ms, 300);
+    atomic_int stop;
+    atomic_init(&stop, 0);
+    capture_job audit = { .word = "--audit-natives", .stop = &stop }, version = { .word = "--version" };
+    pthread_t a;
+    pthread_create(&a, NULL, capture_main, &audit);
+    nap(30);
+    atomic_store(&stop, 1);
+    pthread_join(a, NULL);
+    CHECK_INT(audit.rc, DXL_RUN_STOPPED);
+    capture_main(&version);
+    CHECK_INT(version.rc, 0);
+    CHECK_STR(version.out, "answer --version\n");
+    nap(600);   /* past when a process left running would write its files */
+    CHECK_INT(atomic_load(&starts), 2);
+    CHECK_INT(atomic_load(&collisions), 0);
+    CHECK_INT(files_in(cache), 0);
+    while (atomic_load(&game_there) || atomic_load(&spawning)) nap(10);
+}
+
 TEST_MAIN_BEGIN
     cache = dxl_xstrdup(scratch_dir("android-cache"));
     RUN(test_captures_one_at_a_time);
     RUN(test_capture_waiting_stopped);
     RUN(test_game_waits_for_capture);
     RUN(test_lingering_game_stopped);
+    RUN(test_stopped_before_its_process);
     free(cache);
 TEST_MAIN_END
