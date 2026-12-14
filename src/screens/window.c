@@ -1129,8 +1129,10 @@ dxl_window *dxl_window_new(const char *version, atomic_int *stop) {
 void dxl_window_free(dxl_window *w) {
     if (!w) return;
     listen_stop(w);
-    /* A probe still on is given up: no one is left to take its answer, and
-     * a stop waits for it no more than a tenth of a second. */
+    /* A probe still on is given up: no one is left to take its answer. A
+     * stop waits for it a tenth of a second, but for one whose :game is
+     * still coming (Android's process.c: up to 5 s for it to come, then
+     * until it is gone). */
     if (w->probe_thread) {
         atomic_store(&w->probe_stop, 1);
         SDL_WaitThread(w->probe_thread, NULL);
