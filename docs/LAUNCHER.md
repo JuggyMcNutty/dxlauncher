@@ -1003,7 +1003,8 @@ the server without DXController, up until the game takes the screen
 DXController`); a word that
 is no server's address, with no option but `?password=`, is not joined. A
 server of DXController's own `DeusEx.u` joins in place, the mod on.
-Where it is always on (`DXL_DXC_ALWAYS`: the console, the handheld), a
+Where it is always on (`DXL_DXC_ALWAYS`: the Xbox 360's and Android's
+ports; not here, where it is an option), a
 multiplayer game has the mod's layout on the engine's own pad, the stock
 game's commands in place of its wheels and menu: A `Jump`, B
 `ReloadWeapon`, X `ParseRightClick` (use, pick up), Y `SwitchAmmo`, the
