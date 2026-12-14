@@ -1,5 +1,6 @@
 package io.github.juggymcnutty.dx;
 
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -45,9 +46,11 @@ public class DXLauncherActivity extends SDLActivity {
             copyData(data);
             Os.setenv("DXL_APP_DATA", data.getAbsolutePath(), true);
             // A start's environment changes, "env" (NAME=value each): a UI
-            // script's (DXL_UI_SCRIPT, the port's tools/readme-shots.sh)
+            // script's (DXL_UI_SCRIPT, the port's tools/readme-shots.sh); a
+            // debug build's alone, the activity exported for the home screen
             Intent intent = getIntent();
-            String[] env = intent == null ? null : intent.getStringArrayExtra("env");
+            boolean debuggable = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+            String[] env = intent == null || !debuggable ? null : intent.getStringArrayExtra("env");
             if (env != null) {
                 for (String e : env) {
                     int eq = e.indexOf('=');

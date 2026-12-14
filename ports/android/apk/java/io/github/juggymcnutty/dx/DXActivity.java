@@ -16,7 +16,8 @@ import org.libsdl.app.SDLActivity;
 /**
  * The engine's activity, SDL3's: started from the home screen, by
  * `adb shell am start`, or by DXLauncherActivity in this app's ":game"
- * process (the manifest). Before SDL loads the engine:
+ * process (the manifest), where it is exported in a debug build alone, its
+ * extras naming the files it writes. Before SDL loads the engine:
  * - its words, the intent's extra "args", a string array; none from the
  *   home screen;
  * - the environment's changes, "env" (NAME=value each), set in this

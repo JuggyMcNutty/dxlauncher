@@ -46,8 +46,13 @@ No Gradle: `tools/apk.sh` makes an APK by the SDK's tools directly -- the manife
 the owner's release key where `ANDROID_KEYSTORE` names its keystore
 (`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, which
 `apksigner` reads from the environment, never its command line): CI's, from the workspace's
-secrets. An APK signed by one key installs over another's only once the first is removed,
-its saves and profiles with it. The APK's version code is the minutes since 2026-01-01 UTC,
+secrets. The debug key's APK is debuggable (`aapt2 link --debug-mode`), the release key's
+not: `run-as`, which `profile`'s settings and `tools/readme-shots.sh` use, takes a debug
+build alone, and so does `DXActivity` started from outside the app (`run`, `profile`,
+`tools/devicecap.sh`), exported in a debug build alone, and `DXLauncherActivity`'s `env`
+extra, honoured where the app is debuggable alone (`ApplicationInfo.FLAG_DEBUGGABLE`): a
+release's activities take no other app's files or environment. An APK signed by one key
+installs over another's only once the first is removed, its saves and profiles with it. The APK's version code is the minutes since 2026-01-01 UTC,
 its name the build's date and its commits' (`<date>-<sha8>`), so each build installs over the
 last. The
 activity, `DXActivity`, is SDL3's, the native program's words the intent's `args` extra
@@ -59,7 +64,8 @@ launcher and `dxl-cli` as libraries, `libdxlauncher.so` and `libdxlcli.so`, agai
 engine's files: the libraries stripped (the builds' own keep the debug information),
 `libSDL3.so` and `libc++_shared.so` beside them, the launcher's `data/` and `DXEngine.pk3`
 assets. Its manifest has `DXLauncherActivity` first and `DXActivity` in `:game`
-(`tools/apk.sh`'s `APK_LAUNCHER=1`); an APK of the engine alone has `DXActivity` first. At a start `DXActivity` sets `HOME`, `XDG_CONFIG_HOME` and `XDG_DATA_HOME` to the app's
+(`tools/apk.sh`'s `APK_LAUNCHER=1`), exported in a debug build alone; an APK of the engine
+alone has `DXActivity` first, exported. At a start `DXActivity` sets `HOME`, `XDG_CONFIG_HOME` and `XDG_DATA_HOME` to the app's
 files folder, where the engine keeps its own as on the desktop, copies `DXEngine.pk3` there at
 the first start of each install, and keeps the screen on.
 
@@ -105,8 +111,8 @@ run's files go to the game's `dxcap` folder on the device, taken away after; its
 saves land in `build/dxcap/runs/android-<console>-<time>`.
 
 **The README's screenshots.** `tools/readme-shots.sh` runs
-`tools/readme-shots.script`, a UI script (`DXL_UI_SCRIPT`, the activity's `env` extra) of
-Home, Saves, Settings' Graphics and Controller and Multiplayer, on the device's launcher, its
+`tools/readme-shots.script`, a UI script (`DXL_UI_SCRIPT`, the activity's `env` extra, a debug
+build's) of Home, Saves, Settings' Graphics and Controller and Multiplayer, on the device's launcher, its
 profile and game the device's own, and brings the shots to `docs/screenshots/`.
 
 `--sdltest` builds `tools/sdltest.c` as `libmain.so` in an APK of its own id,

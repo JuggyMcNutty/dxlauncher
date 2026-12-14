@@ -28,8 +28,10 @@
         <!-- DXLauncher, the app's first activity (@APK_LAUNCHER@): its own
              process; the engine's, DXActivity, in ":game", which a game's
              crash takes alone. Both in the app's one task, the game over
-             the launcher, the launcher back as it ends. The engine-alone
-             app (no launcher) makes DXActivity the first instead. -->
+             the launcher, the launcher back as it ends; DXActivity exported
+             in a debug build alone (tools/apk.sh), its extras naming files
+             the app writes. The engine-alone app (no launcher) makes
+             DXActivity the first instead. -->
         @APK_LAUNCHER_ACTIVITY@
         <activity android:name="io.github.juggymcnutty.dx.DXActivity"
             android:label="@APK_LABEL@"
@@ -38,7 +40,7 @@
             android:screenOrientation="sensorLandscape"
             android:configChanges="layoutDirection|locale|grammaticalGender|fontScale|fontWeightAdjustment|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation"
             android:preferMinimalPostProcessing="true"
-            android:exported="true">
+            android:exported="@APK_GAME_EXPORTED@">
             @APK_GAME_FILTER@
         </activity>
     </application>

@@ -1015,7 +1015,10 @@ that dies takes that process alone, the launcher standing under it, which
 says how it ended on Recovery. The intent carries the engine's words, the
 environment's changes, the game's `System` folder (`DXL_WORKDIR`), the
 profile's `last-run.log` its output goes to (`DXL_LOG_FILE`), and an end
-file it writes its exit code to as it ends (`DXL_LAUNCHER_END`). The line
+file it writes its exit code to as it ends (`DXL_LAUNCHER_END`). The
+intent is the app's own: `DXActivity` is exported in a debug build alone,
+for the port's tools, never in the release's, so no other app names the
+files it writes. The line
 both ways is a local socket of an abstract name made for the start
 (`DXL_LAUNCHER_SOCKET`), which the launcher listens on and the engine
 connects to, a peer of the app's own uid alone taken; the engine's first line
