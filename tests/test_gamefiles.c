@@ -518,9 +518,17 @@ static void test_launcher_killed_alone(void) {
     static atomic_int stop;
     orphan_views = 0;
     orphan_message[0] = '\0';
+    char *before = slurp(log, NULL);
     CHECK_INT(dxl_run_main(1, argv, &ui, &stop), DXL_RUN_EXIT_PLAYING);
     CHECK_INT(orphan_views, 0);
     CHECK(strstr(orphan_message, "The game is still running") != NULL);
+    /* Why no launcher took the line, in the log as a start beside one says
+     * it (bugs.md LPORT.13): no pipe here, its launcher gone */
+    char *after = slurp(log, NULL);
+    CHECK(after && strlen(after) > (before ? strlen(before) : 0) &&
+          strstr(after + (before ? strlen(before) : 0), "handoff failed: ") != NULL);
+    free(before);
+    free(after);
     CHECK_INT(run_launcher(root, NULL), DXL_RUN_EXIT_PLAYING);
     CHECK_INT(run_launcher(root, "--play"), DXL_RUN_EXIT_PLAYING);
     CHECK_INT(run_launcher(root, "deusex://127.0.0.1:7790"), DXL_RUN_EXIT_PLAYING);
@@ -717,9 +725,17 @@ static void test_launcher_ended_alone(void) {
     static atomic_int stop;
     orphan_views = 0;
     orphan_message[0] = '\0';
+    char *before = slurp(log, NULL);
     CHECK_INT(dxl_run_main(1, argv, &ui, &stop), DXL_RUN_EXIT_PLAYING);
     CHECK_INT(orphan_views, 0);
     CHECK(strstr(orphan_message, "The game is still running") != NULL);
+    /* Why no launcher took the line, in the log as a start beside one says
+     * it (bugs.md LPORT.13): no pipe here, its launcher gone */
+    char *after = slurp(log, NULL);
+    CHECK(after && strlen(after) > (before ? strlen(before) : 0) &&
+          strstr(after + (before ? strlen(before) : 0), "handoff failed: ") != NULL);
+    free(before);
+    free(after);
     CHECK_INT(run_launcher(root, NULL), DXL_RUN_EXIT_PLAYING);
     CHECK_INT(run_launcher(root, "--play"), DXL_RUN_EXIT_PLAYING);
     CHECK_INT(run_launcher(root, "deusex://127.0.0.1:7790"), DXL_RUN_EXIT_PLAYING);

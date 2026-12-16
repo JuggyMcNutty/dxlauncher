@@ -488,11 +488,12 @@ handed to a game that plays.
    none, as the original's server, whose log window is never `IsBrowser`: a
    second start, finding no pipe, plays beside it at once with a pipe of its
    own, as the original's client, so a third start hands its command line
-   to that one. A launcher run as administrator refuses its pipe, and may
-   refuse its mark, to one that is not: a mark refused is held all the
-   same, and the second start plays beside it, or ends as below while that
-   launcher's client's game plays, `launcher.log` saying the one running
-   was started as administrator. The game, an engine whose
+   to that one. A launcher run as administrator refuses its pipe to one
+   that is not, though not its mark, which Windows 11 opens to a start of
+   the same user's (a mark refused would be held all the same): the second
+   start plays beside it, or ends as below while that launcher's client's
+   game plays, `launcher.log` saying in both that the one running was
+   started as administrator. The game, an engine whose
    `--version` has `launcher-mark`, holds a handle of its launcher's mark
    for its whole run, as the original's mutex is the game's process's, and
    a client's game one of a second mutex, its launcher's mark of a game

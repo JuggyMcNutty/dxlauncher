@@ -1144,6 +1144,10 @@ int dxl_run_main(int argc, char **argv, const dxl_run_ui *ui, atomic_int *stop) 
      * that game's, and no second game beside it: the start ends saying so. */
     if (busy && !r->opt.dry && !r->opt.print_command && !r->opt.import_only && !first.skip_handoff &&
         dxl_instance_game_playing(id)) {
+        /* Why the launcher running did not take the line, as a start beside
+         * it says: one run as administrator, or none to take it (bugs.md
+         * LPORT.13) */
+        if (tried) dxl_log("%s", dxl_err_msg(&e));
         stop_with(r, "The game is still running, and no launcher took this command line to hand it on. Quit the "
                      "game (or end its DXEngine process), then start again.");
         rc = DXL_RUN_EXIT_PLAYING;

@@ -74,8 +74,9 @@ static void pipe_name(const char *id, int n, wchar_t *out, size_t size) {
 }
 
 /* Whether the mark of that name is held: one that opens, or one whose
- * DACL refuses this process, a launcher's run as administrator to one that
- * is not (bugs.md LPORT.13); not held only where no mutex has the name. */
+ * DACL refuses this process; not held only where no mutex has the name.
+ * A launcher's run as administrator opens to one that is not on Windows
+ * 11, its pipe alone refusing it (bugs.md LPORT.13). */
 static int held(const wchar_t *name) {
     HANDLE m = OpenMutexW(SYNCHRONIZE, FALSE, name);
     if (m) {
