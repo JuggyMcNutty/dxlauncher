@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Fail if a binary needs more than its target has: on Linux, glibc symbol
 # versions newer than a ceiling; on Windows, a DLL Windows does not have
-# itself, or a Windows older than the floor in its PE headers.
+# itself, a Windows older than the floor in its PE headers, or a subsystem
+# version above 6.2, which Windows refuses to start (0xC000007B).
 #
 #   scripts/check-abi.sh --max 2.33 <binary> [binary...]
 #   scripts/check-abi.sh --windows 10.0.18362 <program.exe|library.dll> [...]
@@ -39,9 +40,10 @@ windows() {
         if ! grep -q 'file format pei-x86-64' <<< "$head"; then
             echo "FAIL $bin is not an x86_64 PE" >&2; rc=1; continue
         fi
-        local os sub bad="" dll dlls=""
+        local os sub subminor bad="" dll dlls=""
         os=$(awk '$1 == "MajorOSystemVersion" { print $2 }' <<< "$head")
         sub=$(awk '$1 == "MajorSubsystemVersion" { print $2 }' <<< "$head")
+        subminor=$(awk '$1 == "MinorSubsystemVersion" { print $2 }' <<< "$head")
         while read -r dll; do
             local name; name=$(printf '%s' "${dll%.*}" | tr 'A-Z' 'a-z')
             dlls="$dlls $name"
@@ -50,12 +52,16 @@ windows() {
         done < <(sed -n 's/^[[:space:]]*DLL Name: //p' <<< "$head")
         if [ -n "$bad" ]; then
             echo "FAIL $bin imports DLLs Windows does not have:$bad" >&2; rc=1
-        elif [ "${os:-0}" -lt "$major" ] || [ "${sub:-0}" -lt "$major" ]; then
-            echo "FAIL $bin says Windows $os (subsystem $sub), below the floor $floor" >&2; rc=1
+        elif [ "${os:-0}" -lt "$major" ]; then
+            echo "FAIL $bin says Windows $os, below the floor $floor" >&2; rc=1
+        elif [ "${sub:-0}" -gt 6 ] || { [ "${sub:-0}" -eq 6 ] && [ "${subminor:-0}" -gt 2 ]; }; then
+            # Windows refuses an image whose subsystem version is above 6.2
+            # with 0xC000007B, whatever its OS version (bugs.md LPORT.31)
+            echo "FAIL $bin's subsystem version is $sub.$subminor: Windows starts none above 6.2" >&2; rc=1
         else
             local own=0 d
             for d in $dlls; do case "$d" in api-ms-win-*) ;; *) own=$((own + 1)) ;; esac; done
-            echo "OK   $bin [Windows $os; $own DLLs of Windows' and the UCRT]"
+            echo "OK   $bin [Windows $os, subsystem $sub.$subminor; $own DLLs of Windows' and the UCRT]"
         fi
     done
     return $rc

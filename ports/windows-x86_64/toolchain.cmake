@@ -25,7 +25,11 @@ set(CMAKE_AR           "${WIN64_TOOLCHAIN}/bin/llvm-ar"     CACHE FILEPATH "")
 set(CMAKE_RANLIB       "${WIN64_TOOLCHAIN}/bin/llvm-ranlib" CACHE FILEPATH "")
 set(CMAKE_STRIP        "${WIN64_TOOLCHAIN}/bin/llvm-strip"  CACHE FILEPATH "")
 
-set(WIN64_LINK "-static -Wl,--major-os-version,10,--minor-os-version,0,--major-subsystem-version,10,--minor-subsystem-version,0")
+# Windows 10 as the PE headers' OS version, the floor (scripts/check-abi.sh);
+# the subsystem's version 6.0, lld's and MSVC's default: Windows starts no
+# program whose subsystem version is above 6.2, refusing it with 0xC000007B
+# (STATUS_INVALID_IMAGE_FORMAT; bugs.md LPORT.31)
+set(WIN64_LINK "-static -Wl,--major-os-version,10,--minor-os-version,0,--major-subsystem-version,6,--minor-subsystem-version,0")
 set(CMAKE_EXE_LINKER_FLAGS_INIT    "${WIN64_LINK}")
 set(CMAKE_SHARED_LINKER_FLAGS_INIT "${WIN64_LINK}")
 
