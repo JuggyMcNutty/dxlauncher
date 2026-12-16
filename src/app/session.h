@@ -111,11 +111,12 @@ int  dxl_session_rename_profile(dxl_session *s, const char *id, const char *name
 /* A profile's settings, data and state folders to the desktop's trash
  * (platform/trash.h), all or none, its cache folder then deleted: never
  * the active profile's. 0 done; -1 not deleted, err why; 1 gone but for
- * a folder that could not be removed whole, err naming it; 2 (POSIX's
- * alone) not deleted, a folder being where no trash can be made: why
- * (may be NULL) gets a line for each, its path and why, for the player
- * to be asked, and with for_good 1 such a folder is deleted for good, the
- * rest to the trash (bugs.md LAPP.26). */
+ * a folder that could not be removed whole, err naming it; 2 not deleted,
+ * a folder being where no trash can be made, or on Windows on a drive
+ * whose Recycle Bin is off or that has none: why (may be NULL) gets a
+ * line for each, its path and why, for the player to be asked, and with
+ * for_good 1 such a folder is deleted for good, the rest to the trash
+ * (bugs.md LAPP.26, LPORT.32). */
 int  dxl_session_delete_profile(dxl_session *s, const char *id, int for_good, char *why, size_t why_size,
                                 dxl_err *err);
 

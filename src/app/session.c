@@ -261,11 +261,13 @@ int dxl_session_delete_profile(dxl_session *s, const char *id, int for_good, cha
      * outright after them: it is often on a file system of its own (a
      * tmpfs, a subvolume) whose top is not the user's (bugs.md LAPP.26). */
 #ifdef _WIN32
-    /* Windows' Recycle Bin takes a folder of any drive: all four go there. */
-    (void)for_good;
-    if (why && why_size) why[0] = '\0';
-    int rc = dxl_trash_all(dirs, 4, s->xdg.data_home, err);
-    if (rc == 0) dxl_log("profile %s: to the trash", id);
+    /* Windows' Recycle Bin takes a folder of any drive that has one on: all
+     * four go there; one on a drive with none, or with it off, for good on
+     * the player's yes alone (bugs.md LPORT.32). */
+    int rc = dxl_trash_or_delete(dirs, 4, s->xdg.data_home, for_good, why, why_size, err);
+    if (rc == DXL_TRASH_NONE) dxl_log("profile %s: a folder no trash takes: %s", id, dxl_err_msg(err));
+    if (rc == 0 || rc == 1)
+        dxl_log("profile %s: %s", id, for_good ? "to the trash, what no trash takes deleted for good" : "to the trash");
 #else
     /* Each to its own file system's trash; one that no trash takes, for
      * good on the player's yes alone. */

@@ -118,8 +118,122 @@ static void test_trash_part(void) {
     free(dir);
 }
 
+/* A Recycle Bin that takes all it is asked, counted. */
+static int take_all(SHFILEOPSTRUCTW *op) {
+    g_asked++;
+    for (const wchar_t *p = op->pFrom; *p; p += wcslen(p) + 1) {
+        char *u = dxl_u8(p, 1);
+        scratch_remove(u);
+        free(u);
+    }
+    return 0;
+}
+
+#define POLICIES L"Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer"
+
+/* A DWORD value set under the user's key, made at need; 1 when the key
+ * was made, for its removal after. */
+static int set_dword(const wchar_t *key, const wchar_t *value, DWORD v) {
+    HKEY k;
+    DWORD made = 0;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, key, 0, NULL, 0, KEY_SET_VALUE, NULL, &k, &made) != ERROR_SUCCESS)
+        return -1;
+    RegSetValueExW(k, value, 0, REG_DWORD, (const BYTE *)&v, sizeof v);
+    RegCloseKey(k);
+    return made == REG_CREATED_NEW_KEY;
+}
+
+static void unset_dword(const wchar_t *key, const wchar_t *value, int made) {
+    RegDeleteKeyValueW(HKEY_CURRENT_USER, key, value);
+    if (made == 1) RegDeleteKeyW(HKEY_CURRENT_USER, key);
+}
+
+/* The Recycle Bin off -- for every drive by the policy, or for the drive
+ * by its own setting -- takes nothing, and the shell would delete for good
+ * asking nothing; nor does one smaller than what is to go: nothing goes
+ * but by the player's yes to that, the Recycle Bin never asked (bugs.md
+ * LPORT.32). */
+static void test_trash_off(void) {
+    char *dir = dxl_xstrdup(scratch_dir("trash-off"));
+    scratch_write(dir, "a/x", "a");
+    scratch_write(dir, "b/y", "b");
+    char *a = scratch_path(dir, "a"), *b = scratch_path(dir, "b");
+    char *paths[] = { a, b };
+    g_asked = 0;
+    dxl_trash_test_op = take_all;
+    int made = set_dword(POLICIES, L"NoRecycleFiles", 1);
+    CHECK(made >= 0);
+    dxl_err e;
+    char why[600];
+    CHECK_INT(dxl_trash_can(a, NULL), 0);
+    CHECK_INT(dxl_trash(a, NULL, NULL, 0, &e), -1);
+    CHECK(strstr(dxl_err_msg(&e), "a policy keeps the Recycle Bin off") != NULL);
+    CHECK_INT(dxl_trash_all(paths, 2, NULL, &e), -1);
+    CHECK_INT(dxl_trash_or_delete(paths, 2, NULL, 0, why, sizeof why, &e), DXL_TRASH_NONE);
+    CHECK(strstr(why, "/a: a policy keeps the Recycle Bin off") != NULL);
+    CHECK(strstr(why, "\n") != NULL);
+    CHECK(scratch_exists(dir, "a/x"));
+    CHECK(scratch_exists(dir, "b/y"));
+    CHECK_INT(dxl_trash_or_delete(paths, 2, NULL, 1, why, sizeof why, &e), 0);
+    CHECK(!scratch_exists(dir, "a"));
+    CHECK(!scratch_exists(dir, "b"));
+    CHECK_INT(g_asked, 0);
+    unset_dword(POLICIES, L"NoRecycleFiles", made);
+    CHECK_INT(dxl_trash_can(dir, NULL), 1);
+
+    /* The drive's own setting, under its volume's key: where Wine names
+     * the volume. */
+    wchar_t *w = dxl_w(dir, 1), root[MAX_PATH], volume[MAX_PATH], key[MAX_PATH] =
+        L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\BitBucket\\Volume\\";
+    wchar_t *open = NULL;
+    if (GetVolumePathNameW(w, root, MAX_PATH) && GetVolumeNameForVolumeMountPointW(root, volume, MAX_PATH))
+        open = wcschr(volume, L'{');
+    if (open && wcschr(open, L'}')) {
+        wcschr(open, L'}')[1] = L'\0';
+        wcscat(key, open);
+        scratch_write(dir, "c/z", "c");
+        char *c = scratch_path(dir, "c");
+        made = set_dword(key, L"NukeOnDelete", 1);
+        CHECK(made >= 0);
+        CHECK_INT(dxl_trash(c, NULL, NULL, 0, &e), -1);
+        CHECK(strstr(dxl_err_msg(&e), "the Recycle Bin is off for its drive") != NULL);
+        CHECK(scratch_exists(dir, "c/z"));
+        unset_dword(key, L"NukeOnDelete", made);
+        CHECK_INT(dxl_trash_can(c, NULL), 1);
+        /* One bigger than the drive's Recycle Bin, by its MaxCapacity in
+         * MB: the shell's "unknown error" for several at once. */
+        DWORD was = 0, size = sizeof was;
+        int had = RegGetValueW(HKEY_CURRENT_USER, key, L"MaxCapacity", RRF_RT_REG_DWORD, NULL, &was, &size) ==
+                  ERROR_SUCCESS;
+        size_t big = 2 * 1024 * 1024;
+        char *bytes = dxl_xmalloc(big + 1);
+        memset(bytes, 'x', big);
+        bytes[big] = '\0';
+        scratch_write(dir, "c/big", bytes);
+        free(bytes);
+        made = set_dword(key, L"MaxCapacity", 1);
+        CHECK_INT(dxl_trash(c, NULL, NULL, 0, &e), -1);
+        CHECK(strstr(dxl_err_msg(&e), "it is bigger than its drive's Recycle Bin") != NULL);
+        CHECK(scratch_exists(dir, "c/big"));
+        if (had) set_dword(key, L"MaxCapacity", was);
+        else unset_dword(key, L"MaxCapacity", made);
+        CHECK_INT(dxl_trash_can(c, NULL), 1);
+        free(c);
+    } else {
+        printf("  no volume name for its drive: the drive's own setting not tried\n");
+    }
+    dxl_trash_test_op = NULL;
+    CHECK_INT(g_asked, 0);
+    free(w);
+    free(a);
+    free(b);
+    scratch_remove(dir);
+    free(dir);
+}
+
 TEST_MAIN_BEGIN
     RUN(test_trash);
     RUN(test_trash_all);
     RUN(test_trash_part);
+    RUN(test_trash_off);
 TEST_MAIN_END

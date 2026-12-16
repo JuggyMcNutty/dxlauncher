@@ -3,7 +3,8 @@
  * never removed outright. Windows' is its Recycle Bin
  * (platform/win32/trash.c), which says nothing back of where it put a
  * thing: the launcher puts nothing back there, data_home is unused and a
- * name comes back empty.
+ * name comes back empty. A drive whose Recycle Bin is off, or that has
+ * none, takes nothing (bugs.md LPORT.32).
  *
  * POSIX's (platform/posix/trash.c) is freedesktop.org's Trash spec's. The
  * home trash is <data home>/Trash: files/<name>, the thing itself, and
@@ -45,17 +46,19 @@ int dxl_trash_all(char *const paths[], int n, const char *data_home, dxl_err *er
 /* dxl_trash_or_delete's answer for paths of which one no trash takes. */
 #define DXL_TRASH_NONE 2
 
-/* POSIX's: the n paths there each into the trash of its own file system,
- * all of them or none (dxl_trash_all is this with for_good 0, its
- * DXL_TRASH_NONE a -1): every trash made, every name taken and every .trashinfo
- * written before any moves, and those moved put back when a later one
- * cannot move (err then says what stays where). What no trash takes --
- * none can be made on its file system, or the move to the one there is
- * refused as one across file systems: with for_good 0, nothing done, what
- * moved put back, DXL_TRASH_NONE; with for_good 1, deleted for good once
- * the rest is in its trash. why (may be NULL) gets a line for each that
- * no trash takes, its path and why. 0 done; -1 nothing done, err why; 1
- * the rest done, but one for good not removed whole, err naming it. */
+/* The n paths there each into the trash of its own file system, Windows'
+ * into the Recycle Bin of its drive, all of them or none (dxl_trash_all
+ * is this with for_good 0, its DXL_TRASH_NONE a -1): every trash made,
+ * every name taken and every .trashinfo written before any moves, and
+ * those moved put back when a later one cannot move (err then says what
+ * stays where). What no trash takes -- none can be made on its file
+ * system, or the move to the one there is refused as one across file
+ * systems; on Windows a drive whose Recycle Bin is off or that has none:
+ * with for_good 0, nothing done, what moved put back, DXL_TRASH_NONE; with
+ * for_good 1, deleted for good once the rest is in its trash. why (may be
+ * NULL) gets a line for each that no trash takes, its path and why. 0
+ * done; -1 nothing done, err why; 1 the rest done, but one for good not
+ * removed whole, err naming it. */
 int dxl_trash_or_delete(char *const paths[], int n, const char *data_home, int for_good, char *why,
                         size_t why_size, dxl_err *err);
 

@@ -228,10 +228,14 @@ marked; its buttons act on the one chosen, the row last focused:
 - **Name**, under the list: the chosen one's, edited in place.
 - **Delete...**: the chosen one's four folders to the Recycle Bin, all or
   none, each by its own name (`src/platform/win32/trash.c`); never the one
-  in use. A Recycle Bin that stops part way, at a folder taken in use after
-  the launcher's check, is said as such: how many went, and the first that
-  stays. Its question for a folder it will not take, on a drive whose
-  Recycle Bin is off, stands in front of the launcher's window.
+  in use. A folder on a drive with no Recycle Bin, or whose Recycle Bin is
+  off -- by its own setting, or by the policy that turns it off for every
+  drive, where Windows deletes for good asking nothing -- or bigger than
+  its drive's Recycle Bin, goes for good alone on a second question's yes,
+  which names it and why; without that yes nothing goes. A Recycle Bin
+  that stops part way, at a folder taken in use after the launcher's
+  check, is said as such: how many went, and the first that stays. A box
+  of the Recycle Bin's own stands in front of the launcher's window.
 
 ## Mods
 
@@ -369,7 +373,8 @@ played, its snapshot; the newest first, one whose info does not read last.
   snapshot (the game's 160 x 120 of its picture), when it was made, how long
   it had been played, its map and folder. Load, or Enter or a click on its
   row, starts the game on it; Delete... puts its folder in the Recycle
-  Bin.
+  Bin, and one the Recycle Bin does not take, as a profile's folder above,
+  is not deleted, the message saying why.
 - **Screenshots**, from Home: the profile's `Screenshots` folder's pictures,
   the engine's `ShotNNNN.bmp` and those the import copied, BMPs and PNGs,
   newest first (`src/core/shotlist.c`), as a gallery of thumbnails read off
@@ -378,7 +383,7 @@ played, its snapshot; the newest first, one whose info does not read last.
   read again when they come back; the one chosen beside it with when it
   was taken and its size. Show, or Enter or a click on one, shows
   it whole, Previous and Next stepping through them; Open the folder opens
-  it in Explorer; Delete... puts it in the Recycle Bin.
+  it in Explorer; Delete... puts it in the Recycle Bin, as a save's.
 
 The game starts on a save by the engine's start URL, `?loadgame=N` in
 `--url`, which only an engine whose `--version` names `loadgame-url` takes
@@ -1191,7 +1196,9 @@ registry's, read from a key of the test's own in theirs (`DXL_FINDER_KEYS`);
 `test_desktop_win32` the Start menu's shortcuts and their icon in a folder
 of its own (`DXL_START_MENU`) and `deusex://`, each gone again;
 `test_trash_win32` the Recycle Bin, several at once all or none, one that
-stops part way said, its question's owner the window;
+stops part way said, its question's owner the window, and the Recycle
+Bin off by the policy or by the drive's own setting, or smaller than what
+is to go, taking nothing, what is there deleted for good on a yes alone;
 `test_instance_win32` the hand-over's pipe: a line while it waits and after
 one, a start that says nothing, one come and gone before its first wait, a
 mark and a pipe that refuse the start.
