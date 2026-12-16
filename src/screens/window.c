@@ -139,13 +139,15 @@ struct dxl_window {
     int            audio_up;       /* SDL's audio subsystem, up with the window */
     Uint32         wake_event, pick_event;
     double         opened;
-    /* The window's smallest as last set (minimum): the points a dp, the
-     * display's scale and the launcher's size's or less, so that it fits
-     * the room the work area leaves past the frame; the kit's px a dp held
-     * to that (0 none); set again for a display of another scale
-     * (min_stale). */
-    float          min_k, fit;
-    int            room_w, room_h, min_stale;
+    /* The window's fit to its display as last worked out (smallest): the
+     * points a dp -- the display's scale and the launcher's size's, or less
+     * so that its smallest fits the room the work area leaves past the
+     * frame -- its smallest, the room, the work area and the frame; the
+     * kit's px a dp held to that (fit, 0 none); worked out again for a
+     * display of another scale or work area (min_stale). */
+    dxl_fit        fitted;
+    float          fit;
+    int            min_stale;
     int            cursor_hidden;
     int            diags;          /* the kit's diagnostics last logged */
     float          min_scale;      /* the launcher's size (UIScale) its smallest is set for */
@@ -956,10 +958,22 @@ int dxl_window_desktop_entry(int install) {
 
 /* ---- the window ---------------------------------------------------------- */
 
+/* The display the window is fitted to, and the display's scale for it in
+ * px a point (SDL_GetWindowDisplayScale's): SDL's. The kit lays out at the
+ * same scale (dxl_ui's display_scale), so that the window's size and its
+ * layout never take their scale from two places. */
+static SDL_DisplayID window_display(dxl_window *w) {
+    return SDL_GetDisplayForWindow(w->window);
+}
+
+static float window_scale(dxl_window *w) {
+    return SDL_GetWindowDisplayScale(w->window);
+}
+
 /* The window's points to a dp: the display's scale and the launcher's own
  * size, the kit's px per dp, as its pixels per point. */
 static float points_per_dp(dxl_window *w, float user_scale) {
-    float scale = SDL_GetWindowDisplayScale(w->window), density = SDL_GetWindowPixelDensity(w->window);
+    float scale = window_scale(w), density = SDL_GetWindowPixelDensity(w->window);
     if (scale <= 0) scale = 1;
     if (density <= 0) density = 1;
     return scale / density * (user_scale > 0 ? user_scale : 1);
@@ -970,71 +984,71 @@ static float points_per_dp(dxl_window *w, float user_scale) {
  * short screen, a large display scale or launcher size -- the dp made
  * smaller, the kit's scale held to it (bugs.md LUI.15). The frame is what
  * SDL knows of it: Windows' at once, X11's once the window is mapped,
- * none on Wayland, where the compositor places the window. */
-static void minimum(dxl_window *w, float user_scale, int *minw, int *minh) {
+ * none on Wayland, where the compositor places the window. Worked out into
+ * fitted, and set by minimum. */
+static void smallest(dxl_window *w, float user_scale) {
+    dxl_fit *f = &w->fitted;
     SDL_Rect usable;
-    if (!SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(w->window), &usable))
-        usable = (SDL_Rect){ 0, 0, 1920, 1080 };
+    if (!SDL_GetDisplayUsableBounds(window_display(w), &usable)) usable = (SDL_Rect){ 0, 0, 0, 0 };
+    f->usable = usable;
+    if (usable.w <= 0 || usable.h <= 0) usable = (SDL_Rect){ 0, 0, 1920, 1080 };
     int top = 0, left = 0, bottom = 0, right = 0;
     if (!SDL_GetWindowBordersSize(w->window, &top, &left, &bottom, &right)) top = left = bottom = right = 0;
-    w->room_w = usable.w - left - right;
-    w->room_h = usable.h - top - bottom;
+    f->top = top;
+    f->left = left;
+    f->bottom = bottom;
+    f->right = right;
+    f->room_w = usable.w - left - right;
+    f->room_h = usable.h - top - bottom;
     float k = points_per_dp(w, user_scale);
-    float fit = dxl_ui_fit_scale(k, (float)w->room_w, (float)w->room_h, SMALLEST_W, SMALLEST_H);
+    float fit = dxl_ui_fit_scale(k, (float)f->room_w, (float)f->room_h, SMALLEST_W, SMALLEST_H);
     float density = SDL_GetWindowPixelDensity(w->window);
     w->fit = fit < k ? fit * (density > 0 ? density : 1) : 0;
-    *minw = (int)(SMALLEST_W * fit);
-    *minh = (int)(SMALLEST_H * fit);
-    SDL_SetWindowMinimumSize(w->window, *minw, *minh);
+    f->min_w = (int)(SMALLEST_W * fit);
+    f->min_h = (int)(SMALLEST_H * fit);
+    f->k = fit;
     w->min_scale = user_scale;
-    w->min_k = fit;
 }
 
-/* On a display of another scale or another work area: the smallest set
- * again, and a window not maximized nor full screen kept at its size in dp
- * where its points per dp changed -- Windows keeps its pixels, which at
+static void minimum(dxl_window *w, float user_scale) {
+    smallest(w, user_scale);
+    SDL_SetWindowMinimumSize(w->window, w->fitted.min_w, w->fitted.min_h);
+}
+
+/* On a display of another scale or another work area: the smallest worked
+ * out again, and a window not maximized nor full screen kept at its size in
+ * dp where its points per dp changed -- Windows keeps its pixels, which at
  * 100% from 200% would be twice the size -- within its smallest and the
- * room (bugs.md LUI.16). */
+ * room, its size taken as it was before the new smallest is set (bugs.md
+ * LUI.16). About its centre, which keeps it on the display that holds most
+ * of it, and within that display's work area: sized from its corner, a
+ * window astride two displays of other scales could cross back and be
+ * sized again each frame. */
 static void refit(dxl_window *w, float user_scale) {
-    float was = w->min_k;
-    int minw, minh;
-    minimum(w, user_scale, &minw, &minh);
-    if (w->big || (SDL_GetWindowFlags(w->window) & (SDL_WINDOW_MAXIMIZED | SDL_WINDOW_FULLSCREEN))) return;
-    int ww = 0, wh = 0;
-    SDL_GetWindowSize(w->window, &ww, &wh);
-    int nw = ww, nh = wh;
-    if (was > 0 && (w->min_k > was * 1.001f || w->min_k < was * 0.999f)) {
-        nw = (int)((float)ww * w->min_k / was + 0.5f);
-        nh = (int)((float)wh * w->min_k / was + 0.5f);
+    float was = w->fitted.k;
+    smallest(w, user_scale);
+    if (w->big || (SDL_GetWindowFlags(w->window) & (SDL_WINDOW_MAXIMIZED | SDL_WINDOW_FULLSCREEN))) {
+        SDL_SetWindowMinimumSize(w->window, w->fitted.min_w, w->fitted.min_h);
+        return;
     }
-    if (nw > w->room_w) nw = w->room_w;
-    if (nh > w->room_h) nh = w->room_h;
-    if (nw < minw) nw = minw;
-    if (nh < minh) nh = minh;
-    if (nw != ww || nh != wh) {
-        dxl_log("window: %dx%d for this display, from %dx%d", nw, nh, ww, wh);
-        /* About its centre, which keeps it on the display that holds most
-         * of it: sized from its corner, a window astride two displays of
-         * other scales could cross back and be sized again each frame. */
-        int x = 0, y = 0;
-        int placed = SDL_GetWindowPosition(w->window, &x, &y);
-        SDL_SetWindowSize(w->window, nw, nh);
-        if (placed) SDL_SetWindowPosition(w->window, x + (ww - nw) / 2, y + (wh - nh) / 2);
-    }
+    SDL_Rect from, to;
+    if (dxl_ui_refit_window(w->window, &w->fitted, was, &from, &to))
+        dxl_log("window: %dx%d at %d,%d for this display, %.2f points a dp; from %dx%d at %d,%d, %.2f", to.w, to.h,
+                to.x, to.y, w->fitted.k, from.w, from.h, from.x, from.y, was);
 }
 
 /* Its first size: the layout's 1280 x 720 dp, or what it had when it last
  * closed (launcher.ini's [Window]), within the room the display's work area
  * leaves, never under its smallest, which fits it. */
 static void size_window(dxl_window *w) {
-    SDL_DisplayID d = SDL_GetDisplayForWindow(w->window);
+    SDL_DisplayID d = window_display(w);
     const char *ui_scale = dxl_ini_get(w->run->session.ini, "Launcher", "UIScale");
     float user_scale = ui_scale ? (float)dxl_strtod_c(ui_scale, NULL) : 1;
     if (user_scale < 0.5f || user_scale > 3) user_scale = 1;
-    int minw, minh;
-    minimum(w, user_scale, &minw, &minh);
-    float k = w->min_k;
-    int maxw = (int)((float)w->room_w * 0.94f), maxh = (int)((float)w->room_h * 0.94f);
+    minimum(w, user_scale);
+    float k = w->fitted.k;
+    int minw = w->fitted.min_w, minh = w->fitted.min_h;
+    int maxw = (int)((float)w->fitted.room_w * 0.94f), maxh = (int)((float)w->fitted.room_h * 0.94f);
     int ww = (int)(FIRST_W * k), wh = (int)(FIRST_H * k);
     const dxl_ini *ini = w->run->session.ini;
     int kw = dxl_ini_get_int(ini, "Window", "Width", 0), kh = dxl_ini_get_int(ini, "Window", "Height", 0);
@@ -1093,6 +1107,8 @@ static void close_window(dxl_window *w, dxl_run *r) {
     w->shell.audio = NULL;
     if (w->audio_up) SDL_QuitSubSystem(SDL_INIT_AUDIO);
     w->audio_up = 0;
+    /* The next window's scale its own, SDL's until its first frame. */
+    w->shell.ui.display_scale = 0;
     dxl_ui_detach(&w->shell.ui);
     SDL_DestroyRenderer(w->renderer);
     SDL_DestroyWindow(w->window);
@@ -1332,15 +1348,17 @@ static int view(void *ctx, dxl_run *r, dxl_view which) {
         }
         if (w->stop && *w->stop) s->ui.in.quit = 1;
         /* The launcher's size changed on Settings: its smallest with it;
-         * the window on another display, its size too. */
-        if (w->min_stale) {
+         * the window on another display, its size too -- a window
+         * minimized, as it comes back. The kit lays out at the scale the
+         * window is fitted to. */
+        if (w->min_stale && !(SDL_GetWindowFlags(w->window) & SDL_WINDOW_MINIMIZED)) {
             refit(w, s->ui.user_scale);
             w->min_stale = 0;
         } else if (s->ui.user_scale != w->min_scale) {
-            int minw, minh;
-            minimum(w, s->ui.user_scale, &minw, &minh);
+            minimum(w, s->ui.user_scale);
         }
         s->ui.fit_scale = w->fit;
+        s->ui.display_scale = window_scale(w);
         cursor(w);
         Uint64 t0 = SDL_GetTicksNS();
         SDL_SetRenderDrawColor(w->renderer, 0, 0, 0, 255);

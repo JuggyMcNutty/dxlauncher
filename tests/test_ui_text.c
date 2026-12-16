@@ -168,6 +168,121 @@ static void test_fit_scale(void) {
     offscreen_close(&o, &kit);
 }
 
+/* A window moved to a display of another scale (bugs.md LUI.16), by a run
+ * on Windows 11's two displays: 1920x1200 at 100% at 0,0 (work area
+ * 1920x1152; frame 31, 8, 8, 8) and 2560x1600 at 200% at 1920,0 (work area
+ * 2560x1504; frame 58, 13, 13, 13). Its size kept in dp from its size as it
+ * was, within the room; placed about its centre, its frame within the work
+ * area; between the two calls, more of it on the work area. */
+static void test_refit(void) {
+    dxl_fit at200 = { .k = 2, .min_w = 1920, .min_h = 1200, .room_w = 2534, .room_h = 1433,
+                      .usable = { 1920, 0, 2560, 1504 }, .top = 58, .left = 13, .bottom = 13, .right = 13 };
+    dxl_fit at100 = { .k = 1, .min_w = 960, .min_h = 600, .room_w = 1904, .room_h = 1113,
+                      .usable = { 0, 0, 1920, 1152 }, .top = 31, .left = 8, .bottom = 8, .right = 8 };
+    int nw = 0, nh = 0;
+    /* Its smallest at 100%, twice the pixels at 200%: not the room, which
+     * the size SDL had grown it to, doubled, made it. And back. */
+    dxl_ui_refit_size(&at200, 1, 960, 600, &nw, &nh);
+    CHECK_INT(nw, 1920);
+    CHECK_INT(nh, 1200);
+    dxl_ui_refit_size(&at100, 2, 1920, 1200, &nw, &nh);
+    CHECK_INT(nw, 960);
+    CHECK_INT(nh, 600);
+    /* A larger size held to the room, then that in dp. */
+    dxl_ui_refit_size(&at200, 1, 1789, 1046, &nw, &nh);
+    CHECK_INT(nw, 2534);
+    CHECK_INT(nh, 1433);
+    dxl_ui_refit_size(&at100, 2, 2534, 1433, &nw, &nh);
+    CHECK_INT(nw, 1267);
+    CHECK_INT(nh, 717);
+    /* The same scale, or none known: as it is, within the room and its
+     * smallest. */
+    dxl_ui_refit_size(&at100, 1, 1000, 700, &nw, &nh);
+    CHECK(nw == 1000 && nh == 700);
+    dxl_ui_refit_size(&at100, 0, 2000, 1200, &nw, &nh);
+    CHECK(nw == 1904 && nh == 1113);
+    dxl_ui_refit_size(&at100, 1, 500, 300, &nw, &nh);
+    CHECK(nw == 960 && nh == 600);
+
+    /* Its smallest put on the 200% display by Win+Shift+Right, 960x600 at
+     * 2566,385: 1920x1200 about its centre, placed before it grows. */
+    int x = 2566, y = 385;
+    CHECK_INT(dxl_ui_refit_place(&at200, 960, 600, 1920, 1200, &x, &y), 1);
+    CHECK(x == 2086 && y == 85);
+    /* Near the display's top and right: its caption and its buttons held
+     * on the work area, which the centre alone put 58 px above its top
+     * and 473 px past its right. */
+    x = 3500;
+    y = 300;
+    CHECK_INT(dxl_ui_refit_place(&at200, 960, 600, 1920, 1200, &x, &y), 1);
+    CHECK(x == 2547 && y == 58);
+    CHECK(x + 1920 + 13 <= 1920 + 2560 && y - 58 >= 0);
+    /* As large as the room: its frame the work area itself. */
+    x = 2013;
+    y = 87;
+    dxl_ui_refit_place(&at200, 1789, 1046, 2534, 1433, &x, &y);
+    CHECK(x - 13 == 1920 && y - 58 == 0 && x + 2534 + 13 == 1920 + 2560 && y + 1433 + 13 == 1504);
+    /* Back on the 100% display, left of the other: 960x600 about its
+     * centre, sized before it moves, at its old place on this display. */
+    x = 8;
+    y = 31;
+    CHECK_INT(dxl_ui_refit_place(&at100, 1920, 1200, 960, 600, &x, &y), 0);
+    CHECK(x == 488 && y == 331);
+    /* With the 100% display right of the other, the window 60% on it: its
+     * old place mostly on the 200% display, so placed before it shrinks. */
+    dxl_fit right100 = at100;
+    right100.usable = (SDL_Rect){ 2560, 0, 1920, 1152 };
+    x = 1794;
+    y = 100;
+    CHECK_INT(dxl_ui_refit_place(&right100, 1920, 1200, 960, 600, &x, &y), 1);
+    CHECK(x == 2568 && y == 400);
+    /* No work area known: about its centre alone. */
+    dxl_fit unknown = at100;
+    unknown.usable = (SDL_Rect){ 0, 0, 0, 0 };
+    x = -500;
+    y = -500;
+    dxl_ui_refit_place(&unknown, 960, 600, 1920, 1200, &x, &y);
+    CHECK(x == -980 && y == -800);
+
+    /* On SDL's own window (its offscreen driver): a smallest set grows the
+     * window to it from its corner, which is why the size is read first;
+     * the window then 1920x1200 at 200%, its smallest that, and back. */
+    SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "offscreen");
+    if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) {
+        fprintf(stderr, "no offscreen video: %s\n", SDL_GetError());
+        CHECK(0);
+        return;
+    }
+    SDL_Window *win = SDL_CreateWindow("refit", 960, 600, SDL_WINDOW_HIDDEN);
+    CHECK(win != NULL);
+    if (win) {
+        int ww = 0, wh = 0, mw = 0, mh = 0;
+        SDL_SetWindowMinimumSize(win, 1000, 700);
+        SDL_GetWindowSize(win, &ww, &wh);
+        CHECK(ww == 1000 && wh == 700);
+        SDL_SetWindowMinimumSize(win, 960, 600);
+        SDL_SetWindowSize(win, 960, 600);
+        SDL_Rect from, to;
+        CHECK_INT(dxl_ui_refit_window(win, &at200, 1, &from, &to), 1);
+        SDL_GetWindowSize(win, &ww, &wh);
+        SDL_GetWindowMinimumSize(win, &mw, &mh);
+        CHECK(from.w == 960 && from.h == 600 && to.w == 1920 && to.h == 1200);
+        CHECK(ww == 1920 && wh == 1200 && mw == 1920 && mh == 1200);
+        /* Back: its smallest lowered before it shrinks, which SDL would
+         * otherwise hold it to. */
+        CHECK_INT(dxl_ui_refit_window(win, &at100, 2, &from, &to), 1);
+        SDL_GetWindowSize(win, &ww, &wh);
+        SDL_GetWindowMinimumSize(win, &mw, &mh);
+        CHECK(ww == 960 && wh == 600 && mw == 960 && mh == 600);
+        /* The same scale: kept as it is. */
+        CHECK_INT(dxl_ui_refit_window(win, &at100, 1, &from, &to), 0);
+        SDL_GetWindowSize(win, &ww, &wh);
+        CHECK(ww == 960 && wh == 600);
+        SDL_DestroyWindow(win);
+    }
+    SDL_QuitSubSystem(SDL_INIT_VIDEO);
+}
+
 /* The typewriter: 220 characters a second from its start; whole once a key
  * comes after it began, and under reduced motion. */
 static void test_typed(dxl_ui *ui) {
@@ -301,6 +416,7 @@ TEST_MAIN_BEGIN
     RUN(test_scale);
     RUN(test_big_scale);
     RUN(test_fit_scale);
+    RUN(test_refit);
     RUN(test_fallback);
     RUN(test_no_fallback);
     TTF_Quit();
