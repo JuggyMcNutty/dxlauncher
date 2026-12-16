@@ -1392,9 +1392,5 @@ Changed:
 
 ## Known defects
 
-Each open in Port Ex Machina's
-[`bugs.md`](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md), by its ID:
-
-- **LPORT.17**: what a game is once the handheld wakes from spruceOS's sleep
-  (the power key tapped, the system suspended with the game) is not
-  measured ([spruceOS's interruptions](../ports/trimui-smartpro/README.md#spruceoss-interruptions)).
+None open in Port Ex Machina's
+[`bugs.md`](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md).
