@@ -8,6 +8,8 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import android.app.ActivityManager;
 import android.content.Context;
 import android.content.Intent;
@@ -33,6 +35,9 @@ import org.libsdl.app.SDLActivity;
  */
 public class DXLauncherActivity extends SDLActivity {
     private static final String TAG = "DXLauncher";
+    /** The request code DXActivity is started for, which stopGame finishes it by;
+     * clear of SDL's file dialogs' codes, counted from 0. */
+    private static final int GAME_REQUEST = 0x4458;
     private static DXLauncherActivity self;
 
     @Override
@@ -114,7 +119,8 @@ public class DXLauncherActivity extends SDLActivity {
             self = null;
     }
 
-    /** The engine started in ":game", on the UI thread; throws where it cannot be. */
+    /** The engine started in ":game", on the UI thread; throws where it cannot be.
+     * Started for a result, so that a stop can finish it (stopGame). */
     public static void startGame(String[] args, String[] env, String workdir, String log, String end,
                                  String line, String mode) {
         final DXLauncherActivity a = self;
@@ -132,7 +138,7 @@ public class DXLauncherActivity extends SDLActivity {
             @Override
             public void run() {
                 try {
-                    a.startActivity(i);
+                    a.startActivityForResult(i, GAME_REQUEST);
                 } catch (Exception e) {
                     Log.e(TAG, "the game not started", e);
                 }
@@ -140,8 +146,32 @@ public class DXLauncherActivity extends SDLActivity {
         });
     }
 
-    /** ":game" stopped at once, whatever it runs. */
+    /** ":game" stopped at once, whatever it runs: its activity finished, then its
+     * process killed. A process killed alone as its activity is still coming is
+     * started again by the system for that activity, its run made again outside
+     * the launcher's lock (bugs.md LPORT.30). */
     public static void stopGame() {
+        final DXLauncherActivity a = self;
+        if (a != null) {
+            final CountDownLatch finished = new CountDownLatch(1);
+            a.runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        a.finishActivity(GAME_REQUEST);
+                    } catch (Exception e) {
+                        Log.e(TAG, "the game's activity not finished", e);
+                    } finally {
+                        finished.countDown();
+                    }
+                }
+            });
+            try {
+                finished.await(2, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
         int pid = gamePid();
         if (pid > 0)
             Process.killProcess(pid);

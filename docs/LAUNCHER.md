@@ -1038,7 +1038,10 @@ as the window goes. A run given up -- a short one stopped or out of time,
 a game closed before the engine connected -- keeps the lock until its
 process has come (the intent is only posted, at most 5 s waited for it),
 been stopped and gone, so that the next start's activity lands in no
-process of its, and its files written late are taken away too. The
+process of its, and its files written late are taken away too. A stop
+finishes the engine's activity, then kills its process: a process killed
+alone as its activity is still coming is started again by the system for
+that activity, its run made again outside the lock. The
 desktop's words, which the intent carries as they are:
 
 ```
