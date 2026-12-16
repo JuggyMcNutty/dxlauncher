@@ -1414,5 +1414,9 @@ Changed:
 
 ## Known defects
 
-None open in Port Ex Machina's
-[`bugs.md`](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md).
+Each open in Port Ex Machina's
+[`bugs.md`](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md), by its ID:
+
+- **LPORT.34**: an engine that dies before it connects and before it writes its end file -- a
+  crash at its start -- is waited for the line's 60 s (`CONNECT_MS`) before the game's end and
+  Recovery; an end that writes its end file is taken at once.
