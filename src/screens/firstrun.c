@@ -159,7 +159,7 @@ void dxl_page_find(dxl_shell *s, dxl_rect r) {
     const dxl_theme *t = &ui->theme;
     float w = r.w < 900 ? r.w : 900;
     dxl_rect panel = { r.x, r.y + 6, w, r.h - 6 };
-    dxl_rect in = dxl_window(ui, panel, "Deus Ex on this computer");
+    dxl_rect in = dxl_window(ui, panel, "Deus Ex on this device");
     dxl_rect buttons = button_row(&in);
 
     if (s->repoint) {
