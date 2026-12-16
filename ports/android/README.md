@@ -102,8 +102,7 @@ the engine on the device as DXEngine's `tools/dxcap.sh dxe` runs it on the deskt
 ([scripted runs of both engines](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/DEVELOPMENT.md#scripted-runs-of-both-engines))
 and the Xbox 360's `consolecap.sh` on the console: a console class of the DXCapture package,
 built by `dxcap.sh compile`, drives the game, its ini the game's as `dxcap.sh` makes a dxe
-run's, its Settings.json `tools/devicecap-settings.json`, dxcap's Vulkan one without
-multisampling, its shots gamma-corrected (bugs.md REN.104). It takes `dxcap.sh`'s
+run's, its Settings.json dxcap's Vulkan one without multisampling. It takes `dxcap.sh`'s
 `DXCAP_CONFIG`, `DXCAP_INI`, `DXCAP_USERINI`, `DXCAP_SETTINGS`, `DXCAP_TIMELINE`,
 `DXCAP_FLAGS` and `DXCAP_ENV`, and `DXCAP_SAVES=1` (the run's saves in a folder of its own,
 brought back) and `DXCAP_PUT` (a file put in the run's folder first, a save among them). The
@@ -154,8 +153,8 @@ The port's folder, `ports/android/`: `port.sh`, the SDK's and the
 JDK's pins and their fetch, SDL3's build, the APK's staging, the device's deploy and run;
 `toolchain-c.cmake` and `toolchain-cxx.cmake`, the NDK's; `engine.cmake`, SDL3 alone and its
 sound; `port.cmake`, the launcher's; `apk/`, the manifest, the activities and the device's
-default settings; `tools/`, `apk.sh`, `sdltest.c`, `devicecap.sh` and its settings file,
-`readme-shots.sh` and its script. The engine is DXEngine's `android` branch: `libmain.so`, its run on a thread of
+default settings; `tools/`, `apk.sh`, `sdltest.c`, `devicecap.sh`, `readme-shots.sh` and its
+script. The engine is DXEngine's `android` branch: `libmain.so`, its run on a thread of
 16 MB, its log to logcat (its `docs/ENGINE.md`, running on our devices).
 
 ## The devices, as measured
@@ -249,9 +248,6 @@ with vsync. GL ES has no S3TC on the Adreno: its BC1 textures are decoded on the
 - **No fork in a process that loads a driver**: a child forked from a process with Android's
   binder up aborts when it loads the GPU's driver ("libbinder ProcessState can not be used
   after fork"); the GPU probe runs in a process of its own instead.
-- **A shot without the gamma is patterned** (bugs.md REN.104): with `GammaCorrectScreenshots`
-  off, as the harness's own settings files have it, a shot carries a 16x4 pattern the panel
-  does not show; `devicecap.sh`'s runs take a settings file with it on.
 - **A screenshot is not the panel**: `adb exec-out screencap` gives the frame before the
   system turns it onto the portrait panel; a picture squeezed on the panel looks right there.
 

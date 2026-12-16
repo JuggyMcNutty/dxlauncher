@@ -23,10 +23,7 @@
 #                                     keys of the run's ini, as dxcap.sh's
 #   DXCAP_USERINI=<file>              the run's User.ini, in the game's place
 #   DXCAP_SETTINGS=<file>             the engine's Settings.json (default:
-#                                     devicecap-settings.json, dxcap's Vulkan
-#                                     one, no MSAA, its shots gamma-corrected:
-#                                     without, they are patterned, bugs.md
-#                                     REN.104)
+#                                     dxcap's vulkan-settings.json, no MSAA)
 #   DXCAP_TIMELINE=<file>             its lines the run's timeline, before
 #                                     the run's end at <secs>
 #   DXCAP_FLAGS="<flags>"             the original's flags, by --cmdline
@@ -71,7 +68,7 @@ secs="${3:-120}"
 [[ "$secs" =~ ^[0-9]+$ ]] || die "<secs> is a number of seconds, not $secs"
 [ -f "$CAP/System/DXCapture.u" ] || die "no $CAP/System/DXCapture.u: DXEngine's tools/dxcap.sh compile"
 [ -f "$GAME/System/DeusEx.ini" ] || die "no game at $GAME"
-settings="${DXCAP_SETTINGS:-$HERE/devicecap-settings.json}"
+settings="${DXCAP_SETTINGS:-$DX_ROOT/DXEngine/tools/dxcap/vulkan-settings.json}"
 [ -f "$settings" ] || die "no settings file $settings"
 userini="${DXCAP_USERINI:-$GAME/System/User.ini}"
 [ -f "$userini" ] || die "no user ini $userini"
