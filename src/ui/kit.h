@@ -110,6 +110,10 @@ typedef struct dxl_ui {
     float           scale;       /* px per dp */
     float           user_scale;
     float           fit_scale;   /* px per dp at most, so the window's smallest fits its screen; 0 none */
+    /* The display's scale for the window, px a point, as the window has it
+     * (screens/window.c, which fits the window's size to the same); 0: SDL's
+     * for the window (SDL_GetWindowDisplayScale). */
+    float           display_scale;
     int             big;         /* the big screen: scale by dxl_ui_big_scale, not the display's and the player's */
     int             w_px, h_px;
     float           w, h;        /* the window in dp */
@@ -310,6 +314,37 @@ float    dxl_ui_big_scale(int w, int h);
 /* The points a dp may take for w_dp x h_dp to fit a room of room_w x
  * room_h points: k, or less where that does not fit; k for a room unknown. */
 float    dxl_ui_fit_scale(float k, float room_w, float room_h, float w_dp, float h_dp);
+
+/* A window's fit to its display (screens/window.c works it out): the
+ * points a dp it lays out at, its smallest, the room the display's work
+ * area leaves past its frame, the work area (the display's usable bounds; w
+ * 0 for none known) and the frame round its client area. */
+typedef struct {
+    float    k;
+    int      min_w, min_h;
+    int      room_w, room_h;
+    SDL_Rect usable;
+    int      top, left, bottom, right;
+} dxl_fit;
+
+/* A window's size on a display of another scale or room: w x h, laid out
+ * at was points a dp, kept in dp at f's, within its room and never under
+ * its smallest; was 0: w x h within those. */
+void     dxl_ui_refit_size(const dxl_fit *f, float was, int w, int h, int *nw, int *nh);
+/* Where a window resized from w x h to nw x nh goes, *x and *y its client
+ * area's top-left: about its centre, held with its frame within the usable
+ * bounds. 1 where it is best moved before it is resized, the window between
+ * the two more on the usable bounds that way: Windows gives a window the
+ * scale of the display that holds most of it, at each call. */
+int      dxl_ui_refit_place(const dxl_fit *f, int w, int h, int nw, int nh, int *x, int *y);
+/* The window fitted to f, laid out at was points a dp until now (bugs.md
+ * LUI.16): its size and place read before its smallest is set -- SDL grows
+ * a window to a new smallest from its corner -- its size kept in dp
+ * (dxl_ui_refit_size), placed (dxl_ui_refit_place), f's smallest set last.
+ * 1 where it was resized, *from its client area before and *to after, as
+ * asked. */
+int      dxl_ui_refit_window(SDL_Window *win, const dxl_fit *f, float was, SDL_Rect *from, SDL_Rect *to);
+
 /* The kit on the big screen or off it, measured again at once: its fonts
  * opened at the scale it draws at. */
 void     dxl_ui_set_big(dxl_ui *ui, int on);

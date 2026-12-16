@@ -106,12 +106,81 @@ float dxl_ui_fit_scale(float k, float room_w, float room_h, float w_dp, float h_
     return fit < k ? fit : k;
 }
 
+void dxl_ui_refit_size(const dxl_fit *f, float was, int w, int h, int *nw, int *nh) {
+    *nw = w;
+    *nh = h;
+    if (was > 0 && (f->k > was * 1.001f || f->k < was * 0.999f)) {
+        *nw = (int)((float)w * f->k / was + 0.5f);
+        *nh = (int)((float)h * f->k / was + 0.5f);
+    }
+    if (f->room_w > 0 && *nw > f->room_w) *nw = f->room_w;
+    if (f->room_h > 0 && *nh > f->room_h) *nh = f->room_h;
+    if (*nw < f->min_w) *nw = f->min_w;
+    if (*nh < f->min_h) *nh = f->min_h;
+}
+
+/* How much of r lies on b, in px. */
+static long long area_on(SDL_Rect r, const SDL_Rect *b) {
+    SDL_Rect in;
+    return SDL_GetRectIntersection(&r, b, &in) ? (long long)in.w * in.h : 0;
+}
+
+int dxl_ui_refit_place(const dxl_fit *f, int w, int h, int nw, int nh, int *x, int *y) {
+    const SDL_Rect *u = &f->usable;
+    int ox = *x, oy = *y;
+    int nx = ox + (w - nw) / 2, ny = oy + (h - nh) / 2;
+    if (u->w > 0 && u->h > 0) {
+        /* The frame's right and bottom edges first, then its left and top:
+         * a window larger than the bounds keeps its title bar on them. */
+        if (nx + nw + f->right > u->x + u->w) nx = u->x + u->w - nw - f->right;
+        if (ny + nh + f->bottom > u->y + u->h) ny = u->y + u->h - nh - f->bottom;
+        if (nx - f->left < u->x) nx = u->x + f->left;
+        if (ny - f->top < u->y) ny = u->y + f->top;
+    }
+    *x = nx;
+    *y = ny;
+    if (u->w <= 0 || u->h <= 0) return 1;
+    /* Between the two: at its new place and old size, or at its old place
+     * and new size -- the first within its new rect where it grows. */
+    int fw = f->left + f->right, fh = f->top + f->bottom;
+    SDL_Rect moved = { nx - f->left, ny - f->top, w + fw, h + fh };
+    SDL_Rect sized = { ox - f->left, oy - f->top, nw + fw, nh + fh };
+    return area_on(moved, u) * ((long long)sized.w * sized.h) >= area_on(sized, u) * ((long long)moved.w * moved.h);
+}
+
+int dxl_ui_refit_window(SDL_Window *win, const dxl_fit *f, float was, SDL_Rect *from, SDL_Rect *to) {
+    SDL_Rect a = { 0, 0, 0, 0 };
+    SDL_GetWindowSize(win, &a.w, &a.h);
+    int placed = SDL_GetWindowPosition(win, &a.x, &a.y);
+    SDL_Rect b = a;
+    dxl_ui_refit_size(f, was, a.w, a.h, &b.w, &b.h);
+    if (from) *from = a;
+    if (to) *to = a;
+    if (b.w == a.w && b.h == a.h) {
+        SDL_SetWindowMinimumSize(win, f->min_w, f->min_h);
+        return 0;
+    }
+    int first = placed ? dxl_ui_refit_place(f, a.w, a.h, b.w, b.h, &b.x, &b.y) : 0;
+    /* Its smallest lowered first where it goes down, SDL holding a size to
+     * the smallest set, and set last, the window at its size by then. */
+    int min_w = 0, min_h = 0;
+    SDL_GetWindowMinimumSize(win, &min_w, &min_h);
+    if (f->min_w < min_w || f->min_h < min_h)
+        SDL_SetWindowMinimumSize(win, SDL_min(min_w, f->min_w), SDL_min(min_h, f->min_h));
+    if (placed && first) SDL_SetWindowPosition(win, b.x, b.y);
+    SDL_SetWindowSize(win, b.w, b.h);
+    if (placed && !first) SDL_SetWindowPosition(win, b.x, b.y);
+    SDL_SetWindowMinimumSize(win, f->min_w, f->min_h);
+    if (to) *to = b;
+    return 1;
+}
+
 static void measure(dxl_ui *ui) {
     int w = 0, h = 0;
     float scale = ui->user_scale;
     if (ui->window) {
         SDL_GetWindowSizeInPixels(ui->window, &w, &h);
-        float ds = SDL_GetWindowDisplayScale(ui->window);
+        float ds = ui->display_scale > 0 ? ui->display_scale : SDL_GetWindowDisplayScale(ui->window);
         scale = (ds > 0 ? ds : 1) * ui->user_scale;
     } else if (ui->renderer) {
         SDL_GetCurrentRenderOutputSize(ui->renderer, &w, &h);
