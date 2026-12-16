@@ -12,7 +12,8 @@
  * engine's first line is its process's id ("pid <n>", taken here), so
  * that the game can be killed; its stdout and stderr go to the log the
  * request names, its exit code to an end file (DXL_LAUNCHER_END) as it
- * ends. The end is the line closed with the end file written; the line
+ * ends. The end is the line closed with the end file written, or the end
+ * file with no line, an engine that ended before it connected; the line
  * closed with none, or the process gone with none, a crash. Android keeps
  * a finished app's process cached, so its being there says nothing.
  *
@@ -261,6 +262,16 @@ static void take_connection(dxl_game *g) {
     g->os->had_line = 1;
 }
 
+/* A connection waiting on the listening socket taken now, with no wait:
+ * whether the engine has connected. */
+static int connected_now(dxl_game *g) {
+    if (g->os->listen_fd >= 0) {
+        struct pollfd p = { .fd = g->os->listen_fd, .events = POLLIN };
+        if (poll(&p, 1, 0) > 0 && (p.revents & POLLIN)) take_connection(g);
+    }
+    return g->os->had_line;
+}
+
 /* The game ended: its status from the end file, or a crash's. */
 static void ended(dxl_game *g) {
     g->ended = 1;
@@ -337,9 +348,15 @@ int dxl_game_wait(dxl_game *g, dxl_instance *inst, int ms, char **line) {
     if (r > 0 && extra >= 0 && (p[extra].revents & POLLIN)) seen |= DXL_GAME_EXTRA;
     if (!seen) {
         /* The line gone after it was there: the game's end, the end file
-         * saying how. Never connected in time: a start that failed. A pid
-         * gone with the line still open: killed with no close seen. */
+         * saying how. Before the line, the end file there: an engine that
+         * ended before it connected (its words refused) -- unless its
+         * connection waits to be taken, made before its end was written:
+         * its lines are read first, the line's close its end. Never
+         * connected in time: a start that failed. A pid gone with the line
+         * still open: killed with no close seen. */
         if (g->os->had_line && g->os->channel < 0) {
+            ended(g);
+        } else if (!g->os->had_line && read_end(g->os->end_path) >= 0 && !connected_now(g)) {
             ended(g);
         } else if (!g->os->had_line && now_ms() - g->os->started > CONNECT_MS) {
             ended(g);

@@ -1023,7 +1023,9 @@ both ways is a local socket of an abstract name made for the start
 (`DXL_LAUNCHER_SOCKET`), which the launcher listens on and the engine
 connects to, a peer of the app's own uid alone taken; the engine's first line
 on it is its process's id, for the launcher's stop and kill. The end is the
-line closed: the end file's code, or with none a crash (128 + SIGKILL). A
+line closed: the end file's code, or with none a crash (128 + SIGKILL). An
+engine that ends before it connects (its words refused) ends the wait as its
+end file comes, a connection it made first read to its close. A
 short run of the engine (`--version`, `--audit-natives`) and the GPU probe
 (`dxl-cli --probe`, `libdxlcli.so` loaded in `:game`, its probe run there
 with no fork, a driver loaded in a forked child aborting on Android) are the
@@ -1244,9 +1246,12 @@ ends (`test_process`, which has the engine's refusals and its choice too,
 on the host, the activity's calls stood in for: short runs from four
 threads at once one after another, each its own answer and files, none
 left; a run waiting given up at its stop; the game waiting for the probe;
-a `:game` left after its run stopped; and, its process coming 300 ms after
+a `:game` left after its run stopped; its process coming 300 ms after
 the start as the intent's does, a run stopped at once and another
-started, no collision, no file left.
+started, no collision, no file left; and a game whose engine ends before
+it connects, ended within a second with its end file's code, and one that
+connected, said its lines and ended before the first wait, its lines read,
+then its end.
 `test_profile` imports from a fake install made read-only, which it leaves
 as it was, and makes, lists and copies profiles; an import that fails on a
 save it cannot read, one cancelled, one after another killed half-way and

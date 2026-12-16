@@ -6,6 +6,8 @@
  * onCreate), counted here as a collision. In its slow mode (appear_ms)
  * the process comes a while after the start, as an intent the UI thread
  * posts does: a start meanwhile lands in it, and a stop finds none to kill.
+ * A game's run may say its lines on the launcher's line first (line_says),
+ * as the engine does, and ends with the code end_code names.
  */
 #include "test.h"
 #include "scratch.h"
@@ -14,8 +16,12 @@
 
 #include <pthread.h>
 #include <stdatomic.h>
+#include <stddef.h>
 #include <time.h>
 #include <dirent.h>
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <unistd.h>
 
 /* The stand-in ":game": its process there (from a start to a while after
  * its run's end), the runs that met one there, the files each start named. */
@@ -24,19 +30,42 @@ static atomic_int game_there, collisions, starts, stop_ignored;
  * one coming, and the stops so far (a run its process killed writes no
  * more). */
 static atomic_int appear_ms, spawning, kills;
+/* A game's run: whether it connects to the launcher's line, says its pid
+ * and hello and closes it before its end, as an engine that ends at once
+ * does; its end file's code. */
+static atomic_int line_says, end_code;
 static char *cache;
 static pthread_mutex_t names_lock = PTHREAD_MUTEX_INITIALIZER;
 static char names[16][512];
 static int named;
 
 typedef struct {
-    char log[512], end[512], word[64];
-    int  run_ms, linger_ms;
+    char log[512], end[512], word[64], line[128];
+    int  run_ms, linger_ms, says, code;
 } fake_run;
 
 static void nap(int ms) {
     struct timespec t = { ms / 1000, (ms % 1000) * 1000000L };
     nanosleep(&t, NULL);
+}
+
+/* The engine's end of the line, as DXEngine's LauncherLine connects on
+ * Android: the abstract name connected to, its pid and hello said, closed. */
+static void say_hello(const char *name) {
+    int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    if (fd < 0) return;
+    struct sockaddr_un a = { .sun_family = AF_UNIX };
+    size_t n = strlen(name);
+    if (n > sizeof a.sun_path - 2) n = sizeof a.sun_path - 2;
+    memcpy(a.sun_path + 1, name, n);
+    socklen_t len = (socklen_t)(offsetof(struct sockaddr_un, sun_path) + 1 + n);
+    if (connect(fd, (struct sockaddr *)&a, len) == 0) {
+        char buf[64];
+        int k = snprintf(buf, sizeof buf, "pid %d\nhello\n", (int)getpid());
+        ssize_t w = write(fd, buf, (size_t)k);
+        (void)w;
+    }
+    close(fd);
 }
 
 static void *fake_game(void *p) {
@@ -54,6 +83,7 @@ static void *fake_game(void *p) {
         free(r);
         return NULL;
     }
+    if (r->says && r->line[0]) say_hello(r->line);
     FILE *f = fopen(r->log, "a");
     if (f) {
         fprintf(f, "answer %s\n", r->word);
@@ -63,7 +93,7 @@ static void *fake_game(void *p) {
     snprintf(part, sizeof part, "%s.part", r->end);
     f = fopen(part, "w");
     if (f) {
-        fprintf(f, "0\n");
+        fprintf(f, "%d\n", r->code);
         fclose(f);
         rename(part, r->end);
     }
@@ -76,7 +106,7 @@ static void *fake_game(void *p) {
 
 int dxl_android_start_game(char *const argv[], char *const env[], const char *workdir, const char *log_path,
                            const char *end_path, const char *line, const char *mode, dxl_err *err) {
-    (void)env; (void)workdir; (void)line; (void)mode; (void)err;
+    (void)env; (void)workdir; (void)mode; (void)err;
     if (atomic_load(&appear_ms)) {
         if (atomic_load(&game_there) || atomic_exchange(&spawning, 1)) atomic_fetch_add(&collisions, 1);
     } else if (atomic_exchange(&game_there, 1)) {
@@ -90,6 +120,9 @@ int dxl_android_start_game(char *const argv[], char *const env[], const char *wo
     snprintf(r->log, sizeof r->log, "%s", log_path);
     snprintf(r->end, sizeof r->end, "%s", end_path);
     snprintf(r->word, sizeof r->word, "%s", argv[1] ? argv[1] : "");
+    snprintf(r->line, sizeof r->line, "%s", line ? line : "");
+    r->says = atomic_load(&line_says);
+    r->code = atomic_load(&end_code);
     r->run_ms = 150;
     r->linger_ms = 100;
     pthread_t t;
@@ -128,6 +161,8 @@ static void reset(void) {
     atomic_store(&stop_ignored, 0);
     atomic_store(&appear_ms, 0);
     atomic_store(&spawning, 0);
+    atomic_store(&line_says, 0);
+    atomic_store(&end_code, 0);
     named = 0;
 }
 
@@ -295,6 +330,82 @@ static void test_stopped_before_its_process(void) {
     while (atomic_load(&game_there) || atomic_load(&spawning)) nap(10);
 }
 
+/* A game whose engine ends before it connects -- its words refused -- ends
+ * as its end file comes, its status the file's, not when the wait for its
+ * line gives up a minute later (bugs.md LPORT.33). */
+static void test_game_ends_before_its_line(void) {
+    reset();
+    atomic_store(&end_code, 1);
+    char *dir = dxl_xstrdup(scratch_dir("android-no-line"));
+    char *log = scratch_path(dir, "last-run.log");
+    char *argv[] = { "DXEngine", "--userdir=", NULL };
+    dxl_game g;
+    dxl_err e;
+    long long t0 = ms_now();
+    CHECK_INT(dxl_game_start_argv(&g, argv, NULL, NULL, log, &e), 0);
+    int ev = 0, lines = 0;
+    while (!(ev & DXL_GAME_ENDED) && ms_now() - t0 < 3000) {
+        char *line = NULL;
+        ev = dxl_game_wait(&g, NULL, 100, &line);
+        if (ev & DXL_GAME_LINE) lines++;
+        free(line);
+    }
+    CHECK(ev & DXL_GAME_ENDED);
+    CHECK(ms_now() - t0 < 1000);
+    CHECK_INT(lines, 0);
+    CHECK_INT(g.status, 1);
+    CHECK_INT(g.signal, 0);
+    dxl_game_close(&g);
+    CHECK_INT(atomic_load(&starts), 1);
+    CHECK_INT(atomic_load(&collisions), 0);
+    CHECK_INT(files_in(dir), 1);   /* the log alone */
+    free(log);
+    free(dir);
+}
+
+/* A game that connected, said its lines and ended before the launcher's
+ * first wait: its lines read, then its end, the end file's status
+ * (bugs.md LPORT.33). */
+static void test_game_line_then_end(void) {
+    reset();
+    atomic_store(&line_says, 1);
+    char *dir = dxl_xstrdup(scratch_dir("android-line-end"));
+    char *log = scratch_path(dir, "last-run.log");
+    char *argv[] = { "DXEngine", "--game", NULL };
+    dxl_game g;
+    dxl_err e;
+    long long t0 = ms_now();
+    CHECK_INT(dxl_game_start_argv(&g, argv, NULL, NULL, log, &e), 0);
+    /* Its run over before the first wait: its end file there (the start
+     * named it), its connection waiting to be taken */
+    CHECK_INT(named, 1);
+    while (!dxl_path_exists(names[0]) && ms_now() - t0 < 2000) nap(10);
+    CHECK(dxl_path_exists(names[0]));
+    int ended = 0, hello = 0, other = 0;
+    while (!ended && ms_now() - t0 < 3000) {
+        char *line = NULL;
+        int ev = dxl_game_wait(&g, NULL, 100, &line);
+        if (ev & DXL_GAME_LINE) {
+            if (!strcmp(line, "hello")) hello++;
+            else other++;
+        }
+        free(line);
+        if (ev & DXL_GAME_ENDED) ended = 1;
+    }
+    CHECK_INT(hello, 1);
+    CHECK_INT(other, 0);
+    CHECK(ended);
+    CHECK_INT(g.pid, (long)getpid());   /* its first line, its pid, taken */
+    CHECK_INT(g.status, 0);
+    CHECK_INT(g.signal, 0);
+    dxl_game_close(&g);
+    CHECK_INT(atomic_load(&collisions), 0);
+    CHECK_INT(files_in(dir), 1);   /* the log alone */
+    free(log);
+    free(dir);
+    while (atomic_load(&game_there)) nap(10);
+}
+
 TEST_MAIN_BEGIN
     cache = dxl_xstrdup(scratch_dir("android-cache"));
     RUN(test_captures_one_at_a_time);
@@ -302,5 +413,7 @@ TEST_MAIN_BEGIN
     RUN(test_game_waits_for_capture);
     RUN(test_lingering_game_stopped);
     RUN(test_stopped_before_its_process);
+    RUN(test_game_ends_before_its_line);
+    RUN(test_game_line_then_end);
     free(cache);
 TEST_MAIN_END
