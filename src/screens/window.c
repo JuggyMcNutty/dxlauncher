@@ -1,4 +1,17 @@
 #define _GNU_SOURCE
+#ifdef _WIN32
+/* GetDpiForWindow: Windows 10's, the port's floor its 1903. */
+#ifndef _WIN32_WINNT
+#define _WIN32_WINNT 0x0A00
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 #include "screens/window.h"
 #include "screens/shell.h"
 #include "screens/uiscript.h"
@@ -147,6 +160,14 @@ struct dxl_window {
     dxl_fit        fitted;
     float          fit;
     int            min_stale;
+#ifdef _WIN32
+    /* The window's DPI as SDL has taken it from Windows' WM_DPICHANGED
+     * (dpi_proc), one taken since the window was last fitted, and the event
+     * that wakes the window for it. */
+    UINT           dpi;
+    int            dpi_changed;
+    Uint32         dpi_event;
+#endif
     int            cursor_hidden;
     int            diags;          /* the kit's diagnostics last logged */
     float          min_scale;      /* the launcher's size (UIScale) its smallest is set for */
@@ -958,14 +979,83 @@ int dxl_window_desktop_entry(int install) {
 /* ---- the window ---------------------------------------------------------- */
 
 /* The display the window is fitted to, and the display's scale for it in
- * px a point (SDL_GetWindowDisplayScale's): SDL's. The kit lays out at the
- * same scale (dxl_ui's display_scale), so that the window's size and its
- * layout never take their scale from two places. */
+ * px a point (SDL_GetWindowDisplayScale's): SDL's; on Windows, the display
+ * that holds most of the window and the DPI Windows gives the window from
+ * it, which change as half the window crosses, where SDL's display for it
+ * changes at 80% (bugs.md LUI.16). The kit lays out at the same scale
+ * (dxl_ui's display_scale), so that the window's size and its layout never
+ * take their scale from two places. */
+#ifdef _WIN32
+static HWND window_hwnd(dxl_window *w) {
+    return (HWND)SDL_GetPointerProperty(SDL_GetWindowProperties(w->window), SDL_PROP_WINDOW_WIN32_HWND_POINTER,
+                                        NULL);
+}
+
+/* SDL's window procedure, which dpi_proc wraps, and the window it wraps it
+ * for: the launcher has one window at a time. */
+static WNDPROC     sdl_proc;
+static dxl_window *dpi_window;
+
+/* Windows' WM_DPICHANGED, once SDL has handled it -- the window put at the
+ * top-left Windows suggests, its pixels kept -- taken as the window's DPI,
+ * the window woken to be fitted to it: after SDL's handling, which would
+ * move a window fitted before it. */
+static LRESULT CALLBACK dpi_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    LRESULT r = CallWindowProcW(sdl_proc, hwnd, msg, wp, lp);
+    if (msg == WM_DPICHANGED && dpi_window) {
+        dpi_window->dpi = HIWORD(wp);
+        dpi_window->dpi_changed = 1;
+        SDL_Event e;
+        SDL_zero(e);
+        e.type = dpi_window->dpi_event;
+        SDL_PushEvent(&e);
+    }
+    return r;
+}
+
+static void dpi_watch(dxl_window *w) {
+    HWND hwnd = window_hwnd(w);
+    if (!w->dpi_event) w->dpi_event = SDL_RegisterEvents(1);
+    w->dpi = hwnd ? GetDpiForWindow(hwnd) : 0;
+    w->dpi_changed = 0;
+    if (!hwnd || !w->dpi_event) return;
+    dpi_window = w;
+    sdl_proc = (WNDPROC)SetWindowLongPtrW(hwnd, GWLP_WNDPROC, (LONG_PTR)dpi_proc);
+}
+#endif
+
+/* Whether Windows has given the window a DPI whose WM_DPICHANGED SDL has
+ * not handled yet: a fit waits for it. */
+static int dpi_coming(dxl_window *w) {
+#ifdef _WIN32
+    HWND hwnd = window_hwnd(w);
+    return hwnd && w->dpi && GetDpiForWindow(hwnd) != w->dpi;
+#else
+    (void)w;
+    return 0;
+#endif
+}
+
 static SDL_DisplayID window_display(dxl_window *w) {
+#ifdef _WIN32
+    HWND hwnd = window_hwnd(w);
+    HMONITOR monitor = hwnd ? MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) : NULL;
+    int count = 0;
+    SDL_DisplayID *ids = monitor ? SDL_GetDisplays(&count) : NULL, found = 0;
+    for (int i = 0; i < count && !found; i++)
+        if (SDL_GetPointerProperty(SDL_GetDisplayProperties(ids[i]), SDL_PROP_DISPLAY_WINDOWS_HMONITOR_POINTER, NULL) ==
+            (void *)monitor)
+            found = ids[i];
+    SDL_free(ids);
+    if (found) return found;
+#endif
     return SDL_GetDisplayForWindow(w->window);
 }
 
 static float window_scale(dxl_window *w) {
+#ifdef _WIN32
+    if (w->dpi) return (float)w->dpi / USER_DEFAULT_SCREEN_DPI;
+#endif
     return SDL_GetWindowDisplayScale(w->window);
 }
 
@@ -1108,6 +1198,11 @@ static void close_window(dxl_window *w, dxl_run *r) {
     w->audio_up = 0;
     /* The next window's scale its own, SDL's until its first frame. */
     w->shell.ui.display_scale = 0;
+#ifdef _WIN32
+    dpi_window = NULL;
+    w->dpi = 0;
+    w->dpi_changed = 0;
+#endif
     dxl_ui_detach(&w->shell.ui);
     SDL_DestroyRenderer(w->renderer);
     SDL_DestroyWindow(w->window);
@@ -1188,6 +1283,9 @@ static int open_window(dxl_window *w, dxl_run *r) {
     w->window = SDL_CreateWindow("DXLauncher", FIRST_W, FIRST_H,
                                  SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN);
     if (!w->window) return no_window(w, "has no window");
+#ifdef _WIN32
+    dpi_watch(w);
+#endif
     size_window(w);
     if (!w->big_decided) {
         const char *why = NULL;
@@ -1357,11 +1455,25 @@ static int view(void *ctx, dxl_run *r, dxl_view which) {
             }
         }
         if (w->stop && *w->stop) s->ui.in.quit = 1;
+#ifdef _WIN32
+        /* A DPI Windows gave the window, as half of it crossed, once SDL has
+         * placed it: fitted again at once, where SDL tells of another
+         * display at 80% of it (bugs.md LUI.16). */
+        if (w->dpi_changed) {
+            SDL_Rect d = { 0, 0, 0, 0 };
+            SDL_GetDisplayBounds(window_display(w), &d);
+            dxl_log("window: %u dpi from Windows, on the display at %d,%d %dx%d", (unsigned)w->dpi, d.x, d.y, d.w,
+                    d.h);
+            w->dpi_changed = 0;
+            w->min_stale = 1;
+        }
+#endif
         /* The launcher's size changed on Settings: its smallest with it;
          * the window on another display, its size too -- a window
-         * minimized, as it comes back. The kit lays out at the scale the
-         * window is fitted to. */
-        if (w->min_stale && !(SDL_GetWindowFlags(w->window) & SDL_WINDOW_MINIMIZED)) {
+         * minimized, as it comes back; a DPI Windows has given it, once SDL
+         * has taken it. The kit lays out at the scale the window is fitted
+         * to. */
+        if (w->min_stale && !(SDL_GetWindowFlags(w->window) & SDL_WINDOW_MINIMIZED) && !dpi_coming(w)) {
             refit(w, s->ui.user_scale);
             w->min_stale = 0;
         } else if (s->ui.user_scale != w->min_scale) {

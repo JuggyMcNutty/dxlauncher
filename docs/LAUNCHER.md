@@ -609,7 +609,11 @@ smaller until they do. On a display of another scale or work area its
 smallest is worked out again, and the window keeps its size in dp within
 the work area: resized about its centre, its frame held on the work area
 (`dxl_ui_refit_window` in `src/ui/kit.c`); a minimized window is fitted as
-it comes back.
+it comes back. The display and the scale are Windows': the display that
+holds most of the window and the DPI Windows gives the window from it, in
+`WM_DPICHANGED` as half of the window crosses, not once 80% of it has, where
+SDL's own display for it changes; the window is fitted once SDL has handled
+the message, which puts it at the top-left Windows suggests.
 
 **The big screen**, for a television or a handheld
 (`src/core/bigscreen.h`): the window full screen, its layout 1280 x 720 dp
