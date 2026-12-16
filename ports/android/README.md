@@ -52,10 +52,16 @@ build alone, and so does `DXActivity` started from outside the app (`run`, `prof
 `tools/devicecap.sh`), exported in a debug build alone, and `DXLauncherActivity`'s `env`
 extra, honoured where the app is debuggable alone (`ApplicationInfo.FLAG_DEBUGGABLE`): a
 release's activities take no other app's files or environment. An APK signed by one key
-installs over another's only once the first is removed, its saves and profiles with it. The APK's version code is the minutes since 2026-01-01 UTC,
-its name the build's date and its commits' (`<date>-<sha8>`), so each build installs over the
-last. The
-activity, `DXActivity`, is SDL3's, the native program's words the intent's `args` extra
+installs over another's only once the first is removed, its saves and profiles with it.
+
+The APK's version code is the minutes since 2026-01-01 UTC, so each build installs over the
+last. Its name is the launcher's version, which the launcher's footer, About and `--version`
+show: the build's date and the launcher's commit, `<date>-<sha8>` (`-dirty` from a tree with
+changes), made by `port.cmake` and read by `port.sh`. `git describe`, the version of the
+branches with tags of their own, would name linux-aarch64's last tag here: no Android launcher
+is tagged, its release the workspace's one APK.
+
+The activity, `DXActivity`, is SDL3's, the native program's words the intent's `args` extra
 (`adb shell am start ... --esa args a,b`).
 
 `build` builds the launcher by the `android` preset (`toolchain-c.cmake`, `port.cmake`): the
@@ -148,6 +154,7 @@ gone; the window's sizing gone; `dxl_icon_save` gone. Then Android's own:
 | The on-screen pad's settings on the Controller page, beside DXController's: On-screen controls, Looking by touch (`Settings.json`'s `Touch`) | | `src/core/engine_settings.c`, `src/core/settings_table.c`, `src/screens/controller.c`, `docs/LAUNCHER.md` |
 | The settings' GPU row gone, the device having one GPU, and the launcher's renderer row, SDL's OpenGL ES the one every device has; the renderer row offers what the probe finds (Vulkan, OpenGL ES, Software) | | `src/core/settings_table.c` |
 | The launcher's icon drawn into a PNG for the app | `port.sh`, `tools/apk.sh` | `tools/shots.c` (`--icon`) |
+| The launcher's version the APK's name, the build's date and its commit, not `git describe`'s nearest tag | `port.cmake`, `port.sh` | `CMakeLists.txt` |
 
 The port's folder, `ports/android/`: `port.sh`, the SDK's and the
 JDK's pins and their fetch, SDL3's build, the APK's staging, the device's deploy and run;

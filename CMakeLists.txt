@@ -60,11 +60,14 @@ function(dxl_check_abi target)
 endfunction()
 
 # The launcher's version, for --version: the branch's commit at configure
-# time (run cmake again after a commit to refresh it).
-execute_process(COMMAND git describe --always --dirty --tags
-                WORKING_DIRECTORY "${DXL_ROOT}"
-                OUTPUT_VARIABLE DXL_VERSION OUTPUT_STRIP_TRAILING_WHITESPACE
-                ERROR_QUIET)
+# time (run cmake again after a commit to refresh it), where the port's
+# port.cmake names none.
+if(NOT DXL_VERSION)
+    execute_process(COMMAND git describe --always --dirty --tags
+                    WORKING_DIRECTORY "${DXL_ROOT}"
+                    OUTPUT_VARIABLE DXL_VERSION OUTPUT_STRIP_TRAILING_WHITESPACE
+                    ERROR_QUIET)
+endif()
 if(NOT DXL_VERSION)
     set(DXL_VERSION "unversioned")
 endif()

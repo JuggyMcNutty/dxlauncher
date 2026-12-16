@@ -19,3 +19,18 @@ set(DXL_PORT_LINK_OPTIONS "LINKER:-z,max-page-size=16384")
 # DXController always on, as the Xbox 360's (src/core/dxcontroller.c).
 add_compile_definitions(DXL_DXC_ALWAYS)
 set(DXL_PLACES src/core/finder_places_android.c)
+
+# The launcher's version, the APK's name too (port.sh's and_version_name
+# reads it from the build's version.txt): the build's date and the branch's
+# commit, <date>-<sha8>, -dirty from a tree with changes. CMakeLists.txt's
+# git describe would name the nearest tag, linux-aarch64's, which the branch
+# began from: no Android launcher is tagged, its release the workspace's APK.
+execute_process(COMMAND git describe --always --dirty --abbrev=8 --exclude=*
+                WORKING_DIRECTORY "${DXL_ROOT}"
+                OUTPUT_VARIABLE dxl_commit OUTPUT_STRIP_TRAILING_WHITESPACE
+                ERROR_QUIET)
+if(dxl_commit)
+    string(TIMESTAMP dxl_date "%Y.%m.%d" UTC)
+    set(DXL_VERSION "${dxl_date}-${dxl_commit}")
+    file(WRITE "${CMAKE_BINARY_DIR}/version.txt" "${DXL_VERSION}\n")
+endif()

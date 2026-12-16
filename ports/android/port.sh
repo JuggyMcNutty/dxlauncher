@@ -163,10 +163,16 @@ port_deps() {
 
 # The APK's version: its code the build's time, minutes since 2026, which
 # rises with each build as an update needs, a shallow checkout's too (CI's);
-# its name the launcher's commit and date, as its own --version has them.
+# its name the launcher's own version, which the launcher's build writes
+# (port.cmake: the build's date and the launcher's commit, <date>-<sha8>),
+# the same made here where there is no launcher build.
 and_version_code() { echo $(( ($(date -u +%s) - 1767225600) / 60 )); }
 and_version_name() {
     local c d
+    if [ -s "$LAUNCHER_BUILD/version.txt" ]; then
+        cat "$LAUNCHER_BUILD/version.txt"
+        return
+    fi
     c="$(git -C "$SRC" rev-parse --short=8 HEAD 2>/dev/null || echo unknown)"
     d="$(date -u +%Y.%m.%d)"
     printf '%s-%s\n' "$d" "$c"
