@@ -15,7 +15,7 @@
 #define DXL_LAUNCH_SH "launch.sh"
 #endif
 
-static char *card, *app, *launched, *saves_home, *app_home;
+static char *card, *app, *launched, *saves_home, *app_home, *run;
 
 static char *read_all(const char *path) {
     FILE *f = fopen(path, "rb");
@@ -34,6 +34,9 @@ static void setup(void) {
     launched = scratch_path(card, "launched");
     saves_home = scratch_path(card, "Saves/DXLauncher");
     app_home = scratch_path(card, "App/DeusEx/home");
+    /* spruceOS's run-time flags, /tmp on the device */
+    run = scratch_path(card, "run");
+    dxl_fs_mkdir(run);
     rmdir(saves_home);
     char *script = read_all(DXL_LAUNCH_SH);
     scratch_write(app, "launch.sh", script);
@@ -49,12 +52,13 @@ static void setup(void) {
     chmod(stub, 0755);
     free(stub);
     setenv("DXL_LAUNCH_CARD", card, 1);
+    setenv("DXL_LAUNCH_RUN", run, 1);
     setenv("DXL_TEST_LAUNCHED", launched, 1);
 }
 
 static void teardown(void) {
     scratch_remove(card);
-    free(card); free(app); free(launched); free(saves_home); free(app_home);
+    free(card); free(app); free(launched); free(saves_home); free(app_home); free(run);
 }
 
 /* An earlier release's home: a profile with a save and a shot. */
@@ -262,6 +266,117 @@ static void test_fresh(void) {
     teardown();
 }
 
+/* A launcher of the test's own, its body after the line of its home. */
+static void launcher_is(const char *body) {
+    char script[2048];
+    snprintf(script, sizeof script, "#!/bin/sh\necho \"$DXL_HOME\" > \"$DXL_TEST_LAUNCHED\"\n%s", body);
+    scratch_write(app, "deusex-launcher", script);
+    char *stub = scratch_path(app, "deusex-launcher");
+    chmod(stub, 0755);
+    free(stub);
+}
+
+/* Something of the start's left running, looked for a second: the watch
+ * ends with the launcher. */
+static int left_running(void) {
+    char *sh = scratch_path(app, "launch.sh");
+    char *argv[] = { "pgrep", "-f", sh, NULL };
+    int found = 1;
+    for (int i = 0; i < 10 && found; i++) {
+        if (i) usleep(100000);
+        int status = -1;
+        char out[256];
+        dxl_err e;
+        int rc = dxl_run_capture(argv, 5000, out, sizeof out, NULL, 0, &status, &e);
+        found = rc == 0 && status == 0;
+    }
+    free(sh);
+    return found;
+}
+
+/* spruceOS's shutdown begun while the game plays -- its lock, with the pid
+ * of a process alive in it -- the launcher is stopped as a signal stops
+ * it, which ends its game (bugs.md LPORT.17). */
+static void test_shutdown_stops(void) {
+    setup();
+    launcher_is("sleep 30 &\n"
+                "game=$!\n"
+                "trap 'echo stopped >> \"$DXL_TEST_LAUNCHED\"; kill $game; exit 0' TERM\n"
+                "mkdir \"$DXL_LAUNCH_RUN/save_poweroff.lock\" && echo $game > \"$DXL_LAUNCH_RUN/save_poweroff.lock/pid\"\n"
+                "wait $game\n"
+                "echo 'not stopped' >> \"$DXL_TEST_LAUNCHED\"\n");
+    char out[4096];
+    CHECK_INT(launch(out, sizeof out), 0);
+    char *got = read_all(launched);
+    CHECK(strstr(got, "\nstopped\n") != NULL);
+    CHECK(strstr(got, "not stopped") == NULL);
+    free(got);
+    CHECK_INT(left_running(), 0);
+    CHECK_INT(scratch_exists(run, "stay_awake"), 0);
+    teardown();
+}
+
+/* A lock left by a shutdown that never ended, its owner gone, stops
+ * nothing: the game plays on to its own end. */
+static void test_stale_lock(void) {
+    setup();
+    launcher_is("sh -c 'exit 0' &\n"
+                "gone=$!\n"
+                "wait $gone\n"
+                "mkdir \"$DXL_LAUNCH_RUN/save_poweroff.lock\" && echo $gone > \"$DXL_LAUNCH_RUN/save_poweroff.lock/pid\"\n"
+                "trap 'echo stopped >> \"$DXL_TEST_LAUNCHED\"; exit 0' TERM\n"
+                "sleep 2.5\n"
+                "echo 'not stopped' >> \"$DXL_TEST_LAUNCHED\"\n");
+    char out[4096];
+    CHECK_INT(launch(out, sizeof out), 0);
+    char *got = read_all(launched);
+    CHECK(strstr(got, "\nnot stopped\n") != NULL);
+    CHECK(strstr(got, "\nstopped\n") == NULL);
+    free(got);
+    CHECK_INT(left_running(), 0);
+    teardown();
+}
+
+/* spruceOS's kill, as save_poweroff.sh makes it once its lock has been
+ * there a while: down the line from the top of the app's processes to the
+ * last, or to every process at the first level with more than one. It
+ * takes the watch and the shell the launcher runs under, never the
+ * launcher, which ends as it would, its end after the kill (bugs.md
+ * LPORT.17). */
+static void test_shutdown_kill(void) {
+    setup();
+    launcher_is("top=$$\n"
+                "p=$PPID\n"
+                "while tr '\\0' ' ' < /proc/$p/cmdline | grep -q 'App/DeusEx/launch.sh'; do\n"
+                "    top=$p\n"
+                "    p=$(awk '/^PPid:/ { print $2 }' /proc/$p/status)\n"
+                "done\n"
+                "sh -c 'mkdir \"$1/save_poweroff.lock\" && echo $$ > \"$1/save_poweroff.lock/pid\"\n"
+                "    sleep 2.5\n"
+                "    pid=$2\n"
+                "    while [ -n \"$pid\" ]; do ppid=$pid; pid=$(pgrep -P $ppid); done\n"
+                "    for target in $ppid; do kill -9 $target; done' sh \"$DXL_LAUNCH_RUN\" \"$top\" </dev/null >/dev/null 2>&1 &\n"
+                "sleep 30 &\n"
+                "game=$!\n"
+                "trap 'kill $game; sleep 3; echo ended >> \"$DXL_TEST_LAUNCHED\"; exit 0' TERM\n"
+                "wait $game\n"
+                "echo 'not stopped' >> \"$DXL_TEST_LAUNCHED\"\n");
+    char out[4096];
+    launch(out, sizeof out);
+    char *got = NULL;
+    for (int i = 0; i < 80; i++) {
+        free(got);
+        got = read_all(launched);
+        if (strstr(got, "\nended\n")) break;
+        usleep(100000);
+    }
+    CHECK(strstr(got, "\nended\n") != NULL);
+    CHECK(strstr(got, "not stopped") == NULL);
+    free(got);
+    CHECK_INT(left_running(), 0);
+    teardown();
+}
+
 TEST_MAIN_BEGIN
     RUN(test_moved);
     RUN(test_both);
@@ -271,4 +386,7 @@ TEST_MAIN_BEGIN
     RUN(test_new_without_profile);
     RUN(test_move_fails);
     RUN(test_df_silent);
+    RUN(test_shutdown_stops);
+    RUN(test_stale_lock);
+    RUN(test_shutdown_kill);
 TEST_MAIN_END

@@ -107,9 +107,11 @@ folder in a PC's card reader:
    that `/mnt/SDCARD/Roms/PORTS/DeusEx/System/DeusEx.exe` is there.
 3. Start Deus Ex from spruceOS's apps.
 
-**Save before the battery runs low.** spruceOS's low-battery warning takes
-the screen and stalls the game, and at 1% spruceOS shuts the handheld down
-with the game running: what is not saved is lost.
+**Save before the battery runs low.** In a game spruceOS warns of a low
+battery by buzzing SOS twice and blinking its light, its message waiting for
+its menu; at 1% it shuts the handheld down, as it does with the power key
+held: the game is ended first, its settings written, and what is not saved
+is lost. MENU does nothing in the game.
 
 This repository's releases tagged `trimui-smartpro-<date>-<commit>` have the
 launcher alone.

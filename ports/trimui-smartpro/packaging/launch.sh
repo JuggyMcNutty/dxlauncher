@@ -11,8 +11,10 @@
 # sourced where they are, as port-hooks.sh does: sh ends at a . of a
 # missing file, and a spruceOS that moves them would start nothing.
 #
-# For tests: DXL_LAUNCH_CARD (the card's top folder).
+# For tests: DXL_LAUNCH_CARD (the card's top folder), DXL_LAUNCH_RUN (the
+# folder of spruceOS's run-time flags).
 CARD=${DXL_LAUNCH_CARD:-/mnt/SDCARD}
+RUN=${DXL_LAUNCH_RUN:-/tmp}
 HELPERS=$CARD/spruce/scripts/helperFunctions.sh
 [ -f "$HELPERS" ] && . "$HELPERS"
 
@@ -77,12 +79,55 @@ mkdir -p "$DXL_HOME" && printf '%s' "$NOTE" > "$DXL_HOME/launch.log"
 # SDL2 would read it too.
 export LD_LIBRARY_PATH="/usr/trimui/lib:/usr/lib:/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
-echo 1 > /tmp/stay_awake
+echo 1 > "$RUN/stay_awake"
 
-./deusex-launcher "$@"
+# spruceOS's shutdown -- the power key held, the battery at 1%, a restart --
+# kills the app at once: save_poweroff.sh makes its lock, with its pid in
+# it, and some 1.4 s later sends kill -9 to the last process down the line
+# from the command it started, or to every process at the first level with
+# more than one (its pgrep -P finds none under two); what still holds the
+# card goes at least 1.7 s after that. Seen within a second -- a read that
+# times out on a fifo of the watch's own, no process started to wait --
+# the launcher is stopped as a signal stops it: the engine, passed SIGTERM,
+# quits, writing the profile's inis, and the launcher records the run's
+# end. The launcher runs under a shell of its own beside the watch, which
+# stays while launch.sh does: the kill finds the two here and takes them,
+# never the launcher or the engine (bugs.md LPORT.17). A lock whose owner
+# is gone is no shutdown.
+PARENT=$$
+shutting_down() {
+    [ -d "$RUN/save_poweroff.lock" ] || return 1
+    owner=""
+    { read -r owner < "$RUN/save_poweroff.lock/pid"; } 2>/dev/null
+    [ -n "$owner" ] && kill -0 "$owner" 2>/dev/null
+}
+watch_shutdown() {
+    # A sh whose read has no -t (dash) sleeps instead.
+    tick() { sleep 1; }
+    fifo="$RUN/dxlauncher-watch.$PARENT"
+    if [ -z "$(read -r -t 1 tock </dev/null 2>&1)" ] && mkfifo "$fifo" 2>/dev/null; then
+        exec 3<>"$fifo"
+        tick() { read -r -t 1 tock <&3; }
+    fi
+    rm -f "$fifo"
+    until shutting_down; do
+        kill -0 "$PARENT" 2>/dev/null || return 0
+        tick
+    done
+    for shell in $(pgrep -P "$PARENT"); do
+        launcher=$(pgrep -P "$shell" 'deusex-launcher$') && break
+    done
+    [ -n "$launcher" ] && kill -TERM $launcher
+    while kill -0 "$PARENT" 2>/dev/null; do tick; done
+}
+watch_shutdown </dev/null >/dev/null 2>&1 &
+WATCH=$!
+
+(./deusex-launcher "$@"; exit $?)
 status=$?
 
-rm -f /tmp/stay_awake
+kill "$WATCH" 2>/dev/null
+rm -f "$RUN/stay_awake"
 printf "\033c" > /dev/tty0
 
 exit $status

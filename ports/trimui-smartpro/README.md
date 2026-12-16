@@ -63,7 +63,7 @@ cherry-pick from linux-aarch64 may meet them:
 |---|---|---|
 | The port: the SDK's toolchain for both, SDL3 without what the device cannot use | `ports/trimui-smartpro/*` | `CMakePresets.json` (the preset swapped); `ports/linux-aarch64/` removed (the host build's `ports/linux-x86_64` kept); `cmake/deps.cmake` (`DXL_PORT_SDL3_ARGS`); `cmake/deps.lock` (no SDL2: the engine's is the device's own) |
 | [The video driver](#the-video-driver) | `ports/trimui-smartpro/sdl3/` | `cmake/deps.cmake` (`DXL_PORT_SDL3_DRIVER`); `THIRD-PARTY.md` |
-| The spruceOS app | `packaging/{config.json,launch.sh,deusex.png}` | |
+| The spruceOS app, its watch for [spruceOS's shutdown](#spruceoss-interruptions) | `packaging/{config.json,launch.sh,deusex.png}`, `tests/test_launch.c` | `tests/CMakeLists.txt` |
 | [CPU modes](#cpu-mode) and the game hook | `src/core/cpumode.{c,h}`, `src/app/gamehook.{c,h}`, `packaging/port-hooks.sh`, `tests/test_cpumode.c` | `src/app/run.c` (two calls), `src/core/settings_table.c` (one Graphics row), `CMakeLists.txt`, `tests/CMakeLists.txt` |
 | The big screen alone, the pad's hints from the first frame | | `src/screens/window.c` (no launcher size, no window size kept, no switch), `src/app/session.h` (no `[Window]`), `src/ui/kit.{c,h}` (no F11), `src/screens/{shell,settings}.c` and `shell.h` (no offer of it, no `dxl_shell_big`), `src/core/settings_table.c` (Big screen and the launcher's size gone), `tools/shots.c` (no offer's scene); `src/core/bigscreen.{c,h}` and `test_bigscreen` gone, with `--big-screen` (`src/main.c`, `src/app/run.{c,h}`, `tests/test_play.c`), the UI scripts' `big` (`src/screens/uiscript.{c,h}`), `CMakeLists.txt`, `tests/CMakeLists.txt`; the `big_screen*` UI scripts gone, with their checks and the environment they cleared in `tests/test_ui_scripts.c` |
 | No desktop: no app menu, `xdg-open` or folder dialog | | `src/platform/desktop.h`, `src/platform/posix/desktop.c`, `test_desktop` and the `.desktop.in` gone; `src/main.c`, `src/screens/{window,about,log,shots,mods,firstrun,shell}.c`, `shell.h`, `window.h`, `src/platform/process.h`, `src/platform/posix/process.c`, `src/ui/icon.{c,h}` (no `dxl_icon_save`), `CMakeLists.txt` |
@@ -171,6 +171,20 @@ and writes Off before a game that would multisample, a first run's "the engine's
 too); VSync off, as below the panel's 60 Hz vsync would hold the game to 30 or 20; and
 `Performance.RenderScale` 0.6666667, 853x480. The Display page's render scale changes it.
 
+### spruceOS's interruptions
+
+spruceOS starts the app as it starts any (`principal.sh` runs `/tmp/cmd_to_run.sh`, its menu
+closed), and interrupts a game as it would any. Read in its scripts, and measured on the device
+with the app started so, the game on Liberty Island:
+
+| Interruption | What spruceOS does | The game |
+|---|---|---|
+| A low battery, below `Battery Settings` › `lowPowerWarningPercent` (`low_power_warning.sh`, every 30 s) | in a game, SOS buzzed twice and blinked by the LED, its message waiting for the menu, which shows it on the way back (`low_battery_check`); in the menu, a popup (`display_text.elf`) until a button | plays on, its CPU time steady throughout. A popup up in the menu as the game starts lives on in it, idle, drawn over by the game, and goes at a face button the game takes too |
+| 1% (`hard_shutdown`), the power key held 2 s, a restart, sleep's timer (`save_poweroff.sh`) | its lock, `/tmp/save_poweroff.lock` with its pid in it; some 1.4 s later `kill -9` to the last process down the line from the app's command, or to every process at the first level with more than one; at least 1.7 s after that, `kill -9` to whatever holds the card | `launch.sh` watches for the lock, a read timing out each second on a fifo of its own (no CPU), and stops the launcher as a signal stops it: the engine's own exit, its inis written, and the run's end recorded, 1 to 2.5 s after the lock. The launcher runs under a shell of its own beside the watch: the kill, often the sooner, takes those two shells, never the launcher or the engine, which end as they would |
+| The power key tapped (`sleep_helper.sh`) | the Wi-Fi taken down, a wake alarm set at `shutdownFromSleep`, the system suspended (`echo mem > /sys/power/state`) | frozen with the rest, no signal sent; the game after the wake is not measured |
+| MENU tapped (`homebutton_watchdog.sh`, `tapHomeAction` `Emulator menu`) | RetroArch's menu, for RetroArch alone | nothing: the engine takes the guide button as no key |
+| MENU held a second (`holdHomeAction` `Game Switcher`) | passes the app over, `Not in game`, then forgets it: `/tmp/cmd_to_run.sh` and its `lastgame.lock` removed | plays on; a shutdown then kills nothing of it, the watch still stopping it |
+
 ## The device, as measured
 
 Probed over SSH, not assumed; Port Ex Machina's
@@ -241,6 +255,8 @@ On the device, with the launcher started through `launch.sh` on a fresh `DXL_HOM
 | `dxl-cli --probe` | the GPU [as measured](#the-device-as-measured), in 0.5 s |
 | `scripts/dx.sh deploy` | sends only the changed files, keeps the previous copies; every file's checksum matches |
 | [A profile](#measuring) | the engine as the launcher starts it, on Vulkan, OpenGL ES and Software ([performance](#performance)) |
+| [spruceOS's interruptions](#spruceoss-interruptions) | the app started as the menu starts it; the warning's level set above the battery's, in a game and in the menu; MENU tapped and held, its key written on `event3`; `save_poweroff.sh`'s own steps up to its kill, timed (1.35–1.38 s from the lock, in a game), and its kill by hand after its lock: at that gap, the game's whole end done first (the inis written 1.26 s after the lock); made as the launcher was stopped, the kill taking the watch and the launcher's shell, the launcher and the engine ending as they would (`LastRun.ini` clean, no `Running.ini`); the watch 3 CPU ticks in 72 s |
+| Face buttons by place | the pad's bottom one `Joy1`, its right one `Joy2`, in the engine's key log, as the engine before the SDL2 window took them by place; a Nintendo Switch Pro Controller made by `uinput` (`057e:2009`, version `0x8111`, the kernel driver's codes), the pad its own (`SDL_GAMECONTROLLER_IGNORE_DEVICES`): bottom `Joy1`, right `Joy2`, left `Joy3`, top `Joy4` |
 
 ## Performance
 
@@ -399,12 +415,12 @@ A profile stops the engine with SIGKILL; started without the launcher, it leaves
 
 ## Gotchas
 
-- **The development unit has no battery**: on USB power, spruceOS reads 0% and discharging, and
-  its low-battery popup takes the screen and stalls the engine. So the warning is `Off` in
-  `/mnt/SDCARD/Saves/spruce/spruce-config.json` (`Battery Settings` › `lowPowerWarningPercent`;
-  the original is beside it, `.bak-lowpower-20260923`), and
-  `spruce/scripts/low_power_warning.sh` has its 1% forced shutdown disabled by hand (the
-  original is `low_power_warning.sh.bak-lowbat`).
+- **The development unit's battery warning and forced shutdown are off by hand**: the warning
+  is `Off` in `/mnt/SDCARD/Saves/spruce/spruce-config.json` (`Battery Settings` ›
+  `lowPowerWarningPercent`; the original is beside it, `.bak-lowpower-20260923`), and
+  `spruce/scripts/low_power_warning.sh` has its 1% forced shutdown disabled (the original is
+  `low_power_warning.sh.bak-lowbat`). The warning is tried with its level set above the
+  battery's for a while (`"100"`: the script takes any number), the file put back after.
 - **Pause the spruceOS menu while running anything that draws over SSH**:
   `kill -STOP $(pidof MainUI)`, and `kill -CONT` after (use a `trap`). Two programs on one
   framebuffer fight, and pad presses would drive the menu too.
@@ -416,6 +432,13 @@ A profile stops the engine with SIGKILL; started without the launcher, it leaves
   first. Use tar over SSH: `ssh spruce@<device> 'cd <dir> && tar cf - <files>' | tar xf -`.
 - **busybox has no `timeout` and no `nohup`.** Use `setsid` with all three fds redirected, or
   SSH hangs waiting on the pipes.
+- **busybox's `pgrep` matches `argv[0]`, its path and all**: `pgrep -x deusex-launcher` finds
+  nothing started as `./deusex-launcher`; `pgrep 'deusex-launcher$'` finds it, as procps's
+  does on the desktop. **ash's `read -t` takes whole seconds**: `read -t 0.2` fails at once
+  (`invalid timeout`), so a loop waiting on it spins.
+- **A spruceOS message waiting for a button** (`acknowledge`) takes a press only when it is the
+  last line its `getevent` wrote, and the sticks' noise is some 90 lines a second on `event3`:
+  most presses are missed. Press again.
 - **The screen is seen over SSH only by dumping the framebuffer**: the page shown is at the
   pan's line (`/sys/class/graphics/fb0/pan`, `x,y`; EGL flips between 0 and 720), so
   `dd if=/dev/fb0 bs=5120 skip=<y> count=720`, gzip it to copy, and decode it as BGRA

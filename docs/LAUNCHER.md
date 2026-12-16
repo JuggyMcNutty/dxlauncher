@@ -1395,8 +1395,6 @@ Changed:
 Each open in Port Ex Machina's
 [`bugs.md`](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md), by its ID:
 
-- **LPORT.17**: whether a game stalled by spruceOS's low-battery popup goes
-  on once it is gone, whether the shutdown at 1% leaves the engine time to
-  write the profile's inis, and what sleep and the MENU button do to a
-  game, are unread; the player is told to
-  [save before the battery runs low](../README.md#download).
+- **LPORT.17**: what a game is once the handheld wakes from spruceOS's sleep
+  (the power key tapped, the system suspended with the game) is not
+  measured ([spruceOS's interruptions](../ports/trimui-smartpro/README.md#spruceoss-interruptions)).
