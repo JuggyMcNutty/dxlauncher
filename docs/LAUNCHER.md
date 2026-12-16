@@ -607,7 +607,9 @@ window's frame. Where 960 x 600 dp and the frame do not fit the work area
 (a short screen, a large display scale or launcher size), the dp is made
 smaller until they do. On a display of another scale or work area its
 smallest is worked out again, and the window keeps its size in dp within
-the work area.
+the work area: resized about its centre, its frame held on the work area
+(`dxl_ui_refit_window` in `src/ui/kit.c`); a minimized window is fitted as
+it comes back.
 
 **The big screen**, for a television or a handheld
 (`src/core/bigscreen.h`): the window full screen, its layout 1280 x 720 dp
@@ -1323,7 +1325,10 @@ away, but the IDA databases beside the game's binaries.
 The window's kit is tested on SDL's software renderer and a surface: focus
 and navigation and what the d-pad's moves reach (`test_ui_focus`), text
 (`test_ui_text`: Cyrillic and Greek in every role drawn by the fallback, not
-as boxes; the window's fonts opened without it), and the keyboard,
+as boxes; the window's fonts opened without it), the window's fit to its
+display (`test_ui_text` too: its smallest within the room; moved to a
+display of another scale, its size in dp, about its centre and within the
+work area, on a window of SDL's offscreen driver), and the keyboard,
 the mouse and virtual pads with an Xbox's, a DualSense's and a Switch Pro's
 ids (`test_ui_input`), the controls and the on-screen keyboard
 (`test_ui_controls`, an input method's composition drawn at a field's caret
