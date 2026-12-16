@@ -64,11 +64,9 @@ scripts/dx.sh run    xbox360          # start the engine there, its log here unt
   [`tools/sdl_vulkan_shaders.sh`](tools/sdl_vulkan_shaders.sh)), as xost refuses SDL's own; and
   [`sdl3/patches/`](sdl3/patches), applied to a copy of SDL-xenon's checkout, ask the surface for
   the swapchain it offers and destroy the old swapchain before making one again, as vulkan4xenon
-  takes one at a time. vulkan4xenon is built from a copy of its checkout too, with the port's
-  patch ([`vulkan4xenon/patches/`](vulkan4xenon/patches)): a swapchain's image copied out to a
-  buffer, which `SDL_RenderReadPixels` asks and vulkan4xenon refuses
-  ([vulkan4xenon#1](https://github.com/xenosworks/vulkan4xenon/issues/1)), to be dropped once
-  it takes one.
+  takes one at a time. vulkan4xenon is built from a copy of its checkout too, at a commit that
+  copies a swapchain's image out to a buffer, as `SDL_RenderReadPixels` asks for a UI script's
+  `shot` ([vulkan4xenon#1](https://github.com/xenosworks/vulkan4xenon/issues/1)).
 
 [`toolchain.cmake`](toolchain.cmake) is
 [xsdk's own toolchain file](https://github.com/xenosworks/xsdk/blob/9e6de98f6b5d737bce0fecd2864edae94bdd2637/cmake/xsdk.cmake),
@@ -215,7 +213,7 @@ Read over xbdm (`tools/xbdm.py info`) on the owner's console:
 | Hotel Carone in `game:/Mods`, its switch on Mods by a UI script, then off | its profile made at once from the game and the mod, Home with "Mod: HotelCarone"; DXController held off there (a mod's profile); off, `default` again; Settings' Launcher page with no engine or game's folder row |
 | A mod's profile whose folder then left `game:/Mods`, Mods by a UI script | its row "GoneMod (not in the Mods folder)" on; switched off, `default` in use again |
 | Home's Play by a UI script, the engine's title's 30 s game, then a start whose `DXLauncher.args` names `--profile=elsewhere`; a stale `.dxl-` temporary in the profile's state folder | the end recorded for `default`, the profile played, `launcher.log` saying `--profile=elsewhere` passed over; the temporary gone |
-| DXLauncher and DXEngine at deusex-launcher `c98c7c6` and DXEngine-xbox360 `c6533223`, by UI scripts: Home, Play, a 40 s timeline's game, the launcher again, quit; Settings' Graphics, Anti-aliasing pressed Right twice | the game handed over and handed back "0, cleanly", Home again with "ended cleanly", `launcher.log` holding the game's start and its end, the note gone, the dashboard back; the Vulkan renderer at each start; `Settings.json`'s `Antialias` `Off` before and after; the menu art sharp; a script's `shot` of Home before the game and after it, each the page as the TV has it, with the port's vulkan4xenon patch |
+| DXLauncher and DXEngine at deusex-launcher `c98c7c6` and DXEngine-xbox360 `c6533223`, by UI scripts: Home, Play, a 40 s timeline's game, the launcher again, quit; Settings' Graphics, Anti-aliasing pressed Right twice | the game handed over and handed back "0, cleanly", Home again with "ended cleanly", `launcher.log` holding the game's start and its end, the note gone, the dashboard back; the Vulkan renderer at each start; `Settings.json`'s `Antialias` `Off` before and after; the menu art sharp; a script's `shot` of Home before the game and after it, each the page as the TV has it, the swapchain's image copied out by vulkan4xenon |
 
 ## Performance
 

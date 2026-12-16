@@ -21,7 +21,7 @@ DEVICE_APPDIR=${DEVICE_APPDIR:-'Hdd:\Apps\DeusEx'}
 # (tools/toolchain/) changes the ABI everything is built for.
 XSDK_COMMIT=9e6de98f6b5d737bce0fecd2864edae94bdd2637
 SDL_XENON_COMMIT=adb87a744ae056f1849718770cf198fa6c4899f9
-VULKAN4XENON_COMMIT=2901d33c153498bd91a7b9ea8dad546f5ef747a6
+VULKAN4XENON_COMMIT=077b5e2a6e1d2944922e1402c712b5e50bcc3740
 
 X360_PREFIX="$DX_DEPS/prefix/xbox360"
 X360_SDL="$DX_DEPS/src/SDL-xenon-${SDL_XENON_COMMIT:0:12}"
@@ -89,27 +89,19 @@ x360_sdl3() {
 # the library and they would clash; volk starts from v4x_vkGetInstanceProcAddr
 # instead, and every other entry point comes through it, as from a loader.
 x360_vulkan() {
-    # The patches (vulkan4xenon/patches/) with the recipe: a change of one builds it again
-    local patches
-    patches="$(find "$PORT_DIR/vulkan4xenon" -type f -print0 2>/dev/null | sort -z | xargs -0 -r cat | sha256sum | cut -c1-12)"
-    local recipe="vulkan4xenon $VULKAN4XENON_COMMIT, xsdk $XSDK_COMMIT, ${DX_XSDK_GCC##*/}, v4x_ names, patches $patches"
+    local recipe="vulkan4xenon $VULKAN4XENON_COMMIT, xsdk $XSDK_COMMIT, ${DX_XSDK_GCC##*/}, v4x_ names"
     if [ "$(cat "$X360_PREFIX/.dx-vulkan" 2>/dev/null)" = "$recipe" ]; then
         say "vulkan4xenon present: $X360_PREFIX"
         return 0
     fi
     say "building vulkan4xenon ..."
     mkdir -p "$X360_PREFIX/lib" "$X360_PREFIX/include"
-    # vulkan4xenon as pinned, with the port's patches (vulkan4xenon/patches/)
-    # on a copy of it, the fetched checkout left as it is; the copy removed
-    # however the build ends
+    # vulkan4xenon as pinned, built in a copy of it, the fetched checkout
+    # left as it is; the copy removed however the build ends
     (
         b="$(mktemp -d)"
         trap 'rm -rf "$b"' EXIT
         cp -a "$X360_VULKAN" "$b/src"
-        for p in "$PORT_DIR"/vulkan4xenon/patches/*.patch; do
-            [ -e "$p" ] || continue
-            git -C "$b/src" apply "$p" || die "vulkan4xenon: $p does not apply"
-        done
         make -C "$b/src" clean >/dev/null 2>&1 || true
         make -C "$b/src" -j"$(nproc)" XSDK="$DX_XSDK" TOOLCHAIN="$DX_XSDK_GCC/bin/powerpc-xsdk-elf-" \
             build/libvulkan4xenon.a >"$b/build.log" 2>&1 ||
