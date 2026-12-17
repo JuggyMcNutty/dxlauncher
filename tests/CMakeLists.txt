@@ -219,6 +219,9 @@ target_compile_definitions(dxl_x360 PUBLIC
     DXL_GAME_FOLDER="${X360_DIR}/Game" DXL_MODS_FOLDER="${X360_DIR}/Mods"
     DXL_DXC_ALWAYS DXL_NO_MSAA)
 add_executable(test_xbox360 test_xbox360.c)
-target_link_libraries(test_xbox360 PRIVATE dxl_x360)
+# dxl_sdl for SDL's headers, the app's own: main.c's pages include them
+# (screens/uiscript.h), and a machine with none of its own, as CI's runner,
+# has them from there alone.
+target_link_libraries(test_xbox360 PRIVATE dxl_x360 dxl_sdl)
 target_include_directories(test_xbox360 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 add_test(NAME test_xbox360 COMMAND test_xbox360)
