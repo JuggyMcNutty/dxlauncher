@@ -91,7 +91,9 @@ static const char *up_now(const dxl_shell *s) {
     switch (s->page) {
     case DXL_PAGE_HOME: return "home";
     case DXL_PAGE_WELCOME: return "welcome";
-    case DXL_PAGE_FIND: return "find";
+    /* Once its look has ended: until then Return there picks Browse..., the
+     * first copy found taking the focus only as it comes. */
+    case DXL_PAGE_FIND: return s->finding ? "find, still looking" : "find";
     case DXL_PAGE_IMPORT: return "import";
     case DXL_PAGE_RECOVERY: return "recovery";
     case DXL_PAGE_ABOUT: return "about";
