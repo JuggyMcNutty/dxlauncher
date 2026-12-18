@@ -26,10 +26,9 @@ plays on Vulkan at 720p, at some 26 frames a second on Liberty Island, 30 on
 Hong Kong's market and 38 in Area 51's bunker
 ([performance](ports/xbox360/README.md#performance)); a new game from the
 game's menu plays through the intro and explores Liberty Island within the
-console's memory by scripted runs, the owner's play of it due
-([ENG.62](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md#eng-the-engine-its-input-and-its-config)),
-and the game has not been played through
-([the port](ports/xbox360/README.md#status)).
+console's memory by scripted runs
+([ENG.62](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md#eng-the-engine-its-input-and-its-config);
+[the port](ports/xbox360/README.md#status)).
 [Where to report a bug](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/README.md#reporting-bugs).
 
 ## Features
@@ -102,7 +101,7 @@ The app, DXLauncher and DXEngine together, is
 in Port Ex Machina's latest release
 ([every release](https://github.com/JuggyMcNutty/port-ex-machina/releases)); the launcher
 alone is `DXLauncher-xbox360.zip` there and in
-[this repository's releases](https://github.com/JuggyMcNutty/deusex-launcher/releases), the
+[this repository's releases](https://github.com/JuggyMcNutty/dxlauncher/releases), the
 engine alone `DXEngine-xbox360.zip` there and in
 [DXEngine's](https://github.com/JuggyMcNutty/DXEngine/releases). On the console's hard drive:
 
