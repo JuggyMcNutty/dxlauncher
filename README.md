@@ -1,12 +1,15 @@
-# deusex-launcher
+# The original launcher, recreated
 
-Deus Ex's launchers, part of
-[Port Ex Machina](https://github.com/JuggyMcNutty/port-ex-machina), which
-brings the game to modern platforms on
-[DXEngine](https://github.com/JuggyMcNutty/DXEngine). Each platform has a
-branch of its own with DXLauncher, a launcher of our own for it; this
-branch, `main`, is the original launcher, `System/DeusEx.exe`, recreated
-almost 1:1 for desktop Linux. Made with AI assistance.
+Deus Ex's original launcher, `System/DeusEx.exe`, recreated almost 1:1 for
+desktop Linux: the branch `main` of DXLauncher's repository, and what
+DXLauncher began from. DXLauncher, the launcher of our own that plays the
+game, is on the repository's default branch,
+[`linux-x86_64`](https://github.com/JuggyMcNutty/dxlauncher/blob/linux-x86_64/README.md),
+and on a branch for each other platform ([branches](#branches)). Both are
+part of [Port Ex Machina](https://github.com/JuggyMcNutty/port-ex-machina),
+which brings the game to modern platforms on
+[DXEngine](https://github.com/JuggyMcNutty/DXEngine). Made with AI
+assistance.
 
 <p align="center">
   <img src="docs/screenshots/dxlauncher.png" width="100%"
@@ -25,12 +28,12 @@ this branch is built from source ([Building](#building)). A bug:
 | Branch | What it is |
 |---|---|
 | `main` | the original, recreated almost 1:1 -- no additions but [its adaptations to Linux](#where-it-differs-from-the-original), no ports; the reference the port branches start from |
-| `linux-x86_64` | desktop Linux, where the project is developed: DXLauncher, the desktop's own launcher, begun from this one ([its `LAUNCHER.md`](https://github.com/JuggyMcNutty/deusex-launcher/blob/linux-x86_64/docs/LAUNCHER.md)), with the desktop's port around it |
-| `linux-aarch64` | aarch64 Linux with an ordinary distro: DXLauncher, as linux-x86_64 has it ([its `LAUNCHER.md`](https://github.com/JuggyMcNutty/deusex-launcher/blob/linux-aarch64/docs/LAUNCHER.md)), cross-built or native, with the port around it |
-| `windows-x86_64` | Windows 10 (1903) or newer on x86_64: DXLauncher, as linux-x86_64 has it, on Windows' own calls ([its `LAUNCHER.md`](https://github.com/JuggyMcNutty/deusex-launcher/blob/windows-x86_64/docs/LAUNCHER.md)), cross-built by llvm-mingw, with the port around it |
-| `trimui-smartpro` | the TrimUI Smart Pro (spruceOS): DXLauncher, linux-aarch64's, tailored to the handheld ([its `LAUNCHER.md`](https://github.com/JuggyMcNutty/deusex-launcher/blob/trimui-smartpro/docs/LAUNCHER.md)), with the device's port around it |
-| `xbox360` | the Xbox 360, an RGH or JTAG console: DXLauncher, linux-x86_64's, a title of its own tailored to the console ([its `LAUNCHER.md`](https://github.com/JuggyMcNutty/deusex-launcher/blob/xbox360/docs/LAUNCHER.md)), with the console's port around it |
-| `android` | Android 11 or newer on arm64, a handheld with a pad or a phone by touch: DXLauncher, linux-aarch64's, tailored to the app ([its `LAUNCHER.md`](https://github.com/JuggyMcNutty/deusex-launcher/blob/android/docs/LAUNCHER.md)), with the app's port around it |
+| `linux-x86_64` | desktop Linux, where the project is developed, and the repository's default branch: DXLauncher, the desktop's own launcher, begun from this one ([its `LAUNCHER.md`](https://github.com/JuggyMcNutty/dxlauncher/blob/linux-x86_64/docs/LAUNCHER.md)), with the desktop's port around it |
+| `linux-aarch64` | aarch64 Linux with an ordinary distro: DXLauncher, as linux-x86_64 has it ([its `LAUNCHER.md`](https://github.com/JuggyMcNutty/dxlauncher/blob/linux-aarch64/docs/LAUNCHER.md)), cross-built or native, with the port around it |
+| `windows-x86_64` | Windows 10 (1903) or newer on x86_64: DXLauncher, as linux-x86_64 has it, on Windows' own calls ([its `LAUNCHER.md`](https://github.com/JuggyMcNutty/dxlauncher/blob/windows-x86_64/docs/LAUNCHER.md)), cross-built by llvm-mingw, with the port around it |
+| `trimui-smartpro` | the TrimUI Smart Pro (spruceOS): DXLauncher, linux-aarch64's, tailored to the handheld ([its `LAUNCHER.md`](https://github.com/JuggyMcNutty/dxlauncher/blob/trimui-smartpro/docs/LAUNCHER.md)), with the device's port around it |
+| `xbox360` | the Xbox 360, an RGH or JTAG console: DXLauncher, linux-x86_64's, a title of its own tailored to the console ([its `LAUNCHER.md`](https://github.com/JuggyMcNutty/dxlauncher/blob/xbox360/docs/LAUNCHER.md)), with the console's port around it |
+| `android` | Android 11 or newer on arm64, a handheld with a pad or a phone by touch: DXLauncher, linux-aarch64's, tailored to the app ([its `LAUNCHER.md`](https://github.com/JuggyMcNutty/dxlauncher/blob/android/docs/LAUNCHER.md)), with the app's port around it |
 
 Each port branch's launcher is DXLauncher, the Smart Pro's, the Xbox 360's
 and Android's each tailored to its device, released for its platform with
