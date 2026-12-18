@@ -29,9 +29,12 @@ this branch is built from source ([Building](#building)). A bug:
 | `linux-aarch64` | aarch64 Linux with an ordinary distro: DXLauncher, as linux-x86_64 has it ([its `LAUNCHER.md`](https://github.com/JuggyMcNutty/deusex-launcher/blob/linux-aarch64/docs/LAUNCHER.md)), cross-built or native, with the port around it |
 | `windows-x86_64` | Windows 10 (1903) or newer on x86_64: DXLauncher, as linux-x86_64 has it, on Windows' own calls ([its `LAUNCHER.md`](https://github.com/JuggyMcNutty/deusex-launcher/blob/windows-x86_64/docs/LAUNCHER.md)), cross-built by llvm-mingw, with the port around it |
 | `trimui-smartpro` | the TrimUI Smart Pro (spruceOS): DXLauncher, linux-aarch64's, tailored to the handheld ([its `LAUNCHER.md`](https://github.com/JuggyMcNutty/deusex-launcher/blob/trimui-smartpro/docs/LAUNCHER.md)), with the device's port around it |
+| `xbox360` | the Xbox 360, an RGH or JTAG console: DXLauncher, linux-x86_64's, a title of its own tailored to the console ([its `LAUNCHER.md`](https://github.com/JuggyMcNutty/deusex-launcher/blob/xbox360/docs/LAUNCHER.md)), with the console's port around it |
+| `android` | Android 11 or newer on arm64, a handheld with a pad or a phone by touch: DXLauncher, linux-aarch64's, tailored to the app ([its `LAUNCHER.md`](https://github.com/JuggyMcNutty/deusex-launcher/blob/android/docs/LAUNCHER.md)), with the app's port around it |
 
-Each port branch's launcher is DXLauncher, the Smart Pro's tailored to the
-device, released for its platform with the engine in
+Each port branch's launcher is DXLauncher, the Smart Pro's, the Xbox 360's
+and Android's each tailored to its device, released for its platform with
+the engine in
 [Port Ex Machina's releases](https://github.com/JuggyMcNutty/port-ex-machina/releases).
 Nothing merges between the branches, `main` included: a change crosses only
 by a deliberate cherry-pick
