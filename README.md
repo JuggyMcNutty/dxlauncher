@@ -21,8 +21,8 @@ DXLauncher is part of
 AI assistance.
 
 **Status**: the launcher is complete; the engine plays the game on the
-development platform ([the port](ports/linux-x86_64/README.md)), not yet played
-through end to end ([where it differs](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/NATIVES.md)).
+development platform ([the port](ports/linux-x86_64/README.md)), played through
+end to end by hand, one playthrough ([where it differs](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/NATIVES.md)).
 [Where to report a bug](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/README.md#reporting-bugs).
 
 ## Features
