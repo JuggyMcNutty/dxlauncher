@@ -21,7 +21,7 @@ DXLauncher is part of
 AI assistance.
 
 **Status**: the launcher and the engine play the game on Windows and under
-Wine or Proton, not yet played through end to end there
+Wine or Proton
 ([where the engine differs](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/NATIVES.md));
 what is run on each, and what is untried:
 [verified](ports/windows-x86_64/README.md#verified).
