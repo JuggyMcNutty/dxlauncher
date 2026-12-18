@@ -20,6 +20,11 @@ DXLauncher is part of
 [Port Ex Machina](https://github.com/JuggyMcNutty/port-ex-machina). Made with
 AI assistance.
 
+This is DXLauncher for desktop Linux, the repository's default branch. For
+Windows, Android, the TrimUI Smart Pro, the Xbox 360 and Linux on aarch64,
+each a branch of its own:
+[the ports](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/README.md#engine-ports).
+
 **Status**: the launcher is complete; the engine plays the game on the
 development platform ([the port](ports/linux-x86_64/README.md)), played through
 end to end by hand, one playthrough ([where it differs](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/NATIVES.md)).
@@ -128,10 +133,10 @@ What the build needs and makes: [the port](ports/linux-x86_64/README.md).
 
 ## The branch
 
-`linux-x86_64` is the branch for desktop Linux on x86_64, where the project
-is developed: DXLauncher's source (`src/`), and the port
-(`ports/linux-x86_64`, its preset in `CMakePresets.json`, its block in
-`CMakeLists.txt`). It builds `deusex-launcher`, `dxl-cli`, `dxl-shots` and
+`linux-x86_64` is the repository's default branch, the one for desktop Linux
+on x86_64, where the project is developed: DXLauncher's source (`src/`), and
+the port (`ports/linux-x86_64`, its preset in `CMakePresets.json`, its block
+in `CMakeLists.txt`). It builds `deusex-launcher`, `dxl-cli`, `dxl-shots` and
 the tests. Each platform is a branch of its own, and `main` the original
 launcher, `DeusEx.exe`, recreated. None merges another: a change crosses by
 a deliberate cherry-pick
