@@ -27,8 +27,7 @@ on Vulkan at 1920x1080, the scene at two-thirds of it, some 40 frames a
 second on Liberty Island on the handheld
 ([performance](ports/android/README.md#performance)); a new game plays from
 the menu through Liberty Island and UNATCO HQ, and saves cross to and from a
-PC; the game has not been played through
-([the port](ports/android/README.md#status)).
+PC ([the port](ports/android/README.md#status)).
 [Where to report a bug](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/README.md#reporting-bugs).
 
 ## Features
