@@ -1,15 +1,15 @@
 # Port: Windows x86_64
 
 DXLauncher and the engine for Windows 10 (1903) or newer on x86_64, built
-on the Linux PC the other ports are built on, by llvm-mingw, and tried
-there under Proton's wine: no Windows machine is in the loop.
+on the Linux PC the other ports are built on, by llvm-mingw, and run there
+under Proton's wine and on Windows 11 in a virtual machine.
 
 ## Status
 
 The launcher is DXLauncher, linux-x86_64's on Windows' own calls
 ([`docs/LAUNCHER.md`](../../docs/LAUNCHER.md)), the engine DXEngine's
-Windows build beside it. Both build warning-free and play the game under
-Wine; untried on Windows itself ([verified](#verified)).
+Windows build beside it. Both build warning-free and play the game on
+Windows and under Wine ([verified](#verified)).
 
 ## Build and run
 
@@ -58,8 +58,8 @@ Under Proton-CachyOS 11.0's wine (`wine-11.0 (CachyOS)`), in the
 development container on Arch Linux, on the desktop's Xwayland (KDE Plasma
 on Wayland), AMD Radeon 780M under Mesa's RADV and radeonsi:
 
-- `scripts/dx.sh test windows-x86_64`: the 53 tests under Wine, Windows'
-  own among them ([how it is tested](../../docs/LAUNCHER.md#how-it-is-tested)).
+- `scripts/dx.sh test windows-x86_64`: the tests under Wine, Windows' own
+  among them ([how it is tested](../../docs/LAUNCHER.md#how-it-is-tested)).
 - The window, driven by a UI script from a fresh home: the first run on
   `gamefiles/` to Home, and Play, the engine on Vulkan to a clean end.
 - `dxl-cli`: a profile imported and played to `ready`; a second start's
@@ -75,12 +75,35 @@ on Wayland), AMD Radeon 780M under Mesa's RADV and radeonsi:
   started again by the engine itself.
 - `dxl-cli --probe`: Vulkan (RADV) and OpenGL found.
 
-Untried on Windows itself, what Wine cannot show: Windows' own Vulkan and
-OpenGL drivers, D3D11 on a real `d3dcompiler_47`, the timer's resolution
-the engine asks for (`timeBeginPeriod`), sharing violations on a rename,
-SmartScreen and Defender on unsigned programs, a restore from the Recycle
-Bin, DPI scaling, paths past `MAX_PATH`, a second start bringing the window
-or the game to the front past Windows' foreground lock, and a real Steam's,
+On Windows 11 (Microsoft's evaluation image, 10.0.26300) in a virtual
+machine under KVM
+([the machine](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/DEVELOPMENT.md#dependencies)),
+which has no GPU, so the engine draws with the software device:
+
+- The programs start: `deusex-launcher.exe`, `dxl-cli.exe` and
+  `DXEngine.exe` each answer `--version`.
+- Play starts the game, its sound following the system's default output as
+  that is switched during play.
+- A sign-out and a restart during play: the run recorded as stopped, no
+  `Running.ini` left, the next start at Home.
+- A launcher run as administrator and a second start that is not: the
+  second goes on beside it, `launcher.log` saying why, no Recovery.
+- A profile deleted where the Recycle Bin does not take it -- the drive's
+  bin off, by its own setting or the policy, or a folder bigger than the
+  bin: the launcher's question names each such folder, and its yes deletes
+  those for good, the rest to the bin.
+- The window moved between displays at 200% and 100%: fitted to each, about
+  its centre, within the work area.
+- The engine started from Explorer without its `DXEngine.pk3`: the error in
+  a message box; `DXEngine.exe --help` at a `cmd` prompt: the options
+  printed there.
+
+Untried on Windows itself: Windows' own Vulkan and OpenGL drivers, the
+virtual machine having no GPU; D3D11 on a real `d3dcompiler_47`; the timer's
+resolution the engine asks for (`timeBeginPeriod`), sharing violations on a
+rename, SmartScreen and Defender on unsigned programs, a restore from the
+Recycle Bin, paths past `MAX_PATH`, a second start bringing the window or
+the game to the front past Windows' foreground lock, and a real Steam's,
 GOG's or installer's registry keys; a refused connect on Windows 10 1903
 and 1909, the port's floor, before WSAPoll's fix in 2004 (the tests' Wine
 answers either way); and the console's code page put back, which needs the
