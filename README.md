@@ -22,8 +22,8 @@ AI assistance.
 
 **Status**: the launcher and the engine run on the device, and the game plays
 on Vulkan or OpenGL ES, or on the CPU with Software, at 853 × 480 by default
-([performance](ports/trimui-smartpro/README.md#performance)), not yet played
-through end to end ([where the engine differs](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/NATIVES.md)).
+([performance](ports/trimui-smartpro/README.md#performance);
+[where the engine differs](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/NATIVES.md)).
 [Where to report a bug](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/README.md#reporting-bugs).
 
 ## Features
