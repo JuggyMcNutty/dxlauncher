@@ -113,6 +113,8 @@ target_compile_definitions(test_ui_audio PRIVATE DXL_GAMEFILES="${DXL_ROOT}/game
 # Every page with every device, without a diagnostic (tools/shots.c), at
 # the Smart Pro's one size: its panel's, on the big screen.
 add_test(NAME test_ui_shots_1280x720big COMMAND dxl-shots --only=1280x720big)
+add_test(NAME test_ui_shots_1024x768big COMMAND dxl-shots --only=1024x768big)
+add_test(NAME test_ui_shots_640x480big COMMAND dxl-shots --only=640x480big)
 
 # The processes the launcher starts and the game's run, with a stand-in for
 # the engine (stub_engine.c) in its place.

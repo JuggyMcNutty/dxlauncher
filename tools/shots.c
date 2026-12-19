@@ -1,7 +1,8 @@
 /* dxl-shots: the launcher's window, every page and dialog of it, drawn
  * offscreen -- SDL's software renderer on a surface, a clock of its own --
- * through the code the window runs, at the one size it meets on the Smart
- * Pro: its panel's 1280x720, on the big screen; with the keyboard, the
+ * through the code the window runs, at the sizes it meets on PortMaster's
+ * handhelds, each on the big screen: the Smart Pro's 1280x720, the Brick's
+ * 1024x768 and 640x480, the commonest of all; with the keyboard, the
  * mouse, and virtual pads with an Xbox's, a DualSense's, a Switch Pro's
  * and an unknown pad's ids.
  * A kit diagnostic in any frame -- a label cut short, focusables on one
@@ -49,7 +50,7 @@ typedef struct {
 } size;
 
 static const size sizes[] = {
-    { 1280, 720, 1, 1 },
+    { 1280, 720, 1, 1 }, { 1024, 768, 1, 1 }, { 640, 480, 1, 1 },
 };
 
 typedef enum { MODE_KEYBOARD, MODE_MOUSE, MODE_XBOX, MODE_PS, MODE_SWITCH, MODE_PAD, MODE_COUNT } mode;

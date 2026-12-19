@@ -131,7 +131,7 @@ shared files each edit touches are where a cherry-pick from linux-aarch64 may me
 | A pad without stick clicks | | `src/core/bindings.{c,h}` (Modern and its swap leave `Joy9`/`Joy10` unbound, the laser sight on `Joy7`; fourteen rows), `src/screens/controller.c` (DXController's crouch and its drop in the inventory named as having no button); `tests/test_bindings.c` |
 | The port's `gamedata` in the first run's words, spruceOS's Ports folder among a drive's folders | | `src/core/finder.{c,h}` (`Roms/PORTS` among a drive's folders), `src/screens/firstrun.c` (the first run names `ports/deusex/gamedata`); `tests/test_finder.c` |
 | The game full screen alone, the device showing a window only in its corner: no Full screen, Full screen size, window size or `-defaultres` row, every run full screen whatever the profile's ini says, the next run on the software renderer with `-nohard` alone | | `src/core/settings_table.c`, `src/core/settings.h` (an id's example), `src/screens/recovery.c`, `src/app/run.c` (`commit`), `docs/LAUNCHER.md`; `tests/test_settings.c`, `tests/test_ui_scripts.c`, the `recovery` and `settings_roundtrip` UI scripts |
-| `dxl-shots` at 1280x720 on the big screen | | `tools/shots.c`, `tests/CMakeLists.txt` |
+| `dxl-shots` on the big screen at 1280x720, 1024x768 and 640x480 | | `tools/shots.c`, `tests/CMakeLists.txt` |
 | Full screen's size as imported: linux-aarch64's, the desktop's (`FullscreenViewportX` and `Y` 0), not taken, as the engine draws borderless over the whole framebuffer whatever size the ini names, there being no desktop mode to switch from | | `src/core/profile.c`, `tests/test_profile.c` |
 | The devices' data | | `data/renderers.ini` (Vulkan, OpenGL ES, Software), `data/engine-settings.json.default` (Off, VSync off, RenderScale 0.6666667); `tests/test_settings.c`, the `settings_roundtrip` UI script |
 | The launcher's renderer row: OpenGL ES or Software, this SDL3 having no OpenGL or Vulkan (`port.cmake`) | | `src/core/settings_table.c` (the `render_drivers` choices) |
@@ -271,7 +271,8 @@ each built with this port's toolchain against its sysroot, checked by
 (the Vulkan loader, libstdc++) links a copy of the device's own, and runs with
 `LD_LIBRARY_PATH=/usr/trimui/lib:/usr/lib:/lib`. Pause the spruceOS menu before one that
 draws, or `probe-sdl.c --pad` ([gotchas](#gotchas)). `dxl-shots` from the host build renders
-every launcher screen at the Smart Pro's 1280x720 on the big screen.
+every launcher screen on the big screen at the Smart Pro's 1280x720, the Brick's 1024x768 and
+640x480.
 
 ## Verified
 
