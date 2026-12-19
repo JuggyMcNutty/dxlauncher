@@ -155,6 +155,10 @@ static void test_file(void) {
     CHECK(strstr(s, "\nsource \"$controlfolder/control.txt\"\n") != NULL);
     CHECK(strstr(s, "\n[ -f \"${controlfolder}/mod_${CFW_NAME}.txt\" ] && source \"${controlfolder}/mod_${CFW_NAME}.txt\"\n") != NULL);
     CHECK(strstr(s, "\nget_controls\n") != NULL);
+    /* The firmwares' own tools, not GNU's: spruceOS's find is busybox
+     * 1.27.2's, which has -ipath but no -quit (an unknown option there ends
+     * the search with nothing found, and the game reads as missing). */
+    CHECK(strstr(s, "-quit") == NULL);
     size_t n = strlen(s);
     CHECK(n > 11 && strcmp(s + n - 11, "\npm_finish\n") == 0);
     free(s);
