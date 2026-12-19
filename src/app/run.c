@@ -918,7 +918,7 @@ static void commit(dxl_run *r, atomic_int *stop, const dxl_engine_version *v) {
      * earlier launcher's too (core/engine_sections.h). */
     if (dxl_engine_sections_seed(dxl_config_ini(r->config)) > 0) dxl_log("the engine's sections seeded");
     /* Full screen whatever the profile's ini says: the device shows a
-     * window only in its corner (ports/trimui-smartpro/README.md). */
+     * window only in its corner (ports/portmaster/README.md). */
     if (!dxl_ini_get_bool(dxl_config_ini(r->config), "Engine.DXEngineClient", "StartupFullscreen", 0)) {
         dxl_ini_set(dxl_config_ini(r->config), "Engine.DXEngineClient", "StartupFullscreen", "True");
         dxl_log("full screen: the device shows nothing else");

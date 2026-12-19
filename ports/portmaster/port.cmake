@@ -1,4 +1,4 @@
-# TrimUI Smart Pro (spruceOS): DXLauncher cross built with linux-aarch64's
+# PortMaster handhelds (aarch64): DXLauncher cross built with linux-aarch64's
 # SDK (toolchain-c.cmake), at glibc 2.28 as every Linux build. SDL3, FreeType,
 # SDL3_ttf and libxmp-lite are built in from cmake/deps.lock's sources: the
 # programs need only the C library, and the launcher links none of the
@@ -10,7 +10,7 @@
 # kernel of larger pages: harmless at the device's 4 KiB, and one rule for
 # every aarch64 program scripts/check-abi.sh reads (bugs.md LPORT.11).
 set(DXL_PORT_LINK_OPTIONS "LINKER:-z,max-page-size=65536")
-set(DXL_PORT_SYSROOT      "${DXL_ROOT}/deps/sysroots/trimui-smartpro")
+set(DXL_PORT_SYSROOT      "${DXL_ROOT}/deps/sysroots/portmaster")
 set(DXL_PORT_GLIBC_MAX    2.28)
 set(DXL_PORT_INCLUDE_DIRS "${DXL_PORT_SYSROOT}/include")
 set(DXL_PORT_DEPS_DEFAULT vendored)

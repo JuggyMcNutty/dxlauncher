@@ -1,5 +1,5 @@
-# TrimUI Smart Pro (spruceOS) -- sourced by scripts/dx.sh. See README.md.
-PORT_DESC="TrimUI Smart Pro, spruceOS (aarch64, cross-built)"
+# PortMaster handhelds, aarch64 -- sourced by scripts/dx.sh. See README.md.
+PORT_DESC="PortMaster handhelds, aarch64 (cross-built): the package deusex"
 PORT_ENGINE=1
 
 # The device. The password is the stock firmware one; SSH is root.
@@ -21,9 +21,9 @@ port_deps() {
     "$PORT_DIR/fetch-sysroot.sh" "$@"
 }
 
-#   scripts/dx.sh deploy trimui-smartpro [--no-engine] [--run [-- launcher args]]
+#   scripts/dx.sh deploy portmaster [--no-engine] [--run [-- launcher args]]
 #
-# Sends build/trimui-smartpro/app (built and staged by dx.sh just before) with
+# Sends build/portmaster/app (built and staged by dx.sh just before) with
 # dx_ssh_sync: changed files only, the device's previous copies kept in
 # .prev-<date-time>, every file verified. The launcher's own files --
 # launcher.ini, the profiles, their saves -- are in the card's
@@ -52,12 +52,12 @@ port_deploy() {
     fi
 }
 
-#   scripts/dx.sh profile trimui-smartpro [seconds] [label] [cpu] [turn] [map]
+#   scripts/dx.sh profile portmaster [seconds] [label] [cpu] [turn] [map]
 #
 # Runs tools/profile-map.sh on the device (its arguments; the engine there must
 # be a `tools/perf/perf.sh on` build) and prints its summary. The script is
 # copied over every time: the device's /tmp does not survive a reboot. The whole
-# log comes back as build/trimui-smartpro/profile/perf-<label>.log. SHOT,
+# log comes back as build/portmaster/profile/perf-<label>.log. SHOT,
 # SAMPLE and DXE_PERF_DETAIL pass through; with SHOT the screen comes back
 # as fb-<label>.png beside it (needs ImageMagick), with SAMPLE=1 the CPU
 # samples as samples-<label> and samples-<label>.maps, for
