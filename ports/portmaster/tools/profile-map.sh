@@ -1,5 +1,5 @@
 #!/bin/sh
-# Frame-time profile of one map, on the handheld.
+# Frame-time profile of one map, on the Smart Pro.
 #
 # Needs an engine built with DXEngine's tools/perf/perf-instrumentation.patch
 # applied (the hooks are temporary and never committed -- see the patch header
@@ -45,13 +45,13 @@
 # SIGKILL, at once, not at its next frame; started without the launcher, it
 # leaves no Running.ini.
 SECS=${1:-60}; LABEL=${2:-run}; TURN=${3:-0}; MAP=${4:-01_NYC_UNATCOIsland.dx}
-APPDIR=/mnt/SDCARD/App/DeusEx
-export DXL_HOME=/mnt/SDCARD/Saves/DXLauncher
+APPDIR=/mnt/SDCARD/Roms/PORTS/deusex
+export DXL_HOME=$APPDIR/conf
 INI=$DXL_HOME/config/dxlauncher/launcher.ini
 OUT=/tmp/dxl-test/perf-$LABEL.log
 mkdir -p /tmp/dxl-test
 : > $OUT
-export LD_LIBRARY_PATH=$APPDIR:/usr/trimui/lib:/usr/lib:/lib
+export LD_LIBRARY_PATH=$APPDIR/libs.aarch64:/usr/trimui/lib:/usr/lib:/lib
 CMD=$(cd $APPDIR && DXL_ENGINE_ARGS="--url=$MAP" ./dxl-cli --print-command 2>>$OUT | head -n 1)
 case "$CMD" in
     cd\ *) ;;
