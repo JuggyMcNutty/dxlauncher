@@ -23,8 +23,9 @@
 #   map      default 01_NYC_UNATCOIsland.dx (Liberty Island). The engine takes
 #            --url=<map> (or -u=<map>); "-u <map>" silently loads the default map.
 #
-# The CPU is left as the firmware has it, as a game PortMaster starts finds it:
-# the log's cpu: line says what the run had.
+# The CPU is left as it is found, the log's cpu: line saying what the run had:
+# over SSH on spruceOS that is the menu's power-save, not the Ports' CPU mode a
+# game started from its list gets (ports/portmaster/README.md, Measuring).
 #
 # The engine runs as the launcher starts it for the profile in use, its
 # command line dxl-cli --print-command's (the profile's inis, its engine
