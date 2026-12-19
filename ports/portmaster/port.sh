@@ -52,7 +52,7 @@ port_deploy() {
     fi
 }
 
-#   scripts/dx.sh profile portmaster [seconds] [label] [cpu] [turn] [map]
+#   scripts/dx.sh profile portmaster [seconds] [label] [turn] [map]
 #
 # Runs tools/profile-map.sh on the device (its arguments; the engine there must
 # be a `tools/perf/perf.sh on` build) and prints its summary. The script is

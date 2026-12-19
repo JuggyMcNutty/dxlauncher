@@ -6,26 +6,25 @@
 # comments). From the Port Ex Machina workspace's root:
 #
 #   ../DXEngine/tools/perf/perf.sh on
-#   scripts/dx.sh deploy trimui-smartpro      (builds and stages it too)
-#   scripts/dx.sh profile trimui-smartpro [seconds] [label] [cpu] [turn] [map]
+#   scripts/dx.sh deploy portmaster      (builds and stages it too)
+#   scripts/dx.sh profile portmaster [seconds] [label] [turn] [map]
 #   ../DXEngine/tools/perf/perf.sh off
-#   scripts/dx.sh deploy trimui-smartpro
+#   scripts/dx.sh deploy portmaster
 #
 # dx.sh profile copies this script to the device's /tmp/dxl-test (a reboot
 # clears it) and runs it there:
 #
-#   profile-map.sh [seconds] [label] [cpu] [turn] [map]
+#   profile-map.sh [seconds] [label] [turn] [map]
 #
 #   seconds  how long to run (default 60)
 #   label    names the log: /tmp/dxl-test/perf-<label>.log
-#   cpu      "launcher" (default): the CPU mode launcher.ini's CpuMode names,
-#            applied and restored by the app's port-hooks.sh exactly as a
-#            launch does, so a profile measures what playing gets. "none"
-#            leaves the CPU as the menu has it (power-save).
 #   turn     aBaseX to turn the player on the spot (3000 = keyboard turn speed),
 #            so an unattended run still brings new surfaces into view
 #   map      default 01_NYC_UNATCOIsland.dx (Liberty Island). The engine takes
 #            --url=<map> (or -u=<map>); "-u <map>" silently loads the default map.
+#
+# The CPU is left as the firmware has it, as a game PortMaster starts finds it:
+# the log's cpu: line says what the run had.
 #
 # The engine runs as the launcher starts it for the profile in use, its
 # command line dxl-cli --print-command's (the profile's inis, its engine
@@ -45,7 +44,7 @@
 # one framebuffer fight) and resumed on exit. The engine is stopped with
 # SIGKILL, at once, not at its next frame; started without the launcher, it
 # leaves no Running.ini.
-SECS=${1:-60}; LABEL=${2:-run}; MODE=${3:-launcher}; TURN=${4:-0}; MAP=${5:-01_NYC_UNATCOIsland.dx}
+SECS=${1:-60}; LABEL=${2:-run}; TURN=${3:-0}; MAP=${4:-01_NYC_UNATCOIsland.dx}
 APPDIR=/mnt/SDCARD/App/DeusEx
 export DXL_HOME=/mnt/SDCARD/Saves/DXLauncher
 INI=$DXL_HOME/config/dxlauncher/launcher.ini
@@ -60,20 +59,14 @@ case "$CMD" in
 esac
 M=$(pidof MainUI)
 [ -n "$M" ] && kill -STOP $M
-cpu_after() { :; }
-restore() { cpu_after; [ -n "$M" ] && kill -CONT $M; }
+restore() { [ -n "$M" ] && kill -CONT $M; }
 # A signal (a dropped SSH session's HUP, a kill) ends the run, the engine
-# with it, and says so in the log; a trap alone would put the CPU back and
-# resume MainUI while the engine played on to SECS.
+# with it, and says so in the log; a trap alone would resume MainUI while
+# the engine played on to SECS.
 # shellcheck disable=SC2046
 on_signal() { echo "stopped by a signal" >> $OUT; kill -9 $(pidof DXEngine) 2>/dev/null; restore; trap - EXIT; exit 1; }
 trap on_signal INT TERM HUP
 trap restore EXIT
-if [ "$MODE" = "launcher" ]; then
-    cpu_mode=$(sed -n 's/^[[:space:]]*CpuMode[[:space:]]*=[[:space:]]*//p' "$INI" 2>/dev/null | tr -d '\r' | head -n 1)
-    sh $APPDIR/port-hooks.sh before "${cpu_mode:-Overclock}" >> $OUT 2>&1
-    cpu_after() { sh $APPDIR/port-hooks.sh after >> $OUT 2>&1; cpu_after() { :; }; }
-fi
 C=/sys/devices/system/cpu
 echo "cpu: online=$(cat $C/online) gov=$(cat $C/cpu0/cpufreq/scaling_governor) max=$(cat $C/cpu0/cpufreq/scaling_max_freq) map=$MAP" >> $OUT
 # The profile in use's Settings.json, as the engine reads it: what changes the frame.
@@ -94,5 +87,4 @@ done
 kill -9 $(pidof DXEngine) 2>/dev/null
 sleep 1
 echo "engines left: $(pidof DXEngine | wc -w)" >> $OUT
-cpu_after
 grep -E "^cpu|^settings|^perf:|engines left" $OUT

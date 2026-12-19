@@ -103,7 +103,6 @@ add_library(dxl_core STATIC
     src/core/theme_colors.c
     src/core/saves.c
     src/core/shotlist.c
-    src/core/cpumode.c
     src/platform/posix/fs.c
     src/platform/posix/folders.c
     src/platform/posix/instance.c
@@ -140,7 +139,6 @@ add_library(dxl_app STATIC
     src/app/play.c
     src/app/run.c
     src/app/browser.c
-    src/app/gamehook.c
 )
 target_link_libraries(dxl_app PUBLIC dxl_platform)
 

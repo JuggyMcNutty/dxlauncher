@@ -82,11 +82,6 @@ target_compile_definitions(test_renderers PRIVATE DXL_RENDERERS="${DXL_ROOT}/dat
 
 dxl_test(test_delete)
 target_link_libraries(test_delete PRIVATE dxl_app)
-# The Smart Pro's CPU modes and its game hook, run as the launcher runs it.
-dxl_test(test_cpumode)
-target_link_libraries(test_cpumode PRIVATE dxl_platform)
-target_compile_definitions(test_cpumode PRIVATE
-    DXL_PORT_HOOKS="${DXL_ROOT}/ports/portmaster/packaging/port-hooks.sh")
 # The Smart Pro's app entry, its move of the app's home to the card's Saves.
 dxl_test(test_launch)
 target_link_libraries(test_launch PRIVATE dxl_platform)
