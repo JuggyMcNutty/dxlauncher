@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<gameList>
+  <game>
+    <path>./Deus Ex.sh</path>
+    <name>Deus Ex</name>
+    <desc>JC Denton, a nano-augmented agent of UNATCO, uncovers a conspiracy in a near-future world of terrorism and plague, each mission played by stealth, force or talk.</desc>
+    <releasedate>20000623T000000</releasedate>
+    <developer>Ion Storm</developer>
+    <publisher>Eidos Interactive</publisher>
+    <genre>RPG</genre>
+    <image>./deusex/screenshot.jpg</image>
+  </game>
+</gameList>

@@ -1,0 +1,42 @@
+{
+    "version": 4,
+    "name": "deusex.zip",
+    "items": [
+        "Deus Ex.sh",
+        "deusex"
+    ],
+    "items_opt": null,
+    "attr": {
+        "title": "Deus Ex",
+        "porter": [
+            "JuggyMcNutty"
+        ],
+        "desc": "Deus Ex is Ion Storm's 2000 first-person role-playing game. This package plays it on DXEngine, an open-source engine for the game, through DXLauncher, a recreation of its launcher, with controller play from DXController.",
+        "desc_md": "Deus Ex is Ion Storm's 2000 first-person role-playing game. This package plays it on [DXEngine](https://github.com/JuggyMcNutty/DXEngine), an open-source engine for the game, through [DXLauncher](https://github.com/JuggyMcNutty/dxlauncher), a recreation of its launcher, with controller play from [DXController](https://github.com/JuggyMcNutty/DXController).",
+        "inst": "Copy the System, Maps, Music, Sounds, Textures and Help folders of an installed Deus Ex: Game of the Year Edition from GOG into ports/deusex/gamedata.",
+        "inst_md": "Copy the `System`, `Maps`, `Music`, `Sounds`, `Textures` and `Help` folders of an installed Deus Ex: Game of the Year Edition from [GOG](https://www.gog.com/en/game/deus_ex) into `ports/deusex/gamedata`.",
+        "genres": [
+            "fps",
+            "rpg"
+        ],
+        "image": {},
+        "rtr": false,
+        "exp": false,
+        "runtime": [],
+        "store": [
+            {
+                "name": "GOG",
+                "gameurl": "https://www.gog.com/en/game/deus_ex",
+                "developerurl": "https://en.wikipedia.org/wiki/Ion_Storm"
+            }
+        ],
+        "availability": "paid",
+        "reqs": [
+            "analog_2"
+        ],
+        "arch": [
+            "aarch64"
+        ],
+        "min_glibc": "2.28"
+    }
+}
