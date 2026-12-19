@@ -13,9 +13,9 @@ The package plays on the Smart Pro under spruceOS's PortMaster, and starts and d
 on the TrimUI Brick ([the devices](#the-devices)). The game plays on Vulkan or OpenGL ES (the
 Graphics page's choice; Software draws it on the CPU, at half their frame rate or less), at
 853x480 on the Smart Pro by default: [Performance](#performance) has the numbers, and
-[where a frame goes](#where-a-frame-goes) the work left. The launcher's SDL3 draws only on the
-TrimUI handhelds' framebuffer so far ([the video driver](#the-video-driver)): the firmwares
-whose display is DRM's or Wayland's -- ArkOS, dArkOS, AmberELEC, ROCKNIX -- are not yet run.
+[where a frame goes](#where-a-frame-goes) the work left. The launcher's SDL3 draws by KMSDRM
+or Wayland too, for the firmwares whose display is DRM's or a compositor's -- ArkOS, dArkOS,
+AmberELEC, ROCKNIX -- none of them run yet ([the video driver](#the-video-driver)).
 Known defects: LPORT.36, LPORT.37, LPORT.38 and LPORT.39 in Port Ex Machina's
 [`bugs.md`](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md).
 
@@ -149,8 +149,9 @@ by one toolchain, linux-aarch64's: Godot's Buildroot SDK
 5.15 ([the glibc ABI](#verified)).
 
 The launcher links none of the firmware's libraries: SDL3, FreeType, SDL3_ttf and libxmp-lite
-are built into it from `cmake/deps.lock`'s sources, SDL3 opening ALSA (`libasound.so.2`) at run
-time; it needs only libc, libm, libdl, libpthread and librt. The engine links the firmware's
+are built into it from `cmake/deps.lock`'s sources, SDL3 opening at run time ALSA and PipeWire,
+and DRM, GBM, Wayland and xkbcommon for its KMSDRM and Wayland drivers; it needs only libc,
+libm, libdl, libpthread and librt. The engine links the firmware's
 SDL2 and OpenAL by their sonames, and opens EGL, GLESv2 and the Vulkan loader at run time
 (through SDL2 and volk). It links `libstdc++` and `libgcc` statically (~1 MB): the SDK's
 `libstdc++` is 6.0.32 (`GLIBCXX_3.4.32`), newer than some firmwares' (the Smart Pro's 6.0.28).
@@ -166,7 +167,9 @@ Smart Pro (TG5040), pinned by its SHA256, SDL2 2.26.1 -- the oldest SDL2 a firmw
 the engine calling nothing it lacks -- EGL, GLESv2 and ALSA under their sonames; and OpenAL
 Soft, which the SDK lacks, Debian buster's. The headers are pinned: SDL2 from its 2.30.8
 release; Vulkan, EGL/GLES/KHR and OpenAL from exact Arch Linux packages; Mesa's two EGL
-extension headers. `toolchain-cxx.cmake` keeps pkg-config on that sysroot alone, never the
+extension headers; and Debian bookworm's packages, in the sysroot's usr folder, the headers SDL3's KMSDRM
+and Wayland drivers and OpenAL Soft's backends are built against and the sonames they open
+(`libegl-dev`'s `egl.pc` among them, without which SDL3's configure drops Wayland unasked). `toolchain-cxx.cmake` keeps pkg-config on that sysroot alone, never the
 host's or the toolchain's own. No device is needed to build.
 
 ### The video driver
@@ -192,9 +195,12 @@ library, with no patch to SDL's sources.
 - The console's cursor hidden through `/dev/tty0` while the video is up; fb0's mode and page
   put back as it goes, the menu's.
 
-SDL3 is built with no window system (a console build), no desktop GL, Vulkan, udev, D-Bus or
-HIDAPI (`port.cmake`): a driver that fails shows as no window, and a firmware whose display is
-DRM's or Wayland's has none in it yet. The launcher's EGL is gone before the game starts: its
+SDL tries this driver first (`PRIVATE_bootstrap`), and it declines where PowerVR's NULL window
+system (`/usr/lib/libpvrNULL_WSEGL.so`) is not, or a Wayland display is: a firmware drawn by
+KMSDRM may have a DRM card and fb0 as the TrimUI handhelds do (the R36H has both). There
+SDL3's own Wayland and KMSDRM drivers take the display, built in and opened at run time
+(`port.cmake`). SDL3 has no X11, desktop GL, Vulkan, udev, D-Bus or HIDAPI: a driver that
+fails shows as no window. The launcher's EGL is gone before the game starts: its
 window closes, SDL unloads EGL with the last GL window, and the engine's vendor SDL2 opens its
 own; it draws again after.
 
