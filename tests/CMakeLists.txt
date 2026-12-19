@@ -82,11 +82,11 @@ target_compile_definitions(test_renderers PRIVATE DXL_RENDERERS="${DXL_ROOT}/dat
 
 dxl_test(test_delete)
 target_link_libraries(test_delete PRIVATE dxl_app)
-# The Smart Pro's app entry, its move of the app's home to the card's Saves.
-dxl_test(test_launch)
-target_link_libraries(test_launch PRIVATE dxl_platform)
-target_compile_definitions(test_launch PRIVATE
-    DXL_LAUNCH_SH="${DXL_ROOT}/ports/portmaster/packaging/launch.sh")
+# PortMaster's entry, Deus Ex.sh, run as PortMaster runs it.
+dxl_test(test_pmscript)
+target_link_libraries(test_pmscript PRIVATE dxl_platform)
+target_compile_definitions(test_pmscript PRIVATE
+    DXL_PM_SCRIPT="${DXL_ROOT}/ports/portmaster/package/Deus Ex.sh")
 # The server browser against a master and servers of its own on 127.0.0.1.
 find_package(Threads REQUIRED)
 dxl_test(test_browser)
