@@ -15,6 +15,12 @@ fail() { echo "FAIL $*" >&2; rc=1; }
 
 [ -f "$t/Deus Ex.sh" ] && [ -d "$d" ] || { echo "FAIL $t holds no Deus Ex.sh and deusex/" >&2; exit 1; }
 
+# The programs: the launcher as PortMaster names a port's, and those it
+# starts by their own names
+for f in deusex.aarch64 DXEngine dxl-cli; do
+    [ -f "$d/$f" ] || fail "no $f in deusex/"
+done
+
 # The script: no error of shellcheck's, LF endings
 shellcheck -S error "$t/Deus Ex.sh" || fail "shellcheck -S error finds errors in Deus Ex.sh"
 ! grep -q $'\r' "$t/Deus Ex.sh" || fail "Deus Ex.sh has CRLF endings"
