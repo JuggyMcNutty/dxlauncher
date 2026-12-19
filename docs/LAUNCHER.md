@@ -10,16 +10,16 @@ core with no SDL; the desktop Linux branches', linux-x86_64's and
 linux-aarch64's, whose launcher commits each come over to the other by a
 cherry-pick
 ([the branches](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/PORTING.md#the-branches)).
-This is the TrimUI Smart Pro's copy: linux-aarch64's, tailored to the
-handheld, its screen and pad and no desktop, each change in the paragraphs
-it makes
-([what differs](../ports/trimui-smartpro/README.md#what-differs-from-linux-aarch64)).
+This is the PortMaster package's copy: linux-aarch64's, tailored to
+PortMaster's handhelds, their screen and pad and no desktop, each change in
+the paragraphs it makes
+([what differs](../ports/portmaster/README.md#what-differs-from-linux-aarch64)).
 It keeps part of the original, which `main` recreates
 ([what it changes](#what-it-changes-from-the-original)).
 
 `deusex-launcher`'s screens are a window of its own, drawn with SDL3 and
-SDL3_ttf, on the Smart Pro through SDL3 with a video driver of the port's
-own ([the video driver](../ports/trimui-smartpro/README.md#the-video-driver)):
+SDL3_ttf, on the TrimUI handhelds through SDL3 with a video driver of the
+port's own ([the video driver](../ports/portmaster/README.md#the-video-driver)):
 Home, the first run, Settings, Profiles, Mods, Saves,
 Screenshots, Multiplayer, Recovery, the log, About
 ([the window](#the-window)).
@@ -32,28 +32,19 @@ folders and name found in any case, the engine and the launcher read and
 write. The launcher's files are in the
 home's XDG folders, each with a `dxlauncher` folder in it
 (`src/core/xdg.h`); `DXL_HOME=<dir>` puts all four under one folder, a
-scratch home, a relative one taken from the working folder. On the Smart Pro
-the app's `launch.sh` names one, `/mnt/SDCARD/Saves/DXLauncher` in the card's
-`Saves`, which a clean install of the app and spruceOS's own update keep:
+scratch home, a relative one taken from the working folder. PortMaster's
+script, `Deus Ex.sh`, names one, the port's `conf` folder,
+`ports/deusex/conf`, beside its `gamedata`:
 
 | Folder | What is in it |
 |---|---|
-| `$XDG_CONFIG_HOME/dxlauncher/` (`~/.config`) | `launcher.ini`: the active profile (`[Launcher] Profile`), the engine chosen (`Engine`) and the launcher's own settings (`ReducedMotion`, `ReturnAfterPlaying`, `RenderDriver`, `MusicVolume`, `SoundVolume`, `CpuMode`: [Settings](#settings)), each install met (`[Install.<id>]` `Path`, `Version`, `SHA1`) |
+| `$XDG_CONFIG_HOME/dxlauncher/` (`~/.config`) | `launcher.ini`: the active profile (`[Launcher] Profile`), the engine chosen (`Engine`) and the launcher's own settings (`ReducedMotion`, `ReturnAfterPlaying`, `RenderDriver`, `MusicVolume`, `SoundVolume`: [Settings](#settings)), each install met (`[Install.<id>]` `Path`, `Version`, `SHA1`) |
 | `$XDG_CONFIG_HOME/dxlauncher/profiles/<id>/` | `profile.ini` (`[Profile]` `Name`, `Install`, `Mod`: [Mods](#mods), `EngineArgs`, `Favourites`: [Multiplayer](#multiplayer); `DXController`, `DXControllerProblem`, `[DXController.Undo]`, `[DXController.Input]`: [DXController](#dxcontroller)); `DeusEx.ini` and `User.ini`, the engine's `--ini` and `--userini`; the `engine` folder, its `--userdir`: `Settings.json` (its renderer, how it draws, the controller's settings), a class's own config files, the engine's log |
 | `$XDG_DATA_HOME/dxlauncher/` (`~/.local/share`) | `gamecontrollerdb.txt`: the controllers the launcher has mapped, in SDL's words ([the controller](#the-controller)); `mods`, the launcher's mods folder ([Mods](#mods)); `dxcontroller`, the changed `DeusEx.u` DXController plays with ([DXController](#dxcontroller)) |
 | `$XDG_DATA_HOME/dxlauncher/profiles/<id>/` | `Save`, the inis' `SavePath`; `Screenshots`, the engine's shots (the `engine` folder's `Screenshots` is a link to it; on a filesystem with no links, exFAT or FAT, that folder is the shots folder itself) |
-| `$XDG_STATE_HOME/dxlauncher/` (`~/.local/state`) | `launcher.log`, each start's (a start beside a running launcher appends to it); in `profiles/<id>/`, each profile's `Running.ini`, `LastRun.ini`, and in its `logs` the engine's output, `last-run.log` and `previous-run.log` (a `last-run.log` that cannot be moved there, held open by another program, is emptied for the run, with a warning in `launcher.log`); on the card the default profile's is `/mnt/SDCARD/Saves/DXLauncher/state/dxlauncher/profiles/default/logs/last-run.log` |
+| `$XDG_STATE_HOME/dxlauncher/` (`~/.local/state`) | `launcher.log`, each start's (a start beside a running launcher appends to it); in `profiles/<id>/`, each profile's `Running.ini`, `LastRun.ini`, and in its `logs` the engine's output, `last-run.log` and `previous-run.log` (a `last-run.log` that cannot be moved there, held open by another program, is emptied for the run, with a warning in `launcher.log`); in the package the default profile's is `ports/deusex/conf/state/dxlauncher/profiles/default/logs/last-run.log` |
 | `$XDG_CACHE_HOME/dxlauncher/profiles/<id>/Cache/` (`~/.cache`) | the inis' `CachePath`: a net game's downloads |
 | `$XDG_RUNTIME_DIR` (else `/tmp/deusex-launcher-<uid>`, made 0700) | `deusex-launcher.<hash>.lock`, a lock on which every launcher of a home marks itself running, and each client's `deusex-launcher.<hash>.<pid>.<n>.sock`, a channel a second start hands its command line over, the newest's first, removed as it ends |
-
-A home an earlier release kept in the app's folder
-(`/mnt/SDCARD/App/DeusEx/home`) is moved there at the first start, by a
-rename on the one card; where the new folder holds a profile already (or
-the old holds none), or `Saves` is on another file system, which a move
-would have to copy, the old folder is left as it is, used where the move
-could not be made, and a line in the home's `launch.log` says so (the
-script writes it at each start). A new folder that holds no profile, where
-the old one does, is renamed `DXLauncher.unused` first, never removed.
 
 A profile's inis keep `[Core.System]`'s `Paths` as the game has them: the
 engine resolves them against the game's `System` folder. A mod's profile
@@ -105,7 +96,7 @@ it (`DXEngine`, its `.pk3`), `THIRD-PARTY.md` with the notices it names
 (`DXEngine-LICENSE.md`), and `data/`: the window's type (`data/fonts`),
 the engine's renderers and what each needs
 of the machine (`renderers.ini`), and `Settings.json`'s defaults
-(`engine-settings.json.default`), the Smart Pro's: no multisampling and
+(`engine-settings.json.default`), the handhelds': no multisampling and
 no VSync, which below the panel's 60 Hz would hold the game to 30 or 20,
 and a render scale of 0.6666667, 853x480. That engine is the one played with
 unless another is chosen, on Settings' Launcher page or Home's The
@@ -260,7 +251,7 @@ marked; its buttons act on the one chosen, the row last focused:
   that fails half-way takes away what it made.
 - **Name**, under the list: the chosen one's, edited in place.
 - **Delete...**: the chosen one's four folders deleted for good, once
-  asked, its settings last (`src/platform/posix/delete.c`): the Smart Pro
+  asked, its settings last (`src/platform/posix/delete.c`): a handheld
   has no trash to put them back from. A folder that cannot all go stops it,
   the profile and what is left of it kept, and says so. Never the one in
   use.
@@ -615,10 +606,11 @@ boxes too, as `launcher.log` says. It is laid out
 in dp, which the display's scale makes pixels, so it is as sharp at any
 size: for 1280 x 720 dp.
 
-**The big screen** is the Smart Pro's only one (`src/screens/window.c`):
-the window the panel's 1280 x 720, full screen, its layout 1280 x 720 dp
-an eighth larger -- the screen 640 dp tall -- and the hints the pad's from
-the first frame, the handheld's own pad being the way in. There is no
+**The big screen** is the handhelds' only one (`src/screens/window.c`):
+the window the panel's, full screen -- on the Smart Pro its 1280 x 720, its
+layout 1280 x 720 dp an eighth larger, the screen 640 dp tall -- and the
+hints the pad's from the first frame, the handheld's own pad being the way
+in. There is no
 setting for it, no F11, and nothing offers it.
 
 **Controls.** The keyboard: the arrows or WASD move, Enter or Space chooses,
@@ -691,7 +683,7 @@ takes (`src/core/settings.c`):
 | `DeusEx.ini` | the engine's sections, `[Engine.DXEngineClient]`, `DXEngineAudioDevice`, `DXEngineRenderDevice`: brightness, decals, moving lights, flashes, detail textures, fog, the volumes and the mixer, and full screen, which every run sets; `[DeusEx.MenuScreenJoinGame] MasterServerAddress` and `MasterServerTCPPort`, the Master server row's address and its port after a colon; `[Engine.Player] ConfiguredInternetSpeed`, Multiplayer's Connection: the game's Player Setup's DSL or better (20,000) and a local network's 100,000; the game's stock 2,600, its Modem, shown as it is with any other rate set by hand (DXEngine plays 2,600 as 20,000: [its multiplayer](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/NATIVES.md#multiplayer)) |
 | `User.ini` | `[Engine.PlayerPawn]`: the field of view, the mouse; `[DeusEx.DeusExPlayer]`: the gameplay and HUD rows and the colour themes; `[DefaultPlayer] Name`; `[Engine.Input]`: the keys, the controller's buttons |
 | the engine folder's `Settings.json` | the renderer, anti-aliasing, lighting, the brightness curve, contrast, colour and gamma, vertical sync, the render scale, bloom, HDR, the textures' LOD bias, screenshots with the brightness; the controller's dead zone, speeds, inverted looking and whether the game reads it |
-| `launcher.ini`, `profile.ini` | the launcher's own: the engine, reduced motion, Home after playing, its renderer, its volumes, the CPU mode; the profile's game, the engine's extra words |
+| `launcher.ini`, `profile.ini` | the launcher's own: the engine, reduced motion, Home after playing, its renderer, its volumes; the profile's game, the engine's extra words |
 
 **As the engine reads them.** The engine reads its own sections once
 `[Engine.DXEngineAudioDevice]` has a key, else the retail ones
@@ -735,7 +727,7 @@ the row's, are drawn only while the game's own World Texture Detail is
 High, as the original's Render.dll hands them over, which the row's help
 says. Its
 Renderer offers the engine's renderers that run here, Vulkan and OpenGL
-ES 3.2, the Smart Pro's two, and Software, which draws on the CPU and needs
+ES 3.2, the TrimUI handhelds' two, and Software, which draws on the CPU and needs
 nothing of the GPU (`data/renderers.ini`); `dxl-cli --probe --ini` finds
 the GPU's in a child process as the page needs them, and a profile made
 where it finds none begins on Software. A profile's renderer that does not
@@ -758,12 +750,6 @@ that would multisample, by the profile's `Settings.json` or, with none,
 by the engine's own 4x (a first run's engine defaults), the launcher asks
 `dxl-cli --probe`, once a run, and on such a GPU writes Off there, the
 file made from the defaults file when there is none (`src/app/run.c`).
-
-**CPU mode**, on Graphics: how fast the Smart Pro's CPU runs while the
-game does, spruceOS's own modes, Smart, Performance (four cores at
-1.8 GHz) and Overclock (2.0 GHz, the default), kept in `launcher.ini`'s
-`[Launcher] CpuMode` (`src/core/cpumode.c`);
-[the game hook](#the-game-and-the-launcher) sets it.
 
 **Keyboard & mouse** has the game's key menu's actions, and the commands the
 game's defaults bind besides (the pause menu, the belt's slots, the
@@ -1059,20 +1045,6 @@ besides. Stopped (SIGINT, SIGTERM, SIGHUP), it passes SIGTERM on, and
 SIGKILL 5 s later to an engine still running: DXEngine quits on
 SIGTERM at its next frame, so only a stuck one is killed.
 
-**The game hook**: `port-hooks.sh` beside the launcher, the Smart Pro's,
-run with `/bin/sh` around each game (`src/app/gamehook.c`):
-`before <CPU mode>` once the window is gone, `after` once the game has
-ended, however it ended. Each runs at most 10 s, its output in the run's
-`last-run.log` and a line in `launcher.log`; one missing, failing or late
-never stops
-the game. The Smart Pro's sets the CPU mode with spruceOS's own helpers
-and puts back the state from before, kept in `/tmp/dxlauncher-cpu`,
-written only where there is none: a launcher killed mid-game leaves the
-CPU as the game had it, and the next game's `after` gives the menu its
-own back. `after` reads the CPU back: where it is not that state (a helper
-spruceOS has renamed, a write refused), it says the CPU is not restored
-and fails, the state kept for the next game's `after`.
-
 ## Recovery
 
 `Running.ini`, the original's crash sentinel, in the profile's state
@@ -1147,7 +1119,7 @@ Home's The engine... chooses another.
 
 ## How it is tested
 
-`scripts/dx.sh test trimui-smartpro` runs the host tests side by side, headless,
+`scripts/dx.sh test portmaster` runs the host tests side by side, headless,
 with no display, each with a runtime folder of
 its own (`XDG_RUNTIME_DIR`, set in `tests/test.h`), removed as it ends: a
 test's launchers leave no lock or channel in the user's. A test, or a part
@@ -1241,9 +1213,10 @@ save it cannot read, one cancelled, one after another killed half-way and
 a profile whose `profile.ini` cannot be written, the player's own links
 kept through each; `test_delete` deletes a
 folder, its link not followed;
-`test_cpumode` runs the Smart Pro's game hook against stand-in spruceOS
-helpers and a scratch sysfs, each CPU mode and the state put back, and
-a restore that fails, the state kept;
+`test_pmscript` runs PortMaster's entry, `Deus Ex.sh`, as PortMaster runs
+it, against a stand-in PortMaster folder and launcher: the game missing,
+found, and found in lower case, and the file's own rules, busybox's `find`
+among them;
 `test_dxcontroller` DXController's patches on made-up files (a wrong source
 refused, a result not the patch's never given, a patch cut anywhere or reaching past either
 file refused, a write that fails leaving what was there or nothing) and its start on a
@@ -1392,5 +1365,15 @@ Changed:
 
 ## Known defects
 
-None open in Port Ex Machina's
-[`bugs.md`](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md).
+The package's, open in Port Ex Machina's
+[`bugs.md`](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md):
+
+- **LPORT.36**: Select+Start, PortMaster's exit combo, kills the engine: Recovery follows,
+  and the settings changed in that run are lost.
+- **LPORT.37**: spruceOS's shutdown kills the engine as it kills any port's game: that
+  run's settings are lost, Recovery opens at the next start; the game's saves are kept.
+- **LPORT.38**: on a Smart Pro that had the spruceOS app, its game folder
+  `Roms/PORTS/DeusEx` is the package's `deusex/` on the exFAT card, and uninstalling
+  Deus Ex in PortMaster deletes it whole.
+- **LPORT.39**: on a panel other than 1280x720 (the Brick's 1024x768) the log's `window:`
+  line names the window's first size, 1280x720; the window is drawn at the panel's.

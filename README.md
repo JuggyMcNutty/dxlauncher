@@ -1,10 +1,10 @@
-# DXLauncher for the TrimUI Smart Pro
+# DXLauncher for PortMaster
 
-Deus Ex on the TrimUI Smart Pro, a handheld running spruceOS: DXLauncher,
-the launcher, tailored to the device's screen and pad, with
-[DXEngine](https://github.com/JuggyMcNutty/DXEngine) beside it. It finds
-the game on the SD card, keeps each way of playing in a profile, with its
-own settings, saves and screenshots, starts the engine and stays with it. It
+Deus Ex on PortMaster's handhelds: DXLauncher, the launcher, tailored to a
+handheld's screen and pad, with [DXEngine](https://github.com/JuggyMcNutty/DXEngine)
+beside it, as one PortMaster package, `deusex`. It finds the game in the
+port's own folder, keeps each way of playing in a profile, with its own
+settings, saves and screenshots, starts the engine and stays with it. It
 wears the game's look and sound.
 
 <p align="center">
@@ -20,25 +20,25 @@ DXLauncher is part of
 [Port Ex Machina](https://github.com/JuggyMcNutty/port-ex-machina). Made with
 AI assistance.
 
-**Status**: the launcher and the engine run on the device, and the game plays
-on Vulkan or OpenGL ES, or on the CPU with Software, at 853 × 480 by default
-([performance](ports/trimui-smartpro/README.md#performance);
+**Status**: the package plays on the TrimUI Smart Pro under spruceOS's
+PortMaster, and starts and draws the game on the TrimUI Brick; the game on
+Vulkan or OpenGL ES, or on the CPU with Software, at 853 × 480 on the Smart
+Pro by default ([performance](ports/portmaster/README.md#performance);
 [where the engine differs](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/NATIVES.md)).
+PortMaster's other firmwares are not yet run.
 [Where to report a bug](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/README.md#reporting-bugs).
 
 ## Features
 
-- **Made for the handheld**: full screen at its 1280 × 720, driven by its
+- **Made for the handheld**: full screen at its panel's size, driven by its
   own pad from the first frame, with an on-screen keyboard for text.
-- **It finds the game** in spruceOS's Ports folder, `Roms/PORTS/DeusEx` on
-  the SD card. The first run makes a profile from it, the game's settings
-  and keys imported. Nothing in the game's folder is written but an ini a
-  command line names (`INI=`, `USERINI=`).
-- **CPU modes**: spruceOS's Smart, Performance (all four cores at 1.8 GHz)
-  or Overclock (2.0 GHz, the default) while the game runs; the menu's own
-  power-save comes back as the game ends, or, after a launcher killed
-  mid-game, as the next game ends
-  ([the game hook](docs/LAUNCHER.md#the-game-and-the-launcher)).
+- **It finds the game** in the port's `gamedata` folder,
+  `ports/deusex/gamedata`, which PortMaster's script hands it. The first run
+  makes a profile from it, the game's settings and keys imported. Nothing in
+  the game's folder is written but an ini a command line names (`INI=`,
+  `USERINI=`).
+- **The firmware's CPU**: the launcher sets none; on spruceOS the Ports'
+  CPU Mode does (Performance unless changed, Overclock faster).
 - **The device's defaults**: the scene drawn at two thirds of the screen's
   size and scaled up, anti-aliasing and VSync off.
 - **Profiles**: one for each way of playing, with its own settings, keys,
@@ -48,9 +48,9 @@ on Vulkan or OpenGL ES, or on the CPU with Software, at 853 × 480 by default
   multiplayer, and the launcher's own.
 - **DXController**: dsgls's [DXController](https://github.com/dsgls/DXController),
   on unless switched off: a weapon and augmentation wheel, the pad in every
-  menu, conversation and device, an on-screen keyboard; the sticks do not
-  click, so its crouch and its drop in the inventory have no button
-  ([how it plays](docs/LAUNCHER.md#dxcontroller)).
+  menu, conversation and device, an on-screen keyboard; the Smart Pro's
+  sticks do not click, so its crouch and its drop in the inventory have no
+  button there ([how it plays](docs/LAUNCHER.md#dxcontroller)).
 - **Saves and screenshots**: Continue on the latest save, load or delete
   any, look through the game's screenshots. A delete is for good, after
   the page asks.
@@ -69,11 +69,11 @@ on Vulkan or OpenGL ES, or on the CPU with Software, at 853 × 480 by default
     <td width="50%"><img src="docs/screenshots/saves.png" width="100%"
         alt="Saves, each with its place, date and snapshot"></td>
     <td width="50%"><img src="docs/screenshots/graphics.png" width="100%"
-        alt="Settings, Graphics: the CPU mode chosen, Overclock"></td>
+        alt="Settings, Graphics: the renderer and how the game is drawn"></td>
   </tr>
   <tr>
     <td align="center">Saves, each with its snapshot</td>
-    <td align="center">Graphics: the CPU mode</td>
+    <td align="center">Graphics</td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/keyboard.png" width="100%"
@@ -87,89 +87,81 @@ on Vulkan or OpenGL ES, or on the CPU with Software, at 853 × 480 by default
   </tr>
 </table>
 
-The shots are of this branch's PC build, at the Smart Pro's 1280 × 720.
+The shots are of this branch's PC build, at the Smart Pro's 1280 × 720; the Graphics page's
+still has the CPU mode row the package no longer has.
 
 ## Download
 
-Take `DX-trimui-smartpro.zip` from
+Take `DX-portmaster.zip` from
 [Port Ex Machina's releases](https://github.com/JuggyMcNutty/port-ex-machina/releases):
-DXLauncher with DXEngine, as a [spruceOS](https://github.com/spruceUI/spruceOS)
-app. On the SD card, `/mnt/SDCARD` on the device and the card's own top
-folder in a PC's card reader:
+DXLauncher with DXEngine, as a PortMaster package.
 
-1. Unzip it into `/mnt/SDCARD/App/`, which makes the app's folder,
-   `/mnt/SDCARD/App/DeusEx`: `/mnt/SDCARD/App/DeusEx/config.json` is there
-   when it is right. An unzip that makes a folder of the zip's name first
-   (Windows' Extract All, `DX-trimui-smartpro`) puts the app one folder too
-   deep: move its `DeusEx` up into `App`.
-2. Copy what the game's folder holds, a GOG or Steam install's `System`,
-   `Maps`, `Textures` and the rest, into `/mnt/SDCARD/Roms/PORTS/DeusEx`, so
-   that `/mnt/SDCARD/Roms/PORTS/DeusEx/System/DeusEx.exe` is there.
-3. Start Deus Ex from spruceOS's apps.
+1. Unzip it into your firmware's ports folder, so that `Deus Ex.sh` and the
+   folder `deusex` are there. On spruceOS that is `Roms/PORTS` on the SD
+   card, `/mnt/SDCARD/Roms/PORTS` on the device: spruceOS's PortMaster does
+   not install from its `autoinstall` folder. Another firmware's PortMaster
+   may take the zip there unopened; that is not yet tried.
+2. Copy the game's folders into `ports/deusex/gamedata`, as
+   [the package's README](ports/portmaster/package/README.md#installation)
+   says. Coming from the spruceOS app, its game folder `Roms/PORTS/DeusEx`
+   is the port's own folder on the card: that README says what to move
+   (LPORT.38).
+3. Start Deus Ex from the Ports list; on spruceOS refresh the list first.
+
+The controls are in
+[the package's README](ports/portmaster/package/README.md#controls).
 
 **Save before the battery runs low.** In a game spruceOS warns of a low
 battery by buzzing SOS twice and blinking its light, its message waiting for
 its menu; at 1% it shuts the handheld down, as it does with the power key
-held: the game is ended first, its settings written, and what is not saved
-is lost. MENU does nothing in the game.
-
-This repository's releases tagged `trimui-smartpro-<date>-<commit>` have the
-launcher alone.
+held, and kills the game: what is saved in the game is kept, the settings
+changed since it started are not, and Recovery opens at the next start
+(LPORT.37). Select+Start, PortMaster's exit, ends it the same way (LPORT.36):
+quit from the game's menu instead. MENU does nothing in the game.
 
 The profiles, their settings, saves and screenshots are in
-`/mnt/SDCARD/Saves/DXLauncher`, beside spruceOS's own saves: copy that
-folder to back them up
+`ports/deusex/conf`: copy that folder to back them up
 ([where everything lives](docs/LAUNCHER.md#where-everything-lives)).
 
-To update, delete `/mnt/SDCARD/App/DeusEx` and unzip the new one into
-`/mnt/SDCARD/App/` as at the first install; unzipping over the old does as
-well. Neither touches `/mnt/SDCARD/Saves/DXLauncher`, nor does spruceOS's
-own update. A release before this one kept them in the app's folder, in
-`/mnt/SDCARD/App/DeusEx/home`: update over it, never deleting `DeusEx`
-first, and its first start moves that folder to
-`/mnt/SDCARD/Saves/DXLauncher`. Where it cannot, it plays from where they
-are and says why in their folder's `launch.log`: update over the old folder
-again, never deleting it, until that log says they were moved.
-
-To remove it, delete `/mnt/SDCARD/App/DeusEx`, and
-`/mnt/SDCARD/Saves/DXLauncher` with it to remove the profiles and saves too.
+To update, unzip the new one over the old: `gamedata` and `conf` stay. To
+remove it, delete `Deus Ex.sh` and `deusex`, the game and the profiles in it
+with it, or uninstall Deus Ex in PortMaster, which deletes the same.
 
 ## Building
 
 Port Ex Machina fetches this branch beside the engine, cross-builds both
-from a PC and deploys them to the device over SSH
-([the port](ports/trimui-smartpro/README.md#build-and-run)):
+from a PC, packs them and deploys them to a device over SSH
+([the port](ports/portmaster/README.md#build-and-run)):
 
 ```sh
-scripts/dx.sh deps   trimui-smartpro   # the toolchain and the sysroot
-scripts/dx.sh test   trimui-smartpro   # the unit tests, on the PC's build
-scripts/dx.sh deploy trimui-smartpro   # build, stage, send
+scripts/dx.sh deps   portmaster       # the toolchain and the sysroot
+scripts/dx.sh test   portmaster       # the unit tests, on the PC's build
+scripts/dx.sh deploy portmaster       # build, stage, send into the device's ports folder
+scripts/ci.sh package portmaster      # DX-portmaster.zip, checked against PortMaster-New's rules
 ```
 
 ## The branch
 
-`trimui-smartpro` is linux-aarch64's launcher with the Smart Pro's port
-(`ports/trimui-smartpro`, its preset in `CMakePresets.json`) and its
-tailoring, each a commit of its own on top of linux-aarch64's
-([what differs](ports/trimui-smartpro/README.md#what-differs-from-linux-aarch64)):
-an SDL3 video driver for the device's framebuffer and EGL, the spruceOS
-app, the CPU modes, the big screen alone, the game full screen alone, no
-desktop, deleting for good, a pad without stick clicks, spruceOS's Ports
-folder, the device's data, no Mesa CPU drivers, the launcher's renderer
-row.
-Cross-built it makes `deusex-launcher`, `dxl-cli` and `dxl-shots`; its host
-build, `ports/linux-x86_64/port.cmake` and its preset, makes them for the PC
-and runs the tests. Nothing merges into it, `main` included: a change from
-linux-aarch64 comes over by a deliberate cherry-pick
+`portmaster` began from `trimui-smartpro`, linux-aarch64's launcher with
+the Smart Pro's tailoring: it keeps that tailoring and its SDL3 video driver
+for the TrimUI handhelds' framebuffer, and has PortMaster's package where the
+spruceOS app, its CPU modes and its game hook were
+([what differs](ports/portmaster/README.md#what-differs-from-linux-aarch64)).
+Cross-built it makes `deusex-launcher` (`deusex.aarch64` in the package),
+`dxl-cli` and `dxl-shots`; its host build, `ports/linux-x86_64/port.cmake`
+and its preset, makes them for the PC and runs the tests. Nothing merges
+into it, `main` included: a change from linux-aarch64 comes over by a
+deliberate cherry-pick
 ([the branches](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/PORTING.md#the-branches)).
-The tabbed launcher is tag `trimui-smartpro-tabbed`.
 
 ## Documentation
 
 - [`docs/LAUNCHER.md`](docs/LAUNCHER.md): the launcher, from the files it
   writes to its known defects.
-- [`ports/trimui-smartpro/README.md`](ports/trimui-smartpro/README.md): the
-  port, the device as measured, its performance.
+- [`ports/portmaster/README.md`](ports/portmaster/README.md): the port, the
+  package, the devices as measured, the Smart Pro's performance.
+- [`ports/portmaster/package/README.md`](ports/portmaster/package/README.md):
+  the package's README for players, `deusex.md` in the package.
 - The other platforms, each a branch of its own:
   [Port Ex Machina's ports](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/README.md#engine-ports).
 - How ports work:
@@ -177,7 +169,8 @@ The tabbed launcher is tag `trimui-smartpro-tabbed`.
 
 ## License
 
-[zlib](LICENSE); what the app carries of others', its fonts, libraries,
+[zlib](LICENSE); what the package carries of others', its fonts, libraries,
 engine and DXController, under their own terms
-([`THIRD-PARTY.md`](THIRD-PARTY.md)). Deus Ex belongs to its owners; this
-project is not affiliated with or endorsed by them.
+([`THIRD-PARTY.md`](THIRD-PARTY.md); each a file of its own in the package's
+`deusex/licenses`). Deus Ex belongs to its owners; this project is not
+affiliated with or endorsed by them.

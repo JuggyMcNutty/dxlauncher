@@ -1,139 +1,187 @@
-# Port: TrimUI Smart Pro (spruceOS)
+# Port: PortMaster
 
-An Allwinner A133 handheld (4× Cortex-A53, PowerVR GE8300) running spruceOS. The port is
-cross-built from a PC, and the performance work is measured here. The launcher is DXLauncher,
-linux-aarch64's, tailored to the handheld: the app the spruceOS menu starts.
+DXLauncher and DXEngine as one PortMaster package, `deusex`, for PortMaster's aarch64
+handhelds, cross-built from a PC and laid out as PortMaster's own packages are. The branch
+began from the TrimUI Smart Pro's spruceOS app (`trimui-smartpro`) and keeps its tailoring:
+the big screen alone, driven by the pad, and a video driver of its own for the TrimUI
+handhelds' framebuffer. The performance work is measured on the Smart Pro, an Allwinner A133
+handheld (4× Cortex-A53, PowerVR GE8300).
 
 ## Status
 
-The launcher and the engine run on the device, and the game plays on Vulkan or OpenGL ES (the
+The package plays on the Smart Pro under spruceOS's PortMaster, and starts and draws the game
+on the TrimUI Brick ([the devices](#the-devices)). The game plays on Vulkan or OpenGL ES (the
 Graphics page's choice; Software draws it on the CPU, at half their frame rate or less), at
-853x480 by default: [Performance](#performance) has the numbers, and
-[where a frame goes](#where-a-frame-goes) the work left.
+853x480 on the Smart Pro by default: [Performance](#performance) has the numbers, and
+[where a frame goes](#where-a-frame-goes) the work left. The launcher's SDL3 draws only on the
+TrimUI handhelds' framebuffer so far ([the video driver](#the-video-driver)): the firmwares
+whose display is DRM's or Wayland's -- ArkOS, dArkOS, AmberELEC, ROCKNIX -- are not yet run.
+Known defects: LPORT.36, LPORT.37, LPORT.38 and LPORT.39 in Port Ex Machina's
+[`bugs.md`](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md).
 
 ## Build and run
 
 ```sh
 # from Port Ex Machina
-scripts/dx.sh fetch                        # once: the engine, the launcher's branches, the RE
-scripts/dx.sh deps   trimui-smartpro       # toolchain + sysroot (the device must be awake)
-scripts/dx.sh deploy trimui-smartpro       # build, stage, send (--no-engine; --run starts it)
+scripts/dx.sh fetch                    # once: the engine, the launcher's branches, the RE
+scripts/dx.sh deps   portmaster        # the toolchain and the sysroot
+scripts/dx.sh deploy portmaster        # build, stage, send (--no-engine; --game)
+scripts/ci.sh package portmaster       # DX-portmaster.zip, checked
 ```
 
 `deploy` builds (incrementally) and stages the current tree first, warning when the engine has
-uncommitted changes (the profiling hooks, say). It sends only the files whose checksum differs,
-keeps the device's copies of those in `.prev-<date-time>` (the device's clock) in the app
-directory, and checksums every file there afterwards. Nothing is ever deleted on the device:
-copying a previous copy back is a rollback (newest last). `--no-engine` leaves the engine and
-its `DXEngine.pk3` out. `--run` starts the app as the menu does, through `launch.sh`, the menu
-paused while it runs.
+uncommitted changes (the profiling hooks, say). It lays the package out
+([the package](#the-package)) and sends `deusex/` into the device's ports folder, `Deus Ex.sh`
+beside it: only the files whose checksum differs, the device's copies of those kept in
+`deusex/.prev-<date-time>` (the device's clock), every file checksummed afterwards. Nothing is
+ever deleted on the device: copying a previous copy back is a rollback (newest last).
+`--no-engine` leaves the engine and its `DXEngine.pk3` out; `--game` sends the game's folders
+too, into `deusex/gamedata` (some 750 MB the first time; the IDA databases and logs kept beside
+the game in the workspace's `gamefiles` stay behind). The player's `conf` is never touched. The
+ports folder is the first the device has of `/mnt/SDCARD/Roms/PORTS` (spruceOS), `/roms/ports`,
+`/storage/roms/ports` and `/userdata/roms/ports`, or `DEVICE_PORTS`. Start it from the Ports
+list, refreshed first.
 
-The app lives in `/mnt/SDCARD/App/DeusEx`, the game in `/mnt/SDCARD/Roms/PORTS/DeusEx` (all 38
-`.u` packages), which the first run finds there. The launcher's own files -- `launcher.ini`, the
-profiles, their saves, shots and logs -- are in `/mnt/SDCARD/Saves/DXLauncher` (`DXL_HOME`, set
-by `launch.sh`, which moves an earlier release's `home` in the app's folder there once), which
-`deploy` never touches.
+The game is in `deusex/gamedata` (all 38 `.u` packages), which the first run finds there. The
+launcher's own files -- `launcher.ini`, the profiles, their saves, shots and logs -- are in
+`deusex/conf` (`DXL_HOME`, which `Deus Ex.sh` sets).
 
-**Access.** `spruce@192.168.1.211`, password `happygaming`: the stock firmware password, a
+**Access.** `spruce@192.168.1.211`, password `happygaming`: spruceOS's stock password, a
 default in `port.sh` on purpose; SSH is root. Override with `DEVICE`, `DEVICE_USER`,
-`DEVICE_PASS`, `DEVICE_APPDIR`. Asleep, the device drops off the network (no ping, SSH times
-out): ask its owner to wake it.
+`DEVICE_PASS`, `DEVICE_PORTS`. Asleep, a spruceOS handheld drops off the network (no ping, SSH
+times out): ask its owner to wake it.
 
 ### Diagnosing
 
 ```sh
-export DXL_HOME=/mnt/SDCARD/Saves/DXLauncher    # the launcher's home, as launch.sh names it
+export DXL_HOME=$PWD/conf    # in the port's folder, as Deus Ex.sh names it
 ./dxl-cli --dry-run          # the files, profile, install, decision and command; writes nothing
 ./dxl-cli --probe            # the GPU alone, nothing else run: Vulkan device, OpenGL ES version
 ./dxl-cli --print-command    # the engine's command line for the profile in use
 ```
 
-Run them in the app directory. The launcher's log is `$DXL_HOME/state/dxlauncher/launcher.log`, a
-game's output its profile's `last-run.log`
-([where everything lives](../../docs/LAUNCHER.md#where-everything-lives)); the window's log page
-shows them.
+Run them in the port's folder, `ports/deusex`. `Deus Ex.sh`'s own output is `log.txt` there;
+the launcher's log is `$DXL_HOME/state/dxlauncher/launcher.log`, a game's output its profile's
+`last-run.log` ([where everything lives](../../docs/LAUNCHER.md#where-everything-lives)); the
+window's log page shows them.
+
+### Tests
+
+`scripts/dx.sh test portmaster` builds the branch for the PC (`ports/linux-x86_64`) and runs its
+tests, among them `test_pmscript`: `Deus Ex.sh` run with bash as PortMaster runs it, against a
+stand-in PortMaster folder (`control.txt`'s helpers, gptokeyb2) and launcher, with the game
+missing, found, and found in lower case, and the file's own rules
+([`docs/LAUNCHER.md`](../../docs/LAUNCHER.md)).
+
+## The package
+
+```
+DX-portmaster.zip
+├── Deus Ex.sh                  PortMaster's entry (package/Deus Ex.sh)
+└── deusex/
+    ├── deusex.aarch64          DXLauncher (deusex-launcher, renamed)
+    ├── dxl-cli                 its helper (the GPU probe), started by name
+    ├── DXEngine, DXEngine.pk3  the engine, which gptokeyb2 watches by that name
+    ├── data/                   fonts, renderers.ini, engine-settings.json.default, dxcontroller/
+    ├── licenses/               LICENSE.<part>.txt, each from its part's source
+    ├── port.json, gameinfo.xml, screenshot.jpg
+    ├── deusex.md               the players' README (package/README.md)
+    └── DXEngine-LICENSE.md, THIRD-PARTY.md
+```
+
+The player adds `deusex/gamedata`; the first start makes `deusex/conf`. `pm_tree` (`port.sh`)
+lays the package out from the staged app; [`tools/pm-check.sh`](tools/pm-check.sh) `<tree>`
+checks it against PortMaster-New's list: the three programs; `shellcheck -S error` and LF
+endings on the script; real files only, none over 90 MB, no nested `deusex/deusex` and no
+`.gitkeep`; a licence for each part, none empty; `gameinfo.xml`'s paths; the screenshot at
+640x480 under 100 KB; and `port.json` as PortMaster-GUI reads it, its `min_glibc` the highest
+`GLIBC_2.x` the programs need. `scripts/ci.sh package portmaster` runs both on the staged build
+and zips the tree as `build/portmaster/DX-portmaster.zip`. The screenshot is the Brick's screen
+at Liberty Island's dock, its 1024x768 (4:3, as 640x480 is) scaled down.
+
+`Deus Ex.sh` keeps the shape of PortMaster-New's ports: the control folder, `control.txt`, the
+firmware's `mod_` file and `get_controls`; its log, `log.txt`; the game looked for case-blind
+(`find -ipath`, with none of GNU find's own options: spruceOS's `find` is busybox 1.27.2's),
+else `pm_message` and an exit; `DXL_HOME`, the libraries' path and the pad's mapping;
+gptokeyb2 watching `DXEngine` for the exit combo, Select+Start, which kills it (LPORT.36); and
+the launcher, given the game's folder. It sets no CPU mode, no SDL driver and no
+`LD_PRELOAD`, as PortMaster-New asks: the firmware owns the CPU.
+
+On spruceOS the zip is installed by unzipping it into `Roms/PORTS`: spruceOS's PortMaster takes
+nothing from an `autoinstall` folder, its own or `Roms/PORTS`'s (tried 2026-12-19).
 
 ## What differs from linux-aarch64
 
 The branch is linux-aarch64's launcher, with this port in place of linux-aarch64's and the
-handheld's tailoring, each a commit of its own. The shared files each one touches are where a
-cherry-pick from linux-aarch64 may meet them:
+handhelds' tailoring, each a commit of its own. It began from `trimui-smartpro`, the Smart
+Pro's spruceOS app, and left out what was the app's alone: its CPU modes and their game hook
+(PortMaster's ports leave the CPU to the firmware), its `launch.sh` with its watch for
+[spruceOS's shutdown](#spruceoss-interruptions) (PortMaster-New's scripts hold no `trap` and
+no firmware's paths) and its home in the card's `Saves` (a port keeps its own, `conf`). The
+shared files each edit touches are where a cherry-pick from linux-aarch64 may meet them:
 
 | Edit | Its own files | Shared files touched |
 |---|---|---|
-| The port: the SDK's toolchain for both, SDL3 without what the device cannot use | `ports/trimui-smartpro/*` | `CMakePresets.json` (the preset swapped); `ports/linux-aarch64/` removed (the host build's `ports/linux-x86_64` kept); `cmake/deps.cmake` (`DXL_PORT_SDL3_ARGS`); `cmake/deps.lock` (no SDL2: the engine's is the device's own) |
-| [The video driver](#the-video-driver) | `ports/trimui-smartpro/sdl3/` | `cmake/deps.cmake` (`DXL_PORT_SDL3_DRIVER`); `THIRD-PARTY.md` |
-| The spruceOS app, its watch for [spruceOS's shutdown](#spruceoss-interruptions) | `packaging/{config.json,launch.sh,deusex.png}`, `tests/test_launch.c` | `tests/CMakeLists.txt` |
-| [CPU modes](#cpu-mode) and the game hook | `src/core/cpumode.{c,h}`, `src/app/gamehook.{c,h}`, `packaging/port-hooks.sh`, `tests/test_cpumode.c` | `src/app/run.c` (two calls), `src/core/settings_table.c` (one Graphics row), `CMakeLists.txt`, `tests/CMakeLists.txt` |
+| The port: the SDK's toolchain for both, SDL3 without what the devices cannot use | `ports/portmaster/*` | `CMakePresets.json` (the preset swapped); `ports/linux-aarch64/` removed (the host build's `ports/linux-x86_64` kept); `cmake/deps.cmake` (`DXL_PORT_SDL3_ARGS`); `cmake/deps.lock` (no SDL2: the engine's is the firmware's own) |
+| [The video driver](#the-video-driver) | `ports/portmaster/sdl3/` | `cmake/deps.cmake` (`DXL_PORT_SDL3_DRIVER`); `THIRD-PARTY.md` |
+| [PortMaster's package](#the-package): its entry, `port.json`, `gameinfo.xml`, the players' README, the screenshot | `ports/portmaster/package/`, `tests/test_pmscript.c` | `tests/CMakeLists.txt` |
 | The big screen alone, the pad's hints from the first frame | | `src/screens/window.c` (no launcher size, no window size kept, no switch), `src/app/session.h` (no `[Window]`), `src/ui/kit.{c,h}` (no F11), `src/screens/{shell,settings}.c` and `shell.h` (no offer of it, no `dxl_shell_big`), `src/core/settings_table.c` (Big screen and the launcher's size gone), `tools/shots.c` (no offer's scene); `src/core/bigscreen.{c,h}` and `test_bigscreen` gone, with `--big-screen` (`src/main.c`, `src/app/run.{c,h}`, `tests/test_play.c`), the UI scripts' `big` (`src/screens/uiscript.{c,h}`), `CMakeLists.txt`, `tests/CMakeLists.txt`; the `big_screen*` UI scripts gone, with their checks and the environment they cleared in `tests/test_ui_scripts.c` |
 | No desktop: no app menu, `xdg-open` or folder dialog | | `src/platform/desktop.h`, `src/platform/posix/desktop.c`, `test_desktop` and the `.desktop.in` gone; `src/main.c`, `src/screens/{window,about,log,shots,mods,firstrun,shell}.c`, `shell.h`, `window.h`, `src/platform/process.h`, `src/platform/posix/process.c`, `src/ui/icon.{c,h}` (no `dxl_icon_save`), `CMakeLists.txt` |
 | Deleting for good, after the page's confirm: no trash to put back from | `src/platform/delete.h`, `src/platform/posix/delete.c`, `tests/test_delete.c` | `src/platform/trash.h`, `src/platform/posix/trash.c` and `test_trash` gone; `src/app/session.{c,h}`, `src/screens/{shots,saves,profiles}.c`, `shell.h`; the `profiles`, `saves_delete` and `shots` UI scripts and their checks in `tests/test_ui_scripts.c` |
 | A pad without stick clicks | | `src/core/bindings.{c,h}` (Modern and its swap leave `Joy9`/`Joy10` unbound, the laser sight on `Joy7`; fourteen rows), `src/screens/controller.c` (DXController's crouch and its drop in the inventory named as having no button); `tests/test_bindings.c` |
-| spruceOS's Ports folder in the finder | | `src/core/finder.{c,h}` (`Roms/PORTS` among a drive's folders), `src/screens/firstrun.c` (the first run's words name it); `tests/test_finder.c` |
+| The port's `gamedata` in the first run's words, spruceOS's Ports folder among a drive's folders | | `src/core/finder.{c,h}` (`Roms/PORTS` among a drive's folders), `src/screens/firstrun.c` (the first run names `ports/deusex/gamedata`); `tests/test_finder.c` |
 | The game full screen alone, the device showing a window only in its corner: no Full screen, Full screen size, window size or `-defaultres` row, every run full screen whatever the profile's ini says, the next run on the software renderer with `-nohard` alone | | `src/core/settings_table.c`, `src/core/settings.h` (an id's example), `src/screens/recovery.c`, `src/app/run.c` (`commit`), `docs/LAUNCHER.md`; `tests/test_settings.c`, `tests/test_ui_scripts.c`, the `recovery` and `settings_roundtrip` UI scripts |
 | `dxl-shots` at 1280x720 on the big screen | | `tools/shots.c`, `tests/CMakeLists.txt` |
-| Full screen's size as imported: linux-aarch64's, the desktop's (`FullscreenViewportX` and `Y` 0), not taken, as the engine draws borderless over the whole 720p framebuffer whatever size the ini names, there being no desktop mode to switch from | | `src/core/profile.c`, `tests/test_profile.c` |
-| The device's data | | `data/renderers.ini` (Vulkan, OpenGL ES, Software), `data/engine-settings.json.default` (Off, VSync off, RenderScale 0.6666667); `tests/test_settings.c`, the `settings_roundtrip` UI script |
+| Full screen's size as imported: linux-aarch64's, the desktop's (`FullscreenViewportX` and `Y` 0), not taken, as the engine draws borderless over the whole framebuffer whatever size the ini names, there being no desktop mode to switch from | | `src/core/profile.c`, `tests/test_profile.c` |
+| The devices' data | | `data/renderers.ini` (Vulkan, OpenGL ES, Software), `data/engine-settings.json.default` (Off, VSync off, RenderScale 0.6666667); `tests/test_settings.c`, the `settings_roundtrip` UI script |
 | The launcher's renderer row: OpenGL ES or Software, this SDL3 having no OpenGL or Vulkan (`port.cmake`) | | `src/core/settings_table.c` (the `render_drivers` choices) |
-| Mesa's CPU drivers left out, there being no Mesa here: linux-aarch64's Vulkan (lavapipe) and OpenGL (llvmpipe) renderers, the probe's CPU drivers and `CPUDriver` not taken | | `data/renderers.ini`, `data/engine-settings.json.default`, `src/core/{renderers,engine_settings}.{c,h}`, `src/core/{settings,settings_table}.c`, `src/platform/posix/gpu_probe.c`, `src/screens/{settings,recovery,firstrun,shell}.c`, `src/cli_main.c`, `docs/LAUNCHER.md`; `tests/test_{renderers,engine_settings,settings}.c` |
-| Deploy and profile | `port.sh`, `tools/profile-map.sh` | |
+| Mesa's CPU drivers left out, there being no Mesa on the TrimUI handhelds: linux-aarch64's Vulkan (lavapipe) and OpenGL (llvmpipe) renderers, the probe's CPU drivers and `CPUDriver` not taken | | `data/renderers.ini`, `data/engine-settings.json.default`, `src/core/{renderers,engine_settings}.{c,h}`, `src/core/{settings,settings_table}.c`, `src/platform/posix/gpu_probe.c`, `src/screens/{settings,recovery,firstrun,shell}.c`, `src/cli_main.c`, `docs/LAUNCHER.md`; `tests/test_{renderers,engine_settings,settings}.c` |
+| Deploy, package and profile | `port.sh`, `tools/pm-check.sh`, `tools/profile-map.sh` | |
 
 Each commit's own paragraphs of [`docs/LAUNCHER.md`](../../docs/LAUNCHER.md) come with it.
 
 ### The toolchains
 
-The device runs glibc 2.33; the launcher and the engine are built at 2.28, as every Linux build
-is ([the glibc ceiling](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/DEVELOPMENT.md#gotchas-that-cost-time)),
+The package's `min_glibc` is 2.28: the launcher and the engine are built at 2.28, as every
+Linux build is ([the glibc ceiling](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/DEVELOPMENT.md#gotchas-that-cost-time)),
 by one toolchain, linux-aarch64's: Godot's Buildroot SDK
 `aarch64-godot-linux-gnu_sdk-buildroot-2023.08.x-4`, GCC 13.2 on glibc 2.28, kernel headers
 5.15 ([the glibc ABI](#verified)).
 
-The launcher links none of the device's libraries: SDL3, FreeType, SDL3_ttf and libxmp-lite
+The launcher links none of the firmware's libraries: SDL3, FreeType, SDL3_ttf and libxmp-lite
 are built into it from `cmake/deps.lock`'s sources, SDL3 opening ALSA (`libasound.so.2`) at run
-time; it needs only libc, libm, libdl, libpthread and librt. The engine links the device's SDL2
-and OpenAL. Those libraries need more than 2.28: the device's SDL2 and ALSA reference `exp`,
-`log` and `pow` at `GLIBC_2.29`, its SDL2_mixer `pow`, and its `libstdc++.so.6.0.28` (which
-`libopenal` needs) `stat`, `lstat` and `fstat64` at `GLIBC_2.33`. The device's glibc has them,
-so they load; GNU ld rejects them against the SDK's 2.28, so the engine's link ignores what
-shared libraries leave undefined (`-Wl,--unresolved-symbols=ignore-in-shared-libs`,
-`toolchain-cxx.cmake`), and any probe linked to them needs the same.
+time; it needs only libc, libm, libdl, libpthread and librt. The engine links the firmware's
+SDL2 and OpenAL by their sonames, and opens EGL, GLESv2 and the Vulkan loader at run time
+(through SDL2 and volk). It links `libstdc++` and `libgcc` statically (~1 MB): the SDK's
+`libstdc++` is 6.0.32 (`GLIBCXX_3.4.32`), newer than some firmwares' (the Smart Pro's 6.0.28).
+`scripts/check-abi.sh --max 2.28` runs on every build of both and fails on any reference above
+2.28: the launcher's build runs it because `port.cmake` sets `DXL_PORT_GLIBC_MAX`, and
+`scripts/engine.sh build` runs it on the engine. It fails a load segment aligned under 64 KiB
+too: every program is linked for pages of that size (`port.cmake`, `toolchain-cxx.cmake`), as
+linux-aarch64's are, harmless at 4 KiB.
 
-The engine links `libstdc++` and `libgcc` statically (~1 MB): the SDK's `libstdc++` is 6.0.32
-(`GLIBCXX_3.4.32`), newer than the device's 6.0.28. `toolchain-cxx.cmake` keeps pkg-config on
-the device's sysroot alone: the SDK's sysroot has glib and fontconfig, which DXWidgets would
-otherwise link. `scripts/check-abi.sh --max 2.28` runs on every build of both and fails on any
-reference above 2.28: the launcher's build runs it because `port.cmake` sets
-`DXL_PORT_GLIBC_MAX`, and `scripts/engine.sh build` runs it on the engine. It fails a load
-segment aligned under 64 KiB too: every program is linked for pages of that size (`port.cmake`,
-`toolchain-cxx.cmake`), as linux-aarch64's are, harmless at the device's 4 KiB.
-
-[`fetch-sysroot.sh`](fetch-sysroot.sh) (run by `deps`) copies the device's own libraries into
-`deps/sysroots/trimui-smartpro/lib` -- SDL2, OpenAL, EGL, GLESv2, the Vulkan loader, ALSA, zlib,
-libstdc++ -- and fetches the headers to build against, each pinned by its SHA256 (SDL 2.30.8;
-Vulkan, EGL/GLES/KHR and OpenAL from exact Arch Linux packages; Mesa's two EGL extension
-headers). Vulkan is not linked: DXGPU loads the loader through volk, and the launcher's GPU probe
-`dlopen`s it and EGL.
-
-Where the device cannot be reached -- GitHub's CI
-([CI](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/DEVELOPMENT.md#ci)) --
-`DX_SMARTPRO_SYSROOT=sdk` makes the sysroot from TrimUI's own SDK for the device instead, its
-release `20231018`, pinned: its SDL2, EGL, GLESv2, ALSA and zlib under the device's names and
-sonames, every symbol the programs link among them (SDL2's at its 2.26.1, where the device has
-2.30.8; the headers are 2.30.8's either way), and OpenAL Soft, which the SDK lacks, Debian
-buster's, checked against the SHA256 its pinned index gives. Linked by soname, the programs take
-the device's own at run time. The libstdc++ and Vulkan loader only the probes link are left out.
+[`fetch-sysroot.sh`](fetch-sysroot.sh) (run by `deps`) makes what the programs are linked and
+built against, `deps/sysroots/portmaster`, never what they run with: from TrimUI's SDK for the
+Smart Pro (TG5040), pinned by its SHA256, SDL2 2.26.1 -- the oldest SDL2 a firmware's may be,
+the engine calling nothing it lacks -- EGL, GLESv2 and ALSA under their sonames; and OpenAL
+Soft, which the SDK lacks, Debian buster's. The headers are pinned: SDL2 from its 2.30.8
+release; Vulkan, EGL/GLES/KHR and OpenAL from exact Arch Linux packages; Mesa's two EGL
+extension headers. `toolchain-cxx.cmake` keeps pkg-config on that sysroot alone, never the
+host's or the toolchain's own. No device is needed to build.
 
 ### The video driver
 
-The device has no DRM, X11 or Wayland: its display is `/dev/fb0` and the PowerVR stack's EGL,
-which only the vendor's SDL2 (`/usr/trimui/lib`, its `mali` driver, the engine's) draws on.
-SDL3 has no driver for it, so the launcher's SDL3 carries one of this port's own,
+The TrimUI handhelds have no X11 or Wayland and show nothing through DRM (the Smart Pro's
+`/dev/dri` card is its GPU's alone, `pvrsrvkm`): their display is `/dev/fb0` and the PowerVR
+stack's EGL, which only the vendor's SDL2 (`/usr/trimui/lib`, its `mali` driver, the engine's)
+draws on. SDL3 has no driver for it, so the launcher's SDL3 carries one of this port's own,
 [`sdl3/SDL_fbvideo.c`](sdl3/SDL_fbvideo.c), SDL's private driver: `SDL_VIDEO_DRIVER_PRIVATE`
 puts it first, and [`sdl3/sdl3.cmake`](sdl3/sdl3.cmake), SDL3's project include, adds it to the
 library, with no patch to SDL's sources.
 
-- One display, fb0's 1280x720; every window that size and full screen
-  (`VIDEO_DEVICE_CAPS_FULLSCREEN_ONLY`).
+- One display, fb0's mode (the Smart Pro's 1280x720, the Brick's 1024x768); every window that
+  size and full screen (`VIDEO_DEVICE_CAPS_FULLSCREEN_ONLY`). The launcher makes its window at
+  1280x720, hidden; shown, it takes the panel's size (LPORT.39: its log names the first).
 - OpenGL ES through SDL's EGL code on the default display with a **NULL native window**, the
   only one the PowerVR EGL takes; its swaps flip fb0 between its first two pages at 60 Hz, at
   any swap interval. The launcher draws with SDL's `opengles2` renderer, VSync on.
@@ -145,47 +193,44 @@ library, with no patch to SDL's sources.
   put back as it goes, the menu's.
 
 SDL3 is built with no window system (a console build), no desktop GL, Vulkan, udev, D-Bus or
-HIDAPI (`port.cmake`): a driver that fails shows as no window. The launcher's EGL is gone
-before the game starts: its window closes, SDL unloads EGL with the last GL window, and the
-engine's vendor SDL2 opens its own; it draws again after.
-
-### CPU mode
-
-The spruceOS menu leaves the handheld in power-save ([as measured](#the-device-as-measured)),
-far too slow for the game. The Graphics page's CPU mode (`launcher.ini`'s `[Launcher]
-CpuMode`) offers spruceOS's own: Smart, Performance (all four cores at 1.8 GHz) and Overclock
-(2.0 GHz), the default: the game is CPU-bound. The game hook, `packaging/port-hooks.sh`,
-applies it with the spruceOS helpers its Ports launcher uses just before the engine starts,
-and puts the state from before back (online cores, governor, min/max) as the game ends,
-however it ends ([the game hook](../../docs/LAUNCHER.md#the-game-and-the-launcher)), failing
-with the state kept where the CPU read back is not that state. The helpers are sourced in
-subshells only: `helperFunctions.sh` exports its own `LD_LIBRARY_PATH`. `test_cpumode` runs the
-hook against stand-in helpers and a scratch sysfs.
+HIDAPI (`port.cmake`): a driver that fails shows as no window, and a firmware whose display is
+DRM's or Wayland's has none in it yet. The launcher's EGL is gone before the game starts: its
+window closes, SDL unloads EGL with the last GL window, and the engine's vendor SDL2 opens its
+own; it draws again after.
 
 ### Engine settings
 
 The profile's engine folder has the engine's `Settings.json`; the defaults file
-(`data/engine-settings.json.default`) is the device's: `Antialias: Off`, as the GE8300's
+(`data/engine-settings.json.default`) is the handhelds': `Antialias: Off`, as the GE8300's
 resolve turns partially covered pixels into speckle (the launcher holds it off on any PowerVR,
 and writes Off before a game that would multisample, a first run's "the engine's defaults"
 too); VSync off, as below the panel's 60 Hz vsync would hold the game to 30 or 20; and
-`Performance.RenderScale` 0.6666667, 853x480. The Display page's render scale changes it.
+`Performance.RenderScale` 0.6666667, 853x480 on the Smart Pro. The Display page's render scale
+changes it.
 
 ### spruceOS's interruptions
 
-spruceOS starts the app as it starts any (`principal.sh` runs `/tmp/cmd_to_run.sh`, its menu
-closed), and interrupts a game as it would any. Read in its scripts, and measured on the device
-with the app started so, the game on Liberty Island:
+spruceOS starts a port from its Ports list as it starts any game (`principal.sh` runs
+`/tmp/cmd_to_run.sh`, which runs `Deus Ex.sh` through its `run_port`, its menu closed), and
+interrupts it as it would any. Read in its scripts, and measured on the Smart Pro where a row
+says so, with the spruceOS app this branch began from: the same launcher and engine.
 
 | Interruption | What spruceOS does | The game |
 |---|---|---|
-| A low battery, below `Battery Settings` › `lowPowerWarningPercent` (`low_power_warning.sh`, every 30 s) | in a game, SOS buzzed twice and blinked by the LED, its message waiting for the menu, which shows it on the way back (`low_battery_check`); in the menu, a popup (`display_text.elf`) until a button | plays on, its CPU time steady throughout. A popup up in the menu as the game starts lives on in it, idle, drawn over by the game, and goes at a face button the game takes too |
-| 1% (`hard_shutdown`), the power key held 2 s, a restart, sleep's timer (`save_poweroff.sh`) | its lock, `/tmp/save_poweroff.lock` with its pid in it; some 1.4 s later `kill -9` to the last process down the line from the app's command, or to every process at the first level with more than one; at least 1.7 s after that, `kill -9` to whatever holds the card | `launch.sh` watches for the lock, a read timing out each second on a fifo of its own (no CPU), and stops the launcher as a signal stops it: the engine's own exit, its inis written, and the run's end recorded, 1 to 2.5 s after the lock. The launcher runs under a shell of its own beside the watch: the kill, often the sooner, takes those two shells, never the launcher or the engine, which end as they would |
+| A low battery, below `Battery Settings` › `lowPowerWarningPercent` (`low_power_warning.sh`, every 30 s) | in a game, SOS buzzed twice and blinked by the LED, its message waiting for the menu, which shows it on the way back (`low_battery_check`); in the menu, a popup (`display_text.elf`) until a button | plays on, its CPU time steady throughout (measured). A popup up in the menu as the game starts lives on in it, idle, drawn over by the game, and goes at a face button the game takes too |
+| 1% (`hard_shutdown`), the power key held 2 s, a restart, sleep's timer (`save_poweroff.sh`) | its lock, `/tmp/save_poweroff.lock` with its pid in it; some 1.4 s later `kill -9` to the last process down the line from the game's command, or to every process at the first level with more than one; at least 1.7 s after that, `kill -9` to whatever holds the card | ends with `kill -9`, `Deus Ex.sh` shielding nothing: the settings changed in that run are lost and Recovery opens at the next start; the game's saves are kept (LPORT.37; read, not yet run) |
 | The power key tapped (`sleep_helper.sh`) | the Wi-Fi taken down, a wake alarm set at `shutdownFromSleep`, the system suspended (`echo mem > /sys/power/state`) | frozen with the rest, no signal sent; woken, it plays on, its picture, sound and pad as before (the owner's run) |
-| MENU tapped (`homebutton_watchdog.sh`, `tapHomeAction` `Emulator menu`) | RetroArch's menu, for RetroArch alone | nothing: the engine takes the guide button as no key |
-| MENU held a second (`holdHomeAction` `Game Switcher`) | passes the app over, `Not in game`, then forgets it: `/tmp/cmd_to_run.sh` and its `lastgame.lock` removed | plays on; a shutdown then kills nothing of it, the watch still stopping it |
+| MENU tapped (`homebutton_watchdog.sh`, `tapHomeAction` `Emulator menu`) | RetroArch's menu, for RetroArch alone | nothing: the engine takes the guide button as no key (measured) |
+| MENU held a second (`holdHomeAction` `Game Switcher`) | passes the game over, `Not in game`, then forgets it: `/tmp/cmd_to_run.sh` and its `lastgame.lock` removed | plays on (measured) |
 
-## The device, as measured
+## The devices
+
+| Device | Firmware | SoC, GPU | Panel | The launcher draws by | The engine | Result |
+|---|---|---|---|---|---|---|
+| TrimUI Smart Pro | spruceOS 4.4.2, its PortMaster | Allwinner A133, PowerVR GE8300 | 1280x720 | fb0, [the port's driver](#the-video-driver) | Vulkan, full screen, 853x480 scaled up | plays ([verified](#verified)) |
+| TrimUI Brick | spruceOS 4.2.0 | Allwinner A133, PowerVR GE8300 | 1024x768 | fb0, the port's driver | Vulkan, full screen | starts and draws, with sound, the launcher whole on the panel; it has no sticks, so not played |
+
+### The Smart Pro, as measured
 
 Probed over SSH, not assumed; Port Ex Machina's
 [device probes](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/PORTING.md#device-probes)
@@ -195,9 +240,11 @@ and `dxl-cli --probe` reproduce it.
 |---|---|
 | Device | TrimUI Smart Pro (`hwserial TG5040`), spruceOS `PLATFORM=SmartPro` |
 | SoC | Allwinner A133 `sun50iw10p1`, 4× Cortex-A53; 3 GB RAM (`free`) |
-| CPU modes | the spruceOS menu: **power-save, cores 0 and 3 only, `conservative`, 408 MHz–1.49 GHz**. `set_performance`: all four cores, `performance`, 1.8 GHz; `set_overclock`: 2.0 GHz (`spruce/scripts/platform/SmartPro.cfg`) |
-| OS | TinaLinux "Neptune", kernel 4.9.191, **glibc 2.33**, busybox 1.36.1 |
+| CPU | the spruceOS menu: **power-save, cores 0 and 3 only, `conservative`, 408 MHz–1.49 GHz**. A game started from the Ports list runs at the Ports' CPU mode, spruceOS's setting: Performance by default, all four cores, `performance`, 1.8 GHz (read throughout the package's engine's run); Overclock 2.0 GHz (`spruce/scripts/platform/SmartPro.cfg`) |
+| OS | TinaLinux "Neptune", kernel 4.9.191, **glibc 2.33**; spruceOS's busybox 1.36.1, and `/usr/bin/find` busybox 1.27.2's, which has no `-quit` |
+| PortMaster | spruceOS 4.4.2's, in `/mnt/SDCARD/Persistent/portmaster/PortMaster` (2026.12.16 after its own update); its ports in `/mnt/SDCARD/Roms/PORTS`; it installs nothing from an `autoinstall` folder. Installing a port, it writes `status` and `files` into the port's `port.json`; `deploy` sends ours over it |
 | Framebuffer | `/dev/fb0` alone (`/sys/class/graphics`); 1280x720, 32 bpp, BGRA in memory (red at bit 16), `line_length` 5120, 64 MB, found at a virtual 1280x13107; takes a 2x and 3x `yres_virtual`, pans to any page; `FBIO_WAITFORVSYNC` returns at once. A 1280x720 copy into it ~3.5 ms at power-save (`probe-fbdev-egl.c`) |
+| DRM | `/dev/dri`'s `card0` and `renderD128`, the GPU's (`pvrsrvkm`): no display |
 | EGL | 1.4, Imagination's `1.19@6345021`, OpenGL ES alone; `libEGL.so.1`, `libEGL.so`, `libGLESv2.so.2` and `libGLESv2.so` all load. Window surfaces: a NULL native window only (`{ushort w,h}` and `{int w,h}` refused, `EGL_BAD_NATIVE_WINDOW`); the surface's height not given by `eglQuerySurface`; swaps flip fb0 between pages 0 and 1, 16.6 ms apart at interval 0 and 1. Five create-draw-terminate cycles in one process draw, ~170 ms each; `dxl-cli --probe` beside a live surface works; a process killed mid-draw leaves the next drawing; the vendor SDL2 draws after all of it |
 | Consoles | `/dev/tty0`, `/dev/tty1` in text mode; no fbcon cursor control in sysfs |
 | SDL (the engine's) | vendor 2.30.8 in `/usr/trimui/lib`; video driver **`mali`**; 1280x720 @60Hz, `opengles2`; a window not full screen drawn at its size in the screen's bottom left corner, the rest black (the engine at 640x480 with `-nohard -noddraw`, read from the framebuffer) |
@@ -205,7 +252,7 @@ and `dxl-cli --probe` reproduce it.
 | Input | one pad, `event3` `"TRIMUI Player1"`, USB ids `045e:028e` (an Xbox 360 pad's), 11 keys, both sticks ±32767, triggers 0–255, a hat; besides it the power key, the audio jack and two keys (`sunxi-keyboard`). `libudev.so.1` loads |
 | Pad | to SDL `"Xbox 360 Controller"`, GUID `0300a3845e0400008e02000014010000`, with SDL's built-in mapping |
 | Pad controls | A B X Y, L1 R1, SELECT START MENU (MENU is spruceOS's), d-pad (a hat), two sticks. **L2/R2 are digital**, though mapped to axes `a2`/`a5`. **No L3/R3**: the sticks do not click, though the device reports `BTN_THUMBL` and the mapping lists `leftstick:b9`/`rightstick:b10` |
-| Storage | SD is **exFAT**: case-insensitive, no links, no meaningful permission bits |
+| Storage | SD is **exFAT**: case-insensitive, no links, no meaningful permission bits. The spruceOS app's game folder, `Roms/PORTS/DeusEx`, is the port's `deusex` (LPORT.38) |
 | Profiling | no `perf` (`CONFIG_PERF_EVENTS` off); CPU-time timers fire only on the scheduler tick, every 4 ms |
 | Pipelines | the engine's 37 Vulkan scene pipelines, at `b26be5f`: ~2.8 s to build, at start and on each change of resolution or anti-aliasing (a desktop's Radeon: under 2 ms) |
 
@@ -219,57 +266,61 @@ the menu on far stronger hardware.
 
 Port Ex Machina's
 [device probes](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/PORTING.md#device-probes),
-each one compiled against this port's sysroot, run over SSH:
-
-```sh
-# from the parent folder of Port Ex Machina's repositories
-TC=deps/toolchains/aarch64-godot-linux-gnu_sdk-buildroot-2023.08.x-4/bin/aarch64-godot-linux-gnu-gcc
-SYS=deps/sysroots/trimui-smartpro
-$TC -O2 -mcpu=cortex-a53 -std=c11 -I $SYS/include -I $SYS/include/SDL2 \
-    port-ex-machina/tools/probes/probe-vulkan-caps.c -o /tmp/probe \
-    -L $SYS/lib -lvulkan -Wl,-rpath-link,$SYS/lib -Wl,--unresolved-symbols=ignore-in-shared-libs
-deusex-launcher/trimui-smartpro/scripts/check-abi.sh --max 2.28 /tmp/probe
-# scp to the device, then: LD_LIBRARY_PATH=/usr/trimui/lib:/usr/lib:/lib ./probe
-```
-
-Pause the spruceOS menu before one that draws, or `probe-sdl.c --pad` ([gotchas](#gotchas)).
-`dxl-shots` from the host build renders every launcher screen at the device's 1280x720 on the
-big screen.
+each built with this port's toolchain against its sysroot, checked by
+`scripts/check-abi.sh --max 2.28` and run over SSH; one that links a library the sysroot lacks
+(the Vulkan loader, libstdc++) links a copy of the device's own, and runs with
+`LD_LIBRARY_PATH=/usr/trimui/lib:/usr/lib:/lib`. Pause the spruceOS menu before one that
+draws, or `probe-sdl.c --pad` ([gotchas](#gotchas)). `dxl-shots` from the host build renders
+every launcher screen at the Smart Pro's 1280x720 on the big screen.
 
 ## Verified
 
-On the device, with the launcher started through `launch.sh` on a fresh `DXL_HOME`:
+On the Smart Pro: the package deployed by `scripts/dx.sh deploy` and started from spruceOS's
+Ports list; then installed again from `DX-portmaster.zip` as a player installs it, unzipped into
+`Roms/PORTS`, and played again:
 
 | Check | Result |
 |---|---|
-| glibc ABI | the launcher references `GLIBC_2.17` and `GLIBC_2.27`, `dxl-cli` `GLIBC_2.17` only, the engine ≤ 2.27 (built at 2.28); the launcher needs libc, libm, libdl, libpthread, librt alone |
-| The first run | finds the game in `Roms/PORTS`; makes the profile on the exFAT card (as `dxl-cli --import` does), the engine's `Screenshots` a folder |
-| The first play | `Settings.json` made with Antialias Off ("Off, not MSAA4x: PowerVR Rogue GE8300 multisamples badly"), VSync off, RenderScale 0.6666667 |
+| glibc ABI | the launcher references `GLIBC_2.17`, `2.27` and `2.28`, `dxl-cli` `2.17` and `2.28`, the engine at most `2.27` (built at 2.28): `port.json`'s `min_glibc`, 2.28 |
+| `pm-check.sh` | passes the package |
+| The first run | finds the game in `ports/deusex/gamedata`; makes the profile in `conf` on the exFAT card, which an install over it keeps |
+| Playing | Liberty Island with the pad's Modern layout: moving, looking, firing, the menus, DXController's among them; music and effects (the owner's run) |
+| Saves | a save made, the game quit from its menu back to Home and on to the Ports list, the save loaded at the next start |
+| Select+Start | PortMaster's exit combo: the engine ended at once, Recovery saying how (LPORT.36) |
+| The CPU | spruceOS's Ports mode, Performance: cores 0–3, `performance`, 1.8 GHz throughout the engine's run |
+| The engine | Vulkan on the GE8300, full screen at 1280x720; `Settings.json` with Antialias Off, RenderScale 0.6666667 |
+| The Brick | the launcher full screen and whole at 1024x768, the d-pad driving it; the engine full screen at 1024x768 on Vulkan, Liberty Island drawn, with sound (the owner's look) |
+| `scripts/dx.sh deploy` | sends only the changed files, keeps the previous copies; every file's checksum matches |
+
+With the spruceOS app this branch began from, its launcher and engine these, but for the CPU
+modes, started through the app's `launch.sh` on a fresh `DXL_HOME`:
+
+| Check | Result |
+|---|---|
 | The window | the big screen through the driver, `opengles2` with VSync, the pad's hints from the first frame; its EGL gone before the game, back for Recovery; fb0 at page 0 as it quits |
 | Vulkan and OpenGL ES | Liberty Island drawn on both, through the launcher |
 | Full screen alone | a fresh `DXL_HOME`'s profile whose `DeusEx.ini` asks for a window, played by `dxl-cli --play`: full screen at 1280x720 on Vulkan, the launcher's log saying it set it |
-| CPU mode | Overclock (cores 0–3, 2.0 GHz) while the engine runs, the hook's lines in `last-run.log`; power-save restored after, a SIGKILLed engine's too, Recovery then up |
 | Descriptors | the engine holds none of the launcher's: its fonts not among them |
 | A second start | handed to the running launcher, which takes its line |
 | The launcher while a game runs | 17 MB resident, no CPU; up in ~1 s |
-| `dxl-cli --probe` | the GPU [as measured](#the-device-as-measured), in 0.5 s |
-| `scripts/dx.sh deploy` | sends only the changed files, keeps the previous copies; every file's checksum matches |
+| `dxl-cli --probe` | the GPU [as measured](#the-smart-pro-as-measured), in 0.5 s |
 | [A profile](#measuring) | the engine as the launcher starts it, on Vulkan, OpenGL ES and Software ([performance](#performance)) |
-| [spruceOS's interruptions](#spruceoss-interruptions) | the app started as the menu starts it; the warning's level set above the battery's, in a game and in the menu; MENU tapped and held, its key written on `event3`; `save_poweroff.sh`'s own steps up to its kill, timed (1.35–1.38 s from the lock, in a game), and its kill by hand after its lock: at that gap, the game's whole end done first (the inis written 1.26 s after the lock); made as the launcher was stopped, the kill taking the watch and the launcher's shell, the launcher and the engine ending as they would (`LastRun.ini` clean, no `Running.ini`); the watch 3 CPU ticks in 72 s |
 | Face buttons by place | the pad's bottom one `Joy1`, its right one `Joy2`, in the engine's key log, as the engine before the SDL2 window took them by place; a Nintendo Switch Pro Controller made by `uinput` (`057e:2009`, version `0x8111`, the kernel driver's codes), the pad its own (`SDL_GAMECONTROLLER_IGNORE_DEVICES`): bottom `Joy1`, right `Joy2`, left `Joy3`, top `Joy4` |
 
 ## Performance
 
-Liberty Island's level start (`01_NYC_UNATCOIsland.dx`) unless a row names another map;
-Overclock; milliseconds a frame, averaged over 60 frames, measured with the profiling hooks at
-the engine each row names: `503e90d`, `590635b`, `a8c47c3` and `cfb396b` with every pawn
-thinking, `15392c0` with Distant AI on, an option of that engine's: far pawns skipping their
-thinking. `cfb396b` is measured with both toolchains, the same engine and launcher: Bootlin's
-GCC 10.3 (glibc 2.33) and the SDK's GCC 13.2 (2.28), [the toolchain](#the-toolchains).
-`b26be5f`, `aea5d4c`, `4de67a5` and `c7ac0a3` with every pawn thinking and the SDK's GCC;
-`aea5d4c` and `4de67a5` differ only in the light map pages' borders, which Battery Park's thin
-maps under its fire feel. `590635b`'s second row has Surreal Engine's one pass of detail texture
-in place of `D3DDrv`'s three bands, which sample it only nearer than 380 units.
+Liberty Island's level start (`01_NYC_UNATCOIsland.dx`) unless a row names another map; at
+spruceOS's Overclock, 2.0 GHz, as the app this branch began from set it (the Ports' CPU mode is
+Performance, 1.8 GHz, unless the player changes it: [the CPU](#the-smart-pro-as-measured));
+milliseconds a frame, averaged over 60 frames, measured with the profiling hooks at the engine
+each row names: `503e90d`, `590635b`, `a8c47c3` and `cfb396b` with every pawn thinking,
+`15392c0` with Distant AI on, an option of that engine's: far pawns skipping their thinking.
+`cfb396b` is measured with both toolchains, the same engine and launcher: Bootlin's GCC 10.3
+(glibc 2.33) and the SDK's GCC 13.2 (2.28), [the toolchain](#the-toolchains). `b26be5f`,
+`aea5d4c`, `4de67a5` and `c7ac0a3` with every pawn thinking and the SDK's GCC; `aea5d4c` and
+`4de67a5` differ only in the light map pages' borders, which Battery Park's thin maps under its
+fire feel. `590635b`'s second row has Surreal Engine's one pass of detail texture in place of
+`D3DDrv`'s three bands, which sample it only nearer than 380 units.
 
 | Engine | Renderer, resolution | FPS | Frame | Tick | Render CPU | GPU wait |
 |---|---|---|---|---|---|---|
@@ -382,19 +433,23 @@ and, for fullscreen,
 Build the engine with the frame-time hooks (`tools/perf/perf.sh on` applies DXEngine's
 `tools/perf/perf-instrumentation.patch`;
 [the profiling hooks](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/ENGINE.md#the-profiling-hooks)),
-deploy, and run `scripts/dx.sh profile trimui-smartpro [seconds] [label] [cpu] [turn] [map]`.
-That runs [`tools/profile-map.sh`](tools/profile-map.sh) on the device (its header documents the
+deploy, and run `scripts/dx.sh profile portmaster [seconds] [label] [turn] [map]`. That runs
+[`tools/profile-map.sh`](tools/profile-map.sh) on the Smart Pro (its header documents the
 arguments, `SHOT`, `SAMPLE` and `DXE_PERF_DETAIL`) and brings back
-`build/trimui-smartpro/profile/perf-<label>.log`: the frame split into input, tick, render CPU,
+`build/portmaster/profile/perf-<label>.log`: the frame split into input, tick, render CPU,
 GPU wait, lightmaps and texture uploads, the render CPU by section, the visibility pass by part,
 and the time under script calls.
 
 The script starts the engine as the launcher does for the profile in use (its command line
-`dxl-cli --print-command`'s, `--url=<map>` added) and applies `launcher.ini`'s CPU mode through
-`port-hooks.sh`, as a launch does. It uses the profile's own `Settings.json` and switches
-nothing: check the log's `settings:` line (renderer, anti-aliasing, render scale) before taking
-a run as native (one at 0.6666667 is an 853x480 run, whatever its label). For another renderer
-or resolution, set it there for the run and put the owner's value back after.
+`dxl-cli --print-command`'s, `--url=<map>` added), in the package's folder. It uses the
+profile's own `Settings.json` and switches nothing: check the log's `settings:` line (renderer,
+anti-aliasing, render scale) before taking a run as native (one at 0.6666667 is an 853x480 run,
+whatever its label). For another renderer or resolution, set it there for the run and put the
+owner's value back after. It leaves the CPU as it finds it, the log's `cpu:` line saying what
+the run had: over SSH that is the spruceOS menu's power-save, two cores, not the Ports' mode a
+game started from the list gets. For a run as the game plays, pause the menu (`kill -STOP`
+`principal.sh` and `MainUI`, which put power-save back) and set the four cores, the governor
+and the clock as the Ports' mode does, then put both back.
 
 `SAMPLE=1` also brings back samples of the main thread's CPU (4 ms apart) and the engine that
 made them, for
@@ -402,10 +457,10 @@ made them, for
 
 ```sh
 # from the parent folder of Port Ex Machina's repositories
-SAMPLE=1 port-ex-machina/scripts/dx.sh profile trimui-smartpro 90 mylabel
+SAMPLE=1 port-ex-machina/scripts/dx.sh profile portmaster 90 mylabel
 NM=deps/toolchains/aarch64-godot-linux-gnu_sdk-buildroot-2023.08.x-4/bin/aarch64-godot-linux-gnu-nm \
-    DXEngine/tools/perf/sample-report.py build/trimui-smartpro/profile/samples-mylabel \
-    build/trimui-smartpro/profile/samples-mylabel.engine --sysroot deps/sysroots/trimui-smartpro \
+    DXEngine/tools/perf/sample-report.py build/portmaster/profile/samples-mylabel \
+    build/portmaster/profile/samples-mylabel.engine --sysroot deps/sysroots/portmaster \
     --root ULevel::Tick
 ```
 
@@ -432,18 +487,21 @@ A profile stops the engine with SIGKILL; started without the launcher, it leaves
   first. Use tar over SSH: `ssh spruce@<device> 'cd <dir> && tar cf - <files>' | tar xf -`.
 - **busybox has no `timeout` and no `nohup`.** Use `setsid` with all three fds redirected, or
   SSH hangs waiting on the pipes.
-- **busybox's `pgrep` matches `argv[0]`, its path and all**: `pgrep -x deusex-launcher` finds
-  nothing started as `./deusex-launcher`; `pgrep 'deusex-launcher$'` finds it, as procps's
-  does on the desktop. **ash's `read -t` takes whole seconds**: `read -t 0.2` fails at once
+- **busybox's `pgrep` matches `argv[0]`, its path and all**: `pgrep -x deusex.aarch64` finds
+  nothing started as `./deusex.aarch64`; `pgrep 'deusex.aarch64$'` finds it, as procps's does
+  on the desktop. **ash's `read -t` takes whole seconds**: `read -t 0.2` fails at once
   (`invalid timeout`), so a loop waiting on it spins.
+- **A firmware's `find` may be busybox's**: spruceOS's `/usr/bin/find` is 1.27.2's, with no
+  `-quit` and none of GNU's own options; `Deus Ex.sh` uses none (`test_pmscript` fails one).
 - **A spruceOS message waiting for a button** (`acknowledge`) takes a press only when it is the
   last line its `getevent` wrote, and the sticks' noise is some 90 lines a second on `event3`:
   most presses are missed. Press again.
 - **The screen is seen over SSH only by dumping the framebuffer**: the page shown is at the
-  pan's line (`/sys/class/graphics/fb0/pan`, `x,y`; EGL flips between 0 and 720), so
-  `dd if=/dev/fb0 bs=5120 skip=<y> count=720`, gzip it to copy, and decode it as BGRA
-  (`magick -size 1280x720 -depth 8 bgra:frame -alpha off`). `SHOT=<seconds>` keeps the first
-  page mid-profile: while a game runs, both pages hold whole frames a frame apart (five dumps on
-  Liberty Island apart in 0.04% to 0.05% of their pixels), and the pan flips during the
-  second's read, so the shot is the frame shown or its neighbour; a still screen's pages are
-  the same.
+  pan's line (`/sys/class/graphics/fb0/pan`, `x,y`; EGL flips between 0 and the panel's
+  height), so on the Smart Pro `dd if=/dev/fb0 bs=5120 skip=<y> count=720`, gzip it to copy,
+  and decode it as BGRA (`magick -size 1280x720 -depth 8 bgra:frame -alpha off`); on the Brick
+  the stride is 4096 and the panel 1024x768 (`/sys/class/graphics/fb0/stride`). `SHOT=<seconds>`
+  keeps the first page mid-profile: while a game runs, both pages hold whole frames a frame
+  apart (five dumps on Liberty Island apart in 0.04% to 0.05% of their pixels), and the pan
+  flips during the second's read, so the shot is the frame shown or its neighbour; a still
+  screen's pages are the same.

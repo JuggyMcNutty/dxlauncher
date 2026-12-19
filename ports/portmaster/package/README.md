@@ -13,8 +13,14 @@ installed on a PC. Copy these folders of the installed game into `ports/deusex/g
 At the first start DXLauncher finds the game there: choose it, then the defaults, and play.
 DXLauncher keeps its profiles, saves, screenshots and logs in `ports/deusex/conf`.
 
-Coming from the spruceOS app (`App/DeusEx`): copy what is in `Saves/DXLauncher` into
-`Roms/PORTS/deusex/conf` before the first start, and your profiles and saves come along.
+On spruceOS a missing game shows no message: Deus Ex just does not start. Its speed is
+spruceOS's own CPU Mode for Ports (Performance unless you change it; Overclock is faster).
+
+Coming from the spruceOS app (`App/DeusEx`): on the card, which ignores letter case, the app's
+game folder `Roms/PORTS/DeusEx` is this port's own folder. Copy or move its six folders into
+its `gamedata`, and what is in `Saves/DXLauncher` into its `conf`, before the first start, and
+your profiles and saves come along. Uninstalling Deus Ex in PortMaster deletes that whole
+folder, with the game and saves in it.
 
 ### Controls
 
@@ -62,4 +68,5 @@ is in `licenses/`.
 
 ### Testing
 
-Not yet run on a device.
+Run on: the TrimUI Smart Pro (spruceOS 4.4.2's PortMaster, 1280x720) and the TrimUI Brick
+(spruceOS 4.2.0, 1024x768; it has no sticks, so the game was started and drawn, not played).
