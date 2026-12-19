@@ -97,8 +97,13 @@ endif()
 
 dxl_dep(sdl3)
 set(dxl_sdl3_version ${dep_version})
+# Its build folder apart from its source's, never beside it as
+# <source>-build: SDL's CMake files group every source whose path begins
+# with the source folder's as the folder's own, SDL_revision.h too, which
+# SDL writes into the build folder, and CMake 4.5 refuses such a group.
 ExternalProject_Add(dep_sdl3
     URL "${dep_file}" URL_HASH SHA256=${dep_sha256}
+    BINARY_DIR "${CMAKE_CURRENT_BINARY_DIR}/dep_sdl3-prefix/build"
     CMAKE_COMMAND ${dxl_dep_cmake}
     CMAKE_ARGS ${dxl_dep_args}
         -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_TEST_LIBRARY=OFF
