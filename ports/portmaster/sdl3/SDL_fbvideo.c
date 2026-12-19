@@ -244,6 +244,15 @@ static SDL_VideoDevice *FB_Create(void)
     SDL_VideoDevice *device;
     SDL_VideoData *data;
 
+    /* This driver is the TrimUI handhelds' alone: fb0 and the PowerVR EGL's
+     * NULL window system. SDL tries it first (PRIVATE_bootstrap), and a
+     * firmware drawn by KMSDRM or a Wayland compositor may have a DRM card and
+     * fb0 as the TrimUI handhelds do: where PowerVR's NULL window system is
+     * not, or a Wayland display is, it declines for SDL's own drivers. */
+    if (access("/usr/lib/libpvrNULL_WSEGL.so", F_OK) != 0 || SDL_getenv("WAYLAND_DISPLAY")) {
+        SDL_SetError("fbdev: no PowerVR NULL window system here");
+        return NULL;
+    }
     if (access("/dev/fb0", R_OK | W_OK) != 0) {
         return NULL;
     }
