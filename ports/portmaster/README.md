@@ -500,6 +500,10 @@ A profile stops the engine with SIGKILL; started without the launcher, it leaves
   (`invalid timeout`), so a loop waiting on it spins.
 - **A firmware's `find` may be busybox's**: spruceOS's `/usr/bin/find` is 1.27.2's, with no
   `-quit` and none of GNU's own options; `Deus Ex.sh` uses none (`test_pmscript` fails one).
+- **spruceOS 4.2.0's SSH runs a command without a shell** (the Brick's:
+  `spruce/bin/SSH/dropbear-wrapper.sh` `exec`s it): a loop, `;`, `&&` or a variable fails
+  (`for: not found`), so `deploy` stops at "no ports folder found". A script on `sh -s`'s input
+  runs; spruceOS 4.4.2's, the Smart Pro's, takes either.
 - **A spruceOS message waiting for a button** (`acknowledge`) takes a press only when it is the
   last line its `getevent` wrote, and the sticks' noise is some 90 lines a second on `event3`:
   most presses are missed. Press again.
