@@ -199,6 +199,45 @@ static void test_list(void) {
     dxl_fs_remove_tree(dir);
 }
 
+/* The room asked before anything is written: the game's bytes, no fewer;
+ * and the volume's free bytes told. */
+static void test_fits(void) {
+    char exe[700], dest[700], want[1400];
+    scratch();
+    CHECK_INT(iw_deus_ex(at(exe, sizeof exe, "setup_deus_ex.exe"), 0, NULL), 0);
+    at(dest, sizeof dest, "Deus Ex");
+    dxl_installer in;
+    dxl_err e;
+    CHECK_INT(dxl_installer_open(exe, &in, &e), 0);
+    CHECK_INT(dxl_installer_fits(&in, dest, in.bytes, &e), 0);
+    CHECK_INT(dxl_installer_fits(&in, dest, in.bytes - 1, &e), -1);
+    snprintf(want, sizeof want, "there is not room for it in %s: 0 MB are free there, and the game's files are 1 MB",
+             dest);
+    CHECK_STR(dxl_err_msg(&e), want);
+    unsigned long long room = 0;
+    CHECK_INT(dxl_fs_free_space(dir, &room), 0);
+    CHECK(room > 0);
+    CHECK_INT(dxl_fs_free_space(dest, &room), -1);   /* not there yet */
+    dxl_installer_free(&in);
+    dxl_fs_remove_tree(dir);
+}
+
+/* A folder the player chose: the game into it when it is empty, else into
+ * Deus Ex in it. */
+static void test_dest_in(void) {
+    char p[700], want[700];
+    scratch();
+    char *got = dxl_installer_dest_in(dir);
+    CHECK_STR(got, dir);
+    free(got);
+    FILE *f = fopen(at(p, sizeof p, "notes.txt"), "wb");
+    fclose(f);
+    got = dxl_installer_dest_in(dir);
+    CHECK_STR(got, at(want, sizeof want, "Deus Ex"));
+    free(got);
+    dxl_fs_remove_tree(dir);
+}
+
 /* GOG's own: each unpacked whole and its build known. */
 static void test_gog(void) {
     char *exes[8];
@@ -244,5 +283,7 @@ TEST_MAIN_BEGIN
         RUN(test_refused);
         RUN(test_damaged);
         RUN(test_list);
+        RUN(test_fits);
+        RUN(test_dest_in);
     }
 TEST_MAIN_END

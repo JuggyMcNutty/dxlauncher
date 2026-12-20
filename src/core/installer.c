@@ -399,6 +399,38 @@ static int move_up(const char *stage, const char *dest, dxl_err *err) {
 
 /* Whether dest can take the game: no game in it, nor a folder or file of
  * the game's names. */
+int dxl_installer_fits(const dxl_installer *in, const char *dest, unsigned long long room, dxl_err *err) {
+    if (room >= in->bytes) return 0;
+    dxl_err_set(err, "there is not room for it in %s: %llu MB are free there, and the game's files are %llu MB", dest,
+                room / 1000000, (unsigned long long)(in->bytes + 999999) / 1000000);
+    return -1;
+}
+
+char *dxl_installer_dest_in(const char *dir) {
+    DIR *d = opendir(dir);
+    int empty = d != NULL;
+    for (struct dirent *e; empty && (e = readdir(d));)
+        if (strcmp(e->d_name, ".") && strcmp(e->d_name, "..")) empty = 0;
+    if (d) closedir(d);
+    return empty ? dxl_xstrdup(dir) : dxl_path_join(dir, "Deus Ex");
+}
+
+/* dest, or the nearest folder above it that is there: the one whose volume
+ * dest is made on (caller frees). */
+static char *nearest_folder(const char *dest) {
+    char *p = dxl_xstrdup(dest);
+    while (!dxl_path_is_dir(p)) {
+        char *up = dxl_path_dirname(p);
+        if (!strcmp(up, p)) {
+            free(up);
+            break;
+        }
+        free(p);
+        p = up;
+    }
+    return p;
+}
+
 static int room_for(const dxl_installer *in, const char *dest, dxl_err *err) {
     dxl_install have;
     dxl_install_check(dest, &have);
@@ -431,6 +463,11 @@ int dxl_installer_unpack(const dxl_installer *in, const char *dest, dxl_unpack_p
         return -1;
     }
     if (room_for(in, dest, err) != 0) return -1;
+    unsigned long long room;
+    char *on = nearest_folder(dest);
+    int told = dxl_fs_free_space(on, &room) == 0;
+    free(on);
+    if (told && dxl_installer_fits(in, dest, room, err) != 0) return -1;
     char *stage = dxl_path_join(dest, STAGE);
     dxl_fs_remove_tree(stage);   /* an unpack's cut short before */
     if (dxl_path_mkdirs(stage) != 0) {

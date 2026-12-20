@@ -11,7 +11,8 @@
  * (__redist). Two files of one path: the later, as installing them would
  * leave it.
  *
- * Where: a folder holding no game, made when it is not there. The files go
+ * Where: a folder holding no game, made when it is not there, on a volume
+ * with room for the game. The files go
  * into <dest>/.dxl-unpacking, are checked as an install (core/install.h),
  * then moved up into dest: dest has the whole game or none of it, the
  * installer's own files beside it -- PortMaster's gamedata, where the
@@ -52,10 +53,20 @@ int dxl_installer_list(const char *dir, char **out, int max);
  * Nonzero stops it. */
 typedef int (*dxl_unpack_progress)(void *ctx, int files, int files_total, long long bytes, long long bytes_total);
 
+/* Whether in's game fits where dest is, room the bytes free there
+ * (platform/fs.h's dxl_fs_free_space): 0, or -1 with why. */
+int dxl_installer_fits(const dxl_installer *in, const char *dest, unsigned long long room, dxl_err *err);
+
+/* Where the game goes when the player chooses the folder dir for it: dir
+ * itself when it holds nothing, else a folder Deus Ex in it (caller
+ * frees). */
+char *dxl_installer_dest_in(const char *dir);
+
 /* in's game written into dest (progress may be NULL): 0; 1 when progress
  * stopped it; -1 with why -- dest holds a game, or a folder or file of the
- * game's name already, or a file could not be written ("No space left on
- * device"), or the installer is damaged. Stopped or failed, nothing of the
+ * game's name already, or there is not room for it there (asked before
+ * anything is written), or a file could not be written ("No space left
+ * on device"), or the installer is damaged. Stopped or failed, nothing of the
  * game is left in dest, and dest is gone again when it was made for it. */
 int dxl_installer_unpack(const dxl_installer *in, const char *dest, dxl_unpack_progress progress, void *ctx,
                          dxl_err *err);
