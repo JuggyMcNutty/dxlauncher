@@ -31,6 +31,7 @@ set(DXL_PORT_DEPS "${DXL_PORT_DEPS_DEFAULT}" CACHE STRING
     "Where SDL3, SDL3_ttf and libxmp come from: auto, system or vendored (cmake/deps.cmake)")
 include("${DXL_ROOT}/cmake/deps.cmake")
 include("${DXL_ROOT}/cmake/sqlite.cmake")
+include("${DXL_ROOT}/cmake/decoders.cmake")
 include("${DXL_ROOT}/cmake/dxcontroller.cmake")
 
 function(dxl_check_abi target)
@@ -55,8 +56,8 @@ endif()
 # core -- no SDL: the original's command-line rules, inis, decision and
 # crash sentinel, kept from main's launcher; Settings.json, the pad's
 # bindings and the renderer list, the Smart Pro's; and DXLauncher's own: its
-# folders, profiles, the game's builds and installs, the engine's command
-# line, the last run. docs/LAUNCHER.md. With it, the platform's calls it
+# folders, profiles, the game's builds and installs, GOG's installer
+# unpacked, the engine's command line, the last run. docs/LAUNCHER.md. With it, the platform's calls it
 # makes where POSIX and Windows differ: the file system (platform/fs.h),
 # where an app keeps its own files (platform/folders.h), the single
 # instance (platform/instance.h), waits on it (platform/wait.h), and
@@ -111,8 +112,9 @@ add_library(dxl_core STATIC
     src/platform/posix/os.c
 )
 target_include_directories(dxl_core PUBLIC src)
-# SQLite for Lutris' games database (cmake/sqlite.cmake).
-target_link_libraries(dxl_core PUBLIC m dxl_sqlite)
+# SQLite for Lutris' games database (cmake/sqlite.cmake); the LZMA SDK's and
+# zlib's decoders for GOG's installer (cmake/decoders.cmake).
+target_link_libraries(dxl_core PUBLIC m dxl_sqlite dxl_lzma dxl_zlib)
 
 # What is the platform's: what ends a start from outside
 # (platform/startup.h), the processes the launcher starts, the game among
