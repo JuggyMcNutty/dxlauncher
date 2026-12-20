@@ -102,9 +102,12 @@ static void list_installers(dxl_shell *s) {
     for (int i = 0; i < s->installer_count; i++) free(s->installers[i]);
     s->installer_count = 0;
     const char *home = dxl_fs_home();
-    char *places[4];
+    char *places[5];
     int n = 0;
     if (s->run->opt.game) places[n++] = dxl_xstrdup(s->run->opt.game);
+#ifdef __ANDROID__
+    places[n++] = dxl_xstrdup("/storage/emulated/0/Download");   /* where the device's browser saves */
+#endif
     if (home) {
         places[n++] = dxl_path_join(home, "Downloads");
         places[n++] = dxl_path_join(home, "Download");
@@ -309,7 +312,13 @@ void dxl_shell_unpack_offer(dxl_shell *s, const char *path) {
      * gamedata), and no other; else Deus Ex beside it, another the
      * player's to choose. */
     s->unpack_fixed = given_folder(s, dir);
+#ifdef __ANDROID__
+    /* Android's own: Games/DeusEx on the shared storage, where the finder
+     * looks first (core/finder_places_android.c). */
+    s->unpack_to = s->unpack_fixed ? dxl_xstrdup(dir) : dxl_xstrdup("/storage/emulated/0/Games/DeusEx");
+#else
     s->unpack_to = s->unpack_fixed ? dxl_xstrdup(dir) : dxl_path_join(dir, "Deus Ex");
+#endif
     free(dir);
     /* Unpacked there before: that game. */
     dxl_install in;
