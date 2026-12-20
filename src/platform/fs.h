@@ -99,5 +99,8 @@ char *dxl_fs_temp_dir(void);
 int   dxl_fs_set_mtime(const char *path, long long when);
 /* A file, or a folder and all in it; 0 when nothing is left there. */
 int   dxl_fs_remove_tree(const char *path);
+/* The bytes free to this user on the volume the folder path is on: 0, or
+ * -1 when the system does not tell. */
+int   dxl_fs_free_space(const char *path, unsigned long long *bytes);
 
 #endif

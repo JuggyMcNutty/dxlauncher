@@ -34,6 +34,7 @@ include("${DXL_ROOT}/ports/${DXL_PORT}/port.cmake")
 set(DXL_PORT_DEPS "${DXL_PORT_DEPS_DEFAULT}" CACHE STRING
     "Where SDL3, SDL3_ttf and libxmp come from: auto, system or vendored (cmake/deps.cmake)")
 include("${DXL_ROOT}/cmake/deps.cmake")
+include("${DXL_ROOT}/cmake/decoders.cmake")
 include("${DXL_ROOT}/cmake/dxcontroller.cmake")
 
 function(dxl_check_abi target)
@@ -105,6 +106,9 @@ add_library(dxl_core STATIC
     src/core/ico.c
     src/core/gamedb.c
     src/core/install.c
+    src/core/decode.c
+    src/core/inno.c
+    src/core/installer.c
     src/core/mods.c
     src/core/profile.c
     src/core/engine_args.c
@@ -134,7 +138,8 @@ add_library(dxl_core STATIC
     src/platform/${DXL_OS}/os.c
 )
 target_include_directories(dxl_core PUBLIC src)
-target_link_libraries(dxl_core PUBLIC m)
+# The LZMA SDK's and zlib's decoders for GOG's installer (cmake/decoders.cmake).
+target_link_libraries(dxl_core PUBLIC m dxl_lzma dxl_zlib)
 if(WIN32)
     # Known Folders, links and the registry; the shell's paths.
     target_link_libraries(dxl_core PUBLIC shell32 ole32 uuid advapi32 shlwapi)

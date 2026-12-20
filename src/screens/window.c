@@ -110,6 +110,26 @@ typedef struct {
     int            rc;
 } make_job;
 
+/* The game unpacked from GOG's installer, in its worker (core/installer.h's
+ * dxl_installer_unpack), from the shell's installer, read, which the page
+ * leaves be meanwhile: its progress under its lock, an event telling the
+ * window each time it has taken the last. The window stops it and waits on
+ * it as it closes; stopped, it leaves nothing of the game. */
+typedef struct {
+    SDL_Thread          *thread;
+    SDL_Mutex           *lock;
+    SDL_AtomicInt        done;
+    atomic_int           stop;
+    int                  told;     /* an event on its way, not taken yet */
+    Uint32               event;
+    int                  files, files_total;
+    long long            bytes, bytes_total;
+    const dxl_installer *in;
+    char                *dest;
+    dxl_err              err;
+    int                  rc;
+} unpack_job;
+
 /* One folder of the browser's read, in its worker (dxl_browser_read): a
  * folder on a network mount that does not answer holds it, not the window,
  * which lets go of it for another or as it closes; freed by the last of the
@@ -198,6 +218,8 @@ struct dxl_window {
      * browser's read. */
     make_job      *make;
     list_job      *list;
+    /* The game unpacked from GOG's installer, in its worker; NULL for none. */
+    unpack_job    *unpack;
     /* Mods' audit of a mod's natives, in its worker; NULL for none. */
     audit_job     *audit;
 
@@ -734,6 +756,107 @@ static void make_stop(dxl_window *w) {
     make_free(j);
     w->shell.copying = 0;
     dxl_log("the profile's copy: given up, the window closing");
+}
+
+/* ---- the game unpacked from GOG's installer ------------------------------ */
+
+static int unpack_told(void *ctx, int files, int files_total, long long bytes, long long bytes_total) {
+    unpack_job *j = ctx;
+    SDL_LockMutex(j->lock);
+    j->files = files;
+    j->files_total = files_total;
+    j->bytes = bytes;
+    j->bytes_total = bytes_total;
+    if (!j->told) {
+        SDL_Event e;
+        SDL_zero(e);
+        e.type = j->event;
+        SDL_PushEvent(&e);
+        j->told = 1;
+    }
+    SDL_UnlockMutex(j->lock);
+    return atomic_load(&j->stop);
+}
+
+static int SDLCALL unpack_main(void *p) {
+    unpack_job *j = p;
+    j->rc = dxl_installer_unpack(j->in, j->dest, unpack_told, j, &j->err);
+    SDL_SetAtomicInt(&j->done, 1);
+    SDL_Event e;
+    SDL_zero(e);
+    e.type = j->event;
+    SDL_PushEvent(&e);
+    return 0;
+}
+
+static void unpack_free(unpack_job *j) {
+    SDL_DestroyMutex(j->lock);
+    free(j->dest);
+    free(j);
+}
+
+static int start_unpack(dxl_shell *s) {
+    dxl_window *w = s->window;
+    if (w->unpack) return 0;
+    if (!s->has_unpack) return -1;
+    unpack_job *j = dxl_xmalloc(sizeof *j);
+    memset(j, 0, sizeof *j);
+    atomic_init(&j->stop, 0);
+    j->event = w->job_event;
+    j->lock = SDL_CreateMutex();
+    j->in = &s->unpack;
+    j->dest = dxl_xstrdup(s->unpack_to);
+    j->thread = j->lock ? SDL_CreateThread(unpack_main, "dxl-unpack", j) : NULL;
+    if (!j->thread) {
+        dxl_log("no thread for the unpack (%s): it is done now", SDL_GetError());
+        unpack_free(j);
+        return -1;
+    }
+    w->unpack = j;
+    s->unpacking = 1;
+    s->unpack_files = 0;
+    s->unpack_bytes = 0;
+    s->unpack_files_total = (int)s->unpack.files;
+    s->unpack_bytes_total = (long long)s->unpack.bytes;
+    return 0;
+}
+
+static void cancel_unpack(dxl_shell *s) {
+    dxl_window *w = s->window;
+    if (w->unpack) atomic_store(&w->unpack->stop, 1);
+}
+
+/* The unpack's progress, and once it is done its end, to the page. */
+static void unpack_collect(dxl_window *w) {
+    unpack_job *j = w->unpack;
+    if (!j) return;
+    SDL_LockMutex(j->lock);
+    w->shell.unpack_files = j->files;
+    w->shell.unpack_bytes = j->bytes;
+    if (j->files_total) {
+        w->shell.unpack_files_total = j->files_total;
+        w->shell.unpack_bytes_total = j->bytes_total;
+    }
+    j->told = 0;
+    SDL_UnlockMutex(j->lock);
+    if (!SDL_GetAtomicInt(&j->done)) return;
+    SDL_WaitThread(j->thread, NULL);
+    w->unpack = NULL;
+    dxl_shell_unpacked(&w->shell, j->rc ? dxl_err_msg(&j->err) : NULL, j->rc == 1);
+    unpack_free(j);
+}
+
+/* The window going while the game is unpacked: stopped and waited for,
+ * which leaves nothing of the game. */
+static void unpack_stop(dxl_window *w) {
+    unpack_job *j = w->unpack;
+    if (!j) return;
+    w->unpack = NULL;
+    atomic_store(&j->stop, 1);
+    SDL_WaitThread(j->thread, NULL);
+    unpack_free(j);
+    w->shell.unpacking = 0;
+    dxl_log("the unpack: given up, the window closing");
 }
 
 /* ---- the folder browser's read -------------------------------------------- */
@@ -1369,6 +1492,8 @@ static int open_window(dxl_window *w, dxl_run *r) {
     s->start_browse = start_browse;
     s->start_make = start_make;
     s->cancel_make = cancel_make;
+    s->start_unpack = start_unpack;
+    s->cancel_unpack = cancel_unpack;
     s->set_big = set_big;
     s->desktop_entry = entry_state(r->session.xdg.data_home);
     return 0;
@@ -1409,6 +1534,7 @@ static void handle(dxl_window *w, const SDL_Event *e) {
         find_collect(w);
         browse_collect(w);
         make_collect(w);
+        unpack_collect(w);
         list_collect(w);
         audit_collect(w);
     }
@@ -1500,6 +1626,7 @@ static int view(void *ctx, dxl_run *r, dxl_view which) {
     }
     listen_stop(w);
     make_stop(w);
+    unpack_stop(w);
     dxl_shell_leave(s);
     /* Play: the music faded as the window goes. */
     if (s->result == 1 && s->audio) {

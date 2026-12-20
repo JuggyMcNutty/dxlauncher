@@ -22,6 +22,33 @@ Windows has none of them: they are built into the programs from the sources `cma
 pins, and with them [FreeType](https://freetype.org), under the FreeType License: portions of
 this software are copyright © 2026 The FreeType Project (www.freetype.org). All rights reserved.
 
+GOG's installer is unpacked with the LZMA and LZMA2 decoders of the
+[LZMA SDK](https://www.7-zip.org/sdk.html), which Igor Pavlov has put in the public domain,
+and the inflate of [zlib](https://zlib.net), under the zlib licence below, both built into the
+programs from the archives `cmake/deps.lock` pins. The installer's layout is read as
+[innoextract](https://constexpr.org/innoextract/) (Daniel Scharrer's, the zlib licence) reads
+it, in our own words; none of its code is in DXLauncher.
+
+zlib's notice:
+
+> (C) 1995-2026 Jean-loup Gailly and Mark Adler
+>
+> This software is provided 'as-is', without any express or implied
+> warranty. In no event will the authors be held liable for any damages
+> arising from the use of this software.
+>
+> Permission is granted to anyone to use this software for any purpose,
+> including commercial applications, and to alter it and redistribute it
+> freely, subject to the following restrictions:
+>
+> 1. The origin of this software must not be misrepresented; you must not
+>    claim that you wrote the original software. If you use this software
+>    in a product, an acknowledgment in the product documentation would be
+>    appreciated but is not required.
+> 2. Altered source versions must be plainly marked as such, and must not be
+>    misrepresented as being the original software.
+> 3. This notice may not be removed or altered from any source distribution.
+
 libxmp-lite's notice:
 
 > Extended Module Player Lite
