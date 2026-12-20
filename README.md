@@ -78,6 +78,13 @@ connected, its layout. The game's settings, keys and saves are copied into the p
 Home: Continue on the latest save, Play, Multiplayer, Saves, Screenshots, Settings, Profiles,
 About and Quit.
 
+**GOG's installer instead of the game.** With no Windows to run it on, give DXLauncher GOG's
+offline installer itself, `setup_deus_ex_*.exe`: The game lists it when it is in `~/Downloads`,
+`~/Download` or your home folder, and **Browse...** or **The system's dialog...** to its folder
+offers it too. Its page unpacks the game into `Deus Ex` beside it, or **Another folder...**,
+once it has checked there is room, and leaves the installer as it is; no Wine or innoextract is
+needed ([GOG's installer](docs/LAUNCHER.md#the-first-run)).
+
 **In the launcher:**
 
 | | Keyboard | Pad |
@@ -181,6 +188,8 @@ four `dxlauncher` folders About names, which hold your profiles and saves: by de
   Heroic's, Lutris' and Bottles' folders and the Wine prefixes where there are any; or it is
   shown the folder. Nothing in the game's folder is written but an ini a command line names
   (`INI=`, `USERINI=`).
+- **GOG's installer**: given GOG's offline installer, `setup_deus_ex_*.exe`, it unpacks the game
+  itself, with no Windows, Wine or innoextract.
 - **Profiles**: one for each way of playing, with its own settings, keys, controller, saves and
   screenshots; made, copied, renamed, or deleted to the trash (for good, if you say so, where
   no trash can be made).
