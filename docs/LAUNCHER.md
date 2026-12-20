@@ -622,8 +622,9 @@ SDL3 draws it with libdecor. Where `libdecor-0.so.0` does not open there
 and X11 is at hand, a start asks SDL for X11 first
 (`src/platform/posix/startup.c`: the compositor asked for xdg-decoration in
 one round trip), so that the window has its title bar, and the engine's
-window, which inherits the choice, its own; an `SDL_VIDEO_DRIVER` the
-player set is kept.
+window its own: an SDL3 one inherits the choice, and the cross-built
+linux-aarch64 engine's SDL2 one, which reads `SDL_VIDEODRIVER` alone, takes
+X11 first by its own order; an `SDL_VIDEO_DRIVER` the player set is kept.
 
 **The big screen**, for a television or a handheld
 (`src/core/bigscreen.h`): the window full screen, its layout 1280 x 720 dp

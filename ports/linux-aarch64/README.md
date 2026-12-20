@@ -2,13 +2,15 @@
 
 DXLauncher and the engine for aarch64 devices running an ordinary distro:
 Raspberry Pi OS, Debian, Ubuntu, and handheld images with a normal glibc
-userland, Mesa and a desktop.
+userland, Mesa and a desktop. A handheld whose firmware runs PortMaster
+plays the `portmaster` branch's package instead
+([its README](https://github.com/JuggyMcNutty/dxlauncher/blob/portmaster/README.md)).
 
 ## Status
 
 The launcher is DXLauncher, linux-x86_64's
 ([`docs/LAUNCHER.md`](../../docs/LAUNCHER.md)). It and the engine
-cross-build warning-free under GCC 13.2, needing glibc 2.27 at most: the
+cross-build warning-free under GCC 13.2, needing glibc 2.28 at most: the
 launcher no library but the C library's, the engine the device's X11, EGL
 and GL, D-Bus, GLib, fontconfig and FreeType, its sound library, OpenAL
 Soft, its own: `libopenal.so.1`, built from the engine's copy and shipped
