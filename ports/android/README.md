@@ -55,11 +55,11 @@ release's activities take no other app's files or environment. An APK signed by 
 installs over another's only once the first is removed, its saves and profiles with it.
 
 The APK's version code is the minutes since 2026-01-01 UTC, so each build installs over the
-last. Its name is the launcher's version, which the launcher's footer, About and `--version`
-show: the build's date and the launcher's commit, `<date>-<sha8>` (`-dirty` from a tree with
-changes), made by `port.cmake` and read by `port.sh`. `git describe`, the version of the
-branches with tags of their own, would name linux-aarch64's last tag here: no Android launcher
-is tagged, its release the workspace's one APK.
+last. Its name is the launcher's version, which About and `--version` show, and the launcher's
+footer before there is a profile: the build's date and the launcher's commit, `<date>-<sha8>`
+(`-dirty` from a tree with changes), made by `port.cmake` and read by `port.sh`.
+`git describe`, the version of the branches with tags of their own, would name linux-aarch64's
+last tag here: no Android launcher is tagged, its release the workspace's one APK.
 
 The activity, `DXActivity`, is SDL3's, the native program's words the intent's `args` extra
 (`adb shell am start ... --esa args a,b`).

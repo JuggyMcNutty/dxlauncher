@@ -1,8 +1,8 @@
 # DXLauncher
 
-DXLauncher is Android's launcher for Deus Ex, on a handheld with a pad: the
-app's first activity, outside the game's folder, that finds the game, keeps
-the player's settings and saves in a profile, and starts
+DXLauncher is Android's launcher for Deus Ex, on a handheld with a pad or a
+phone by touch: the app's first activity, outside the game's folder, that
+finds the game, keeps the player's settings and saves in a profile, and starts
 [DXEngine](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/ENGINE.md)
 and stays under it. The launcher and `dxl-cli`, the same with no window, are
 libraries SDL3's activities load (`libdxlauncher.so`, `libdxlcli.so`), the
@@ -78,15 +78,17 @@ copies is copied in place, not synced: Duplicate's engine files
 ([Profiles](#profiles)); the import's saves and shots are each copied whole
 or not at all, and synced ([the first run](#the-first-run)).
 
-The launcher's own folder is where `deusex-launcher` is: the engine beside
-it (`DXEngine`, its `.pk3`), `THIRD-PARTY.md` with the notices it names
-(`DXEngine-LICENSE.md`), and `data/`: the window's type (`data/fonts`),
-the engine's renderers and what each needs
+The launcher's own folder is the app's native libraries' (`DXL_APP_LIBS`,
+`src/app/session.c`): the engine beside it, `libmain.so`, whose `.pk3` the
+engine's activity copies into the files folder (the port's README); its
+`data/` is copied out of the APK into `app-data` (`DXL_APP_DATA`): the
+window's type (`data/fonts`), the engine's renderers and what each needs
 of the machine (`renderers.ini`), and `Settings.json`'s defaults
-(`engine-settings.json.default`). That engine is the one played with
-unless another is chosen, on Settings' Launcher page or Home's The
-engine..., `launcher.ini`'s `[Launcher] Engine`; `DXL_ENGINE=<path>` names
-one over both.
+(`engine-settings.json.default`); `THIRD-PARTY.md` and the notices it names
+(`DXEngine-LICENSE.md`) are in the APK's `licenses/` assets. That engine is
+the one played with unless another is chosen, on Settings' Launcher page or
+Home's The engine..., `launcher.ini`'s `[Launcher] Engine`;
+`DXL_ENGINE=<path>` names one over both.
 
 ## An install
 
@@ -326,9 +328,9 @@ A mod's profile is made as the first run makes one
 - **`profile.ini`'s `Mod`**: the mod's folder. A profile whose mod is not
   there says so on Home and Profiles, and does not play. Home's **The mod's
   folder...**, on a game that is there, shows the launcher's browser, from
-  the nearest folder there is of the one the mod had, or the system's
-  dialog; the folder chosen, checked as Mods checks a mod (its `System`
-  folder taken for it), is the profile's mod from then on
+  the nearest folder there is of the one the mod had; the folder chosen,
+  checked as Mods checks a mod (its `System` folder taken for it), is the
+  profile's mod from then on
   (`dxl_run_set_mod`, `src/app/run.c`): its `DeusEx.ini`'s paths under the
   folder it had are given the new one, in their places, and the mod's paths
   made again as at the profile's making; `DeusEx.ini` is written first,

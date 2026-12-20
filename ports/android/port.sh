@@ -2,10 +2,11 @@
 # scripts/dx.sh. See README.md.
 #
 # Android starts Java, never a native program: SDL3's SDLActivity loads
-# libSDL3.so and libmain.so, the engine, and calls its SDL_main. The app is
-# an APK made here by the SDK's own tools (aapt2, javac, d8, zipalign,
-# apksigner), no Gradle. The engine alone for now: no launcher program yet.
-PORT_DESC="Android (arm64-v8a, API 30+): DXEngine as an app, cross-built by the NDK"
+# libSDL3.so and the activity's library and calls its SDL_main. The app is
+# DXLauncher, its first activity (libdxlauncher.so), and the engine in a
+# second process of the app (libmain.so); an APK made here by the SDK's own
+# tools (aapt2, javac, d8, zipalign, apksigner), no Gradle.
+PORT_DESC="Android (arm64-v8a, API 30+): DXLauncher and DXEngine as one app, cross-built by the NDK"
 PORT_ENGINE=1
 PORT_LAUNCHER="libdxlauncher.so"
 PORT_ENGINE_FILES="libmain.so DXEngine.pk3"
