@@ -13,7 +13,7 @@
         ],
         "desc": "Deus Ex is Ion Storm's 2000 first-person role-playing game. This package plays it on DXEngine, an open-source engine for the game, through DXLauncher, a recreation of its launcher, with controller play from DXController.",
         "desc_md": "Deus Ex is Ion Storm's 2000 first-person role-playing game. This package plays it on [DXEngine](https://github.com/JuggyMcNutty/DXEngine), an open-source engine for the game, through [DXLauncher](https://github.com/JuggyMcNutty/dxlauncher), a recreation of its launcher, with controller play from [DXController](https://github.com/JuggyMcNutty/DXController).",
-        "inst": "Copy the System, Maps, Music, Sounds, Textures and Help folders of an installed Deus Ex: Game of the Year Edition from GOG into ports/deusex/gamedata.",
+        "inst": "Copy the System, Maps, Music, Sounds, Textures and Help folders of an installed Deus Ex: Game of the Year Edition from GOG into ports/deusex/gamedata. Or copy GOG's offline installer of it, setup_deus_ex_*.exe, into ports/deusex/gamedata alone: DXLauncher unpacks the game there at the first start.",
         "inst_md": "Copy the `System`, `Maps`, `Music`, `Sounds`, `Textures` and `Help` folders of an installed Deus Ex: Game of the Year Edition from [GOG](https://www.gog.com/en/game/deus_ex) into `ports/deusex/gamedata`.",
         "genres": [
             "fps",

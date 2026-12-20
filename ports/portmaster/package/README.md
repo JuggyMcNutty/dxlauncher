@@ -1,7 +1,8 @@
 ### Installation
 
 You need Deus Ex: Game of the Year Edition from [GOG](https://www.gog.com/en/game/deus_ex),
-installed on a PC. Copy these folders of the installed game into `ports/deusex/gamedata/`:
+installed on a PC or as GOG's offline installer. Copy these folders of the installed game into
+`ports/deusex/gamedata/`:
 
 - `System`
 - `Maps`
@@ -12,6 +13,11 @@ installed on a PC. Copy these folders of the installed game into `ports/deusex/g
 
 At the first start DXLauncher finds the game there: choose it, then the defaults, and play.
 DXLauncher keeps its profiles, saves, screenshots and logs in `ports/deusex/conf`.
+
+Or copy GOG's offline installer of the game, `setup_deus_ex_*.exe`, into
+`ports/deusex/gamedata/` alone: at the first start DXLauncher lists it, and its page unpacks
+the game there, once it has checked the card has room for its 760 MB. The installer stays
+there, to delete.
 
 On spruceOS a missing game shows no message: Deus Ex just does not start. Its speed is
 spruceOS's own CPU Mode for Ports (Performance unless you change it; Overclock is faster).

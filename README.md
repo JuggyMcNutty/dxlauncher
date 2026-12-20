@@ -38,6 +38,9 @@ PortMaster's other firmwares are not yet run ([the devices](ports/portmaster/REA
   makes a profile from it, the game's settings and keys imported. Nothing in
   the game's folder is written but an ini a command line names (`INI=`,
   `USERINI=`).
+- **GOG's installer**: with GOG's offline installer of the game in
+  `gamedata` in place of the game, the first run unpacks the game there
+  itself, with no PC.
 - **The firmware's CPU**: the launcher sets none; on spruceOS the Ports'
   CPU Mode does (Performance unless changed, Overclock faster).
 - **The device's defaults**: the scene drawn at two thirds of the screen's
@@ -107,6 +110,10 @@ DXLauncher with DXEngine, as a PortMaster package.
    says. Coming from the spruceOS app, its game folder `Roms/PORTS/DeusEx`
    is the port's own folder on the card: that README says what to move
    (LPORT.38).
+   Or copy GOG's offline installer of the game, `setup_deus_ex_*.exe`, into
+   `gamedata` alone: the first run lists it, and its page unpacks the game
+   there, once it has checked the card has room for its 760 MB; the
+   installer stays, to delete.
 3. Start Deus Ex from the Ports list; on spruceOS refresh the list first.
 
 The controls are in
