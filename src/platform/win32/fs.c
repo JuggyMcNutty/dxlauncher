@@ -535,3 +535,13 @@ int dxl_fs_remove_tree(const char *path) {
     free(w);
     return rc;
 }
+
+int dxl_fs_free_space(const char *path, unsigned long long *bytes) {
+    wchar_t *w = dxl_w(path, 1);
+    ULARGE_INTEGER avail;
+    BOOL ok = GetDiskFreeSpaceExW(w, &avail, NULL, NULL);
+    free(w);
+    if (!ok) return -1;
+    *bytes = avail.QuadPart;
+    return 0;
+}
