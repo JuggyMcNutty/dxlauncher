@@ -95,5 +95,5 @@ builds them: `scripts/dx.sh deps portmaster`, `build`, `stage`, then
 
 Run on: the TrimUI Smart Pro (spruceOS 4.4.2's PortMaster, 1280x720), the R36H (dArkOS4Clone
 20261126's PortMaster, 640x480; the game's interface runs past the screen's edges there, and
-DXLauncher's text is small) and the TrimUI Brick (spruceOS 4.2.0, 1024x768; it has no sticks,
-so the game was started and drawn, not played).
+DXLauncher's text is small) and the TrimUI Brick (spruceOS 4.2.0, 1024x768; every map drawn at
+30 frames a second or more, not yet played by hand).

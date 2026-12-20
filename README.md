@@ -21,8 +21,8 @@ DXLauncher is part of
 AI assistance.
 
 **Status**: the package plays on the TrimUI Smart Pro under spruceOS's
-PortMaster and on the R36H under dArkOS4Clone's, and starts and draws the game
-on the TrimUI Brick; the game on
+PortMaster and on the R36H under dArkOS4Clone's, and draws every map at 30
+frames a second or more on the TrimUI Brick, not yet played there by hand; the game on
 Vulkan or OpenGL ES, or on the CPU with Software, at 853 × 480 on the Smart
 Pro by default ([performance](ports/portmaster/README.md#performance);
 [where the engine differs](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/NATIVES.md)).

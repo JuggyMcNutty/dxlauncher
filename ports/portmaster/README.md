@@ -11,7 +11,8 @@ handheld (4× Cortex-A53, PowerVR GE8300).
 ## Status
 
 The package plays on the Smart Pro under spruceOS's PortMaster and on the R36H under
-dArkOS4Clone's, and starts and draws the game on the TrimUI Brick ([the devices](#the-devices)).
+dArkOS4Clone's, and draws every map at 30 frames a second or more on the TrimUI Brick, not yet
+played there by hand ([the devices](#the-devices), [every map](#every-map-on-the-brick)).
 The game plays on Vulkan or OpenGL ES (the
 Graphics page's choice; Software draws it on the CPU, at half their frame rate or less), at
 853x480 on the Smart Pro by default: [Performance](#performance) has the numbers, and
@@ -241,7 +242,7 @@ says so, with the spruceOS app this branch began from: the same launcher and eng
 | Device | Firmware | SoC, GPU | Panel | The launcher draws by | The engine | Result |
 |---|---|---|---|---|---|---|
 | TrimUI Smart Pro | spruceOS 4.4.2, its PortMaster | Allwinner A133, PowerVR GE8300 | 1280x720 | fb0, [the port's driver](#the-video-driver) | Vulkan, full screen, 853x480 scaled up | plays ([verified](#verified)) |
-| TrimUI Brick | spruceOS 4.2.0 | Allwinner A133, PowerVR GE8300 | 1024x768 | fb0, the port's driver | Vulkan, full screen | starts and draws, with sound, the launcher whole on the panel; it has no sticks, so not played |
+| TrimUI Brick | spruceOS 4.2.0 | Allwinner A133, PowerVR GE8300 | 1024x768 | fb0, the port's driver | Vulkan, full screen | starts and draws, with sound, the launcher whole on the panel; every map drawn under each of Graphics' presets, each at 30 frames a second or more with the defaults ([every map](#every-map-on-the-brick)); the layout for no sticks; not yet played by hand |
 | R36H (an R36S-class handheld) | dArkOS4Clone 20261126 (Debian 13), its PortMaster 2026.09.13 | Rockchip RK3326, Mali-G31 | 640x480 | KMSDRM, SDL3's own | OpenGL ES 3.2, full screen, 640x480: its Vulkan made no surface there, and a new profile begins on OpenGL ES where the launcher draws by KMSDRM | plays: the first run and Home with the pad, a new game drawn with sound, the pad moving and looking, its quit back to Home; save and load not run. The game's UI runs past the screen's edges (WIN.65), the launcher's text is small (LUI.26) |
 
 ### The Smart Pro, as measured
@@ -304,7 +305,7 @@ Ports list; then installed again from `DX-portmaster.zip` as a player installs i
 | Select+Start | PortMaster's exit combo: the engine ended at once, Recovery saying how (LPORT.36) |
 | The CPU | spruceOS's Ports mode, Performance: cores 0–3, `performance`, 1.8 GHz throughout the engine's run |
 | The engine | Vulkan on the GE8300, full screen at 1280x720; `Settings.json` with Antialias Off, RenderScale 0.6666667 |
-| The Brick | the launcher full screen and whole at 1024x768, the d-pad driving it; the engine full screen at 1024x768 on Vulkan, Liberty Island drawn, with sound (the owner's look) |
+| The Brick | the launcher full screen and whole at 1024x768, the d-pad driving it; the engine full screen at 1024x768 on Vulkan, Liberty Island drawn, with sound (the owner's look); every map loaded and drawn under each of Graphics' presets, 352 runs, none without frames ([every map](#every-map-on-the-brick)) |
 | `scripts/dx.sh deploy` | sends only the changed files, keeps the previous copies; every file's checksum matches |
 
 With the spruceOS app this branch began from, its launcher and engine these, but for the CPU
@@ -377,6 +378,33 @@ cores drew while the frame was recorded, ~7 the frame scaled up to the screen an
 window's present (SDL's texture, through the GPU); at native, of ~151.2, ~71, ~38, none (each
 tile maps itself) and ~12
 ([the software device](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/ENGINE.md#rendering)).
+
+### Every map on the Brick
+
+Each of the game's 88 maps at its start, under the profile the Brick had and under each of
+Graphics' presets written into it ([measuring](#measuring)), 2026-12-20: DXEngine `b0943054`
+with the profiling hooks, Vulkan at 1024x768 scaled up from the set's render scale; spruceOS's
+Ports mode, every core at 1.8 GHz; VSync and anti-aliasing off; 30 s a run, its loading in it,
+the player turning on the spot (`profile-map.sh`'s turn, 3000); frames a second over each run's
+windows of 60 frames, past its first two.
+
+| Set | What it changes | Median | Slowest map | Maps at 30+ | At 60.2, the ceiling |
+|---|---|---|---|---|---|
+| The profile | as in 2000 at a render scale of 0.667, 683x512 | 58.1 | `06_HongKong_MJ12lab`, 30.2 | 88 | 32 |
+| As in 2000 | the render scale 1 | 51.1 | the same, 27.7 | 87 | 12 |
+| Enhanced | bloom, the render scale 1 | 26.3 | the same, 20.6 | 3 | 0 |
+| Performance | no detail textures or volumetric lighting, the render scale 0.75 | 59.6 | the same, 31.2 | 88 | 41 |
+
+The slow maps are held by the engine's thread: on the seven under 40 frames a second with the
+profile (`01_NYC_UNATCOIsland`, `06_HongKong_MJ12lab`, `06_HongKong_WanChai_Market`,
+`06_HongKong_WanChai_Underworld`, `09_NYC_Dockyard`, `12_Vandenberg_Cmd`, `14_OceanLab_Lab`)
+Performance's lighter drawing gains a frame a second at most, while the full resolution takes
+4-11% from them, and bloom beside it a further 26-35%. As in 2000's runs were also the hottest,
+four of them with the CPU's clock fallen below 1.8 GHz, the other sets' one or none.
+So the package's defaults stay: the original's look at 480 lines (a new profile's render scale,
+0.625 on the Brick; the measured profile's 0.667), every map at 30 frames a second or more. No
+run passes 60.2 with VSync off, the presents keeping to the panel's 60 Hz yet tearing
+(LPORT.40).
 
 ### Where a frame goes
 
