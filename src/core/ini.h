@@ -117,6 +117,9 @@ void dxl_ini_empty_section(dxl_ini *ini, const char *section);
 
 /* Removes every line of the key in the section. */
 void dxl_ini_remove(dxl_ini *ini, const char *section, const char *key);
+/* Removes the section whole, each block of it: its header, its keys and the
+ * blank lines up to the next section's header. */
+void dxl_ini_remove_section(dxl_ini *ini, const char *section);
 
 /* True once any set/append/empty/remove has run. */
 int  dxl_ini_dirty(const dxl_ini *ini);

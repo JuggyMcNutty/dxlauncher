@@ -97,8 +97,30 @@ static int part_of(const char *key) {
 static int dxc_shown;
 
 /* What a control does under DXController, as its README's Controls say:
- * the Smart Pro's sticks do not click, so its crouch has no control. */
+ * the Smart Pro's sticks do not click, so its crouch has no control. With
+ * fewer than two sticks (dxl_dxc_sticks), the stickless layout's: the left
+ * trigger a shift, each control's shifted role after its own. */
 static const char *dxc_role(int part) {
+    int sticks = dxl_dxc_sticks();
+    if (sticks < 2) {
+        switch (part) {
+        case DXL_PADPART_SOUTH: return "Jump \xc2\xb7 shift: crouch";
+        case DXL_PADPART_EAST: return "Reload";
+        case DXL_PADPART_WEST: return "Use \xc2\xb7 shift: scope";
+        case DXL_PADPART_NORTH: return "Change ammo \xc2\xb7 shift: laser";
+        case DXL_PADPART_LSHOULDER: return "Weapon wheel \xc2\xb7 shift: lean";
+        case DXL_PADPART_RSHOULDER: return "Aug wheel \xc2\xb7 shift: lean";
+        case DXL_PADPART_START: return "Main menu \xc2\xb7 shift: quick save";
+        case DXL_PADPART_LSTICK: return sticks ? "Moves" : "\xe2\x80\x94";
+        case DXL_PADPART_RSTICK: return "\xe2\x80\x94";
+        case DXL_PADPART_LTRIGGER: return "Shift";
+        case DXL_PADPART_DPUP: return sticks ? "Look up \xc2\xb7 shift: belt 1" : "Forward \xc2\xb7 shift: look up";
+        case DXL_PADPART_DPDOWN: return sticks ? "Look down \xc2\xb7 shift: belt 4" : "Back \xc2\xb7 shift: look down";
+        case DXL_PADPART_DPLEFT: return sticks ? "Turn \xc2\xb7 shift: belt 2" : "Turn \xc2\xb7 shift: strafe";
+        case DXL_PADPART_DPRIGHT: return sticks ? "Turn \xc2\xb7 shift: belt 3" : "Turn \xc2\xb7 shift: strafe";
+        default: break;
+        }
+    }
     switch (part) {
     case DXL_PADPART_SOUTH: return "Jump";
     case DXL_PADPART_EAST: return "Reload";

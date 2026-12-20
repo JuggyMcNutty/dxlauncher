@@ -16,6 +16,7 @@
 #include "core/sha1.h"
 
 #include <stdint.h>
+#include <stdlib.h>
 #include <sys/stat.h>
 
 /* ---- a patch made here ---------------------------------------------------- */
@@ -486,9 +487,15 @@ static void test_on_and_off(void) {
     }
     CHECK_STR(dxl_ini_get(sys, "Engine.Engine", "Console"), DXL_DXC_CONSOLE);
     CHECK_STR(dxl_ini_get(sys, "Engine.Engine", "Root"), DXL_DXC_ROOT);
-    for (size_t i = 0; i < dxl_dxc_binding_count(); i++)
-        CHECK_STR(dxl_ini_get(usr, "Engine.Input", dxl_dxc_binding_at(i)->key), dxl_dxc_binding_at(i)->binding);
+    for (size_t i = 0; i < dxl_dxc_binding_count(); i++) {
+        /* The stickless layouts' own keys left the player's: none here */
+        const char *got = dxl_ini_get(usr, "Engine.Input", dxl_dxc_binding_at(i)->key);
+        if (dxl_dxc_binding_at(i)->binding) CHECK_STR(got, dxl_dxc_binding_at(i)->binding);
+        else CHECK(got == NULL);
+    }
     CHECK_STR(dxl_ini_get(usr, "Engine.Input", "Space"), "Jump");
+    CHECK(!dxl_ini_has_section(sys, "DXEngine.GamepadShift"));
+    CHECK(dxl_ini_get(usr, "DeusEx.DeusExPlayer", "bToggleCrouch") == NULL);
     CHECK_INT(pad_mode(&x), 1);
     dxl_ini_free(sys);
     dxl_ini_free(usr);
@@ -590,7 +597,8 @@ static void test_multiplayer_layout(void) {
 #ifdef DXL_DXC_ALWAYS
     for (size_t i = 0; i < dxl_dxc_binding_count(); i++) {
         const char *got = dxl_ini_get(usr, "Engine.Input", dxl_dxc_binding_at(i)->key);
-        CHECK_STR(got, dxl_dxc_multiplayer_binding(i));
+        if (dxl_dxc_multiplayer_binding(i)) CHECK_STR(got, dxl_dxc_multiplayer_binding(i));
+        else CHECK(got == NULL);
     }
     CHECK_STR(dxl_ini_get(usr, "Engine.Input", "Joy3"), "ParseRightClick");
     CHECK_STR(dxl_ini_get(usr, "Engine.Input", "Joy12"), "ParseLeftClick|Fire");
@@ -613,7 +621,8 @@ static void test_multiplayer_layout(void) {
     CHECK_INT(start(&x, 0, why, sizeof why), 1);
     dxl_ini *u3 = dxl_ini_load(x.profile.user_ini, NULL);
     for (size_t i = 0; i < dxl_dxc_binding_count(); i++)
-        CHECK_STR(dxl_ini_get(u3, "Engine.Input", dxl_dxc_binding_at(i)->key), dxl_dxc_binding_at(i)->binding);
+        if (dxl_dxc_binding_at(i)->binding)
+            CHECK_STR(dxl_ini_get(u3, "Engine.Input", dxl_dxc_binding_at(i)->key), dxl_dxc_binding_at(i)->binding);
     dxl_ini_free(u3);
     /* And a multiplayer start after it: the layout over the mod's, the
      * player's still the ones put back */
@@ -622,6 +631,155 @@ static void test_multiplayer_layout(void) {
     char *u4 = file(&x, "profile/User.ini");
     CHECK_STR(u4, user_ini);
     free(u4);
+    close_world(&x);
+}
+
+/* DXL_PAD_STICKS, which the PortMaster package's script sets from its
+ * firmware's ANALOG_STICKS: 0 or 1, else 2. */
+static void test_sticks_env(void) {
+    unsetenv(DXL_DXC_STICKS_ENV);
+    CHECK_INT(dxl_dxc_sticks(), 2);
+    const char *vals[] = { "0", "1", "2", "3", "", "01", "x" };
+    const int want[] = { 0, 1, 2, 2, 2, 2, 2 };
+    for (int i = 0; i < 7; i++) {
+        setenv(DXL_DXC_STICKS_ENV, vals[i], 1);
+        CHECK_INT(dxl_dxc_sticks(), want[i]);
+    }
+    unsetenv(DXL_DXC_STICKS_ENV);
+}
+
+static int pairs(world *x, const char *section) {
+    dxl_ini *sys = dxl_ini_load(x->profile.system_ini, NULL);
+    int n = (int)dxl_ini_pairs(sys, section, NULL, NULL, 0);
+    dxl_ini_free(sys);
+    return n;
+}
+
+/* A pad with fewer than two sticks: the mod's layout reshaped -- the
+ * stickless bindings, the engine's shift whole in the system ini, Toggle
+ * Crouch on, the layout's name kept -- a second start changing nothing; one
+ * stick's after it, the d-pad looking; and after the game every file as it
+ * was. */
+static void test_stickless(void) {
+    world x;
+    char why[600];
+    open_world(&x, "dxc-stickless");
+    setenv(DXL_DXC_STICKS_ENV, "0", 1);
+    CHECK_INT(start(&x, 0, why, sizeof why), 1);
+    CHECK_STR(why, "");
+    dxl_ini *sys = dxl_ini_load(x.profile.system_ini, NULL), *usr = dxl_ini_load(x.profile.user_ini, NULL);
+    for (size_t i = 0; i < dxl_dxc_binding_count(); i++)
+        CHECK_STR(dxl_ini_get(usr, "Engine.Input", dxl_dxc_binding_at(i)->key), dxl_dxc_stickless_binding(0, i));
+    CHECK_STR(dxl_ini_get(usr, "Engine.Input", "JoyPovUp"), "MoveForward");
+    CHECK_STR(dxl_ini_get(usr, "Engine.Input", "JoyPovDown"), "MoveBackward");
+    const char *turn = dxl_ini_get(usr, "Engine.Input", "JoyPovLeft");
+    CHECK(turn && strstr(turn, "aBaseX") && strstr(turn, "Ramp="));
+    CHECK_STR(dxl_ini_get(usr, "Engine.Input", "F15"), "StrafeLeft");
+    CHECK_STR(dxl_ini_get(usr, "Engine.Input", "F22"), "QuickSave");
+    CHECK_STR(dxl_ini_get(usr, "Engine.Input", "Joy5"), "");
+    CHECK_STR(dxl_ini_get(usr, "Engine.Input", "Space"), "Jump");
+    CHECK_STR(dxl_ini_get(usr, "DeusEx.DeusExPlayer", "bToggleCrouch"), "True");
+    CHECK_STR(dxl_ini_get(sys, "DXEngine.GamepadShift", "Shift"), "lefttrigger");
+    CHECK_STR(dxl_ini_get(sys, "DXEngine.GamepadShift", "DpadWheel"), "True");
+    CHECK_STR(dxl_ini_get(sys, "DXEngine.GamepadShift", "dpup"), "F13");
+    CHECK_STR(dxl_ini_get(sys, "DXEngine.GamepadShift", "a"), "Joy9");
+    CHECK_STR(dxl_ini_get(sys, "DXEngine.GamepadShift", "start"), "F22");
+    CHECK_STR(dxl_ini_get(sys, "Engine.Engine", "Console"), DXL_DXC_CONSOLE);
+    CHECK_STR(dxl_ini_get(x.profile.ini, "DXController.Undo", "Layout"), "sticks0");
+    CHECK_INT(pad_mode(&x), 1);
+    dxl_ini_free(sys);
+    dxl_ini_free(usr);
+    int lines = pairs(&x, "DXEngine.GamepadShift");
+    CHECK(lines > 10);
+
+    /* A second start changes nothing. */
+    char *a1 = file(&x, "profile/DeusEx.ini"), *a2 = file(&x, "profile/User.ini");
+    char *a3 = file(&x, "profile/profile.ini");
+    CHECK_INT(start(&x, 0, why, sizeof why), 1);
+    char *b1 = file(&x, "profile/DeusEx.ini"), *b2 = file(&x, "profile/User.ini");
+    char *b3 = file(&x, "profile/profile.ini");
+    CHECK_STR(b1, a1);
+    CHECK_STR(b2, a2);
+    CHECK_STR(b3, a3);
+    free(a1); free(a2); free(a3); free(b1); free(b2); free(b3);
+
+    /* One stick: the d-pad looks and turns, the shifted d-pad the belt;
+     * the shift's section still one of each line. */
+    setenv(DXL_DXC_STICKS_ENV, "1", 1);
+    CHECK_INT(start(&x, 0, why, sizeof why), 1);
+    usr = dxl_ini_load(x.profile.user_ini, NULL);
+    for (size_t i = 0; i < dxl_dxc_binding_count(); i++)
+        CHECK_STR(dxl_ini_get(usr, "Engine.Input", dxl_dxc_binding_at(i)->key), dxl_dxc_stickless_binding(1, i));
+    const char *look = dxl_ini_get(usr, "Engine.Input", "JoyPovUp");
+    CHECK(look && strstr(look, "aLookUp"));
+    CHECK_STR(dxl_ini_get(usr, "Engine.Input", "F13"), "ActivateBelt 1");
+    dxl_ini_free(usr);
+    CHECK_INT(pairs(&x, "DXEngine.GamepadShift"), lines);
+    CHECK_STR(dxl_ini_get(x.profile.ini, "DXController.Undo", "Layout"), "sticks1");
+
+    /* After the game: every file as it was, nothing kept. */
+    dxl_err e;
+    CHECK_INT(dxl_dxc_rest(&x.w, &e), 1);
+    char *s1 = file(&x, "profile/DeusEx.ini"), *s2 = file(&x, "profile/User.ini");
+    CHECK_STR(s1, sys_ini);
+    CHECK_STR(s2, user_ini);
+    free(s1); free(s2);
+    CHECK(dxl_ini_get(x.profile.ini, "DXController.Undo", "Layout") == NULL);
+
+    /* A stickless start cut short (no rest), then one with two sticks: the
+     * mod's layout whole and nothing of the stickless one left; after the
+     * game, the files as they were. */
+    setenv(DXL_DXC_STICKS_ENV, "0", 1);
+    CHECK_INT(start(&x, 0, why, sizeof why), 1);
+    unsetenv(DXL_DXC_STICKS_ENV);
+    CHECK_INT(start(&x, 0, why, sizeof why), 1);
+    usr = dxl_ini_load(x.profile.user_ini, NULL);
+    for (size_t i = 0; i < dxl_dxc_binding_count(); i++) {
+        const char *got = dxl_ini_get(usr, "Engine.Input", dxl_dxc_binding_at(i)->key);
+        if (dxl_dxc_binding_at(i)->binding) CHECK_STR(got, dxl_dxc_binding_at(i)->binding);
+        else CHECK(got == NULL);
+    }
+    CHECK(dxl_ini_get(usr, "DeusEx.DeusExPlayer", "bToggleCrouch") == NULL);
+    dxl_ini_free(usr);
+    CHECK_INT(pairs(&x, "DXEngine.GamepadShift"), 0);
+    sys = dxl_ini_load(x.profile.system_ini, NULL);
+    CHECK(!dxl_ini_has_section(sys, "DXEngine.GamepadShift"));
+    dxl_ini_free(sys);
+    CHECK(dxl_ini_get(x.profile.ini, "DXController.Undo", "Layout") == NULL);
+    CHECK_INT(dxl_dxc_rest(&x.w, &e), 1);
+    char *t1 = file(&x, "profile/DeusEx.ini"), *t2 = file(&x, "profile/User.ini");
+    CHECK_STR(t1, sys_ini);
+    CHECK_STR(t2, user_ini);
+    free(t1); free(t2);
+    close_world(&x);
+}
+
+/* The player's own bindings of the stickless keys and own Toggle Crouch:
+ * kept while a stickless game plays, put back after it. */
+static void test_stickless_players_own(void) {
+    world x;
+    char why[600];
+    open_world(&x, "dxc-stickless-own");
+    static const char own[] =
+        "[Engine.Input]\nSpace=Jump\nF13=Fire\nF22=\nJoyPovUp=ActivateBelt 9\n\n"
+        "[DeusEx.DeusExPlayer]\nbToggleCrouch=False\n\n";
+    dxl_config_free(x.config);
+    scratch_write(x.root, "profile/User.ini", own);
+    x.config = dxl_config_open_files(x.game, "DeusEx", x.profile.system_ini, x.profile.user_ini);
+    x.w.config = x.config;
+    setenv(DXL_DXC_STICKS_ENV, "0", 1);
+    CHECK_INT(start(&x, 0, why, sizeof why), 1);
+    dxl_ini *usr = dxl_ini_load(x.profile.user_ini, NULL);
+    CHECK_STR(dxl_ini_get(usr, "Engine.Input", "F13"), dxl_dxc_stickless_binding(0, 26));
+    CHECK_STR(dxl_ini_get(usr, "Engine.Input", "JoyPovUp"), "MoveForward");
+    CHECK_STR(dxl_ini_get(usr, "DeusEx.DeusExPlayer", "bToggleCrouch"), "True");
+    dxl_ini_free(usr);
+    dxl_err e;
+    CHECK_INT(dxl_dxc_rest(&x.w, &e), 1);
+    char *u = file(&x, "profile/User.ini");
+    CHECK_STR(u, own);
+    free(u);
+    unsetenv(DXL_DXC_STICKS_ENV);
     close_world(&x);
 }
 
@@ -846,6 +1004,9 @@ TEST_MAIN_BEGIN
     RUN(test_on_and_off);
     RUN(test_multiplayer);
     RUN(test_multiplayer_layout);
+    RUN(test_sticks_env);
+    RUN(test_stickless);
+    RUN(test_stickless_players_own);
     RUN(test_cut_short);
     RUN(test_app_moved);
     RUN(test_players_path_kept);

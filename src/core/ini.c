@@ -612,6 +612,13 @@ void dxl_ini_empty_section(dxl_ini *ini, const char *section) {
     }
 }
 
+void dxl_ini_remove_section(dxl_ini *ini, const char *section) {
+    for (size_t h = find_section(ini, section); h != (size_t)-1; h = find_section(ini, section)) {
+        for (size_t end = section_end(ini, h); end > h; end--) line_remove(ini, end - 1);
+        ini->dirty = 1;
+    }
+}
+
 void dxl_ini_remove(dxl_ini *ini, const char *section, const char *key) {
     for (size_t h = find_section(ini, section); h != (size_t)-1; h = next_block(ini, section, h + 1)) {
         size_t i = h + 1;

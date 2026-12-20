@@ -27,8 +27,10 @@ if [ -z "$(find "$DATADIR" -maxdepth 2 -ipath "$DATADIR/system/deusex.u" 2>/dev/
   exit 1
 fi
 
-# DXLauncher's profiles, saves and logs
+# DXLauncher's profiles, saves and logs; the device's sticks, for the
+# controller layout of a pad with fewer than two
 export DXL_HOME="$GAMEDIR/conf"
+export DXL_PAD_STICKS="${ANALOG_STICKS:-2}"
 export LD_LIBRARY_PATH="$GAMEDIR/libs.aarch64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig"
 

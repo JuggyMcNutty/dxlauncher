@@ -31,9 +31,7 @@
             }
         ],
         "availability": "paid",
-        "reqs": [
-            "analog_2"
-        ],
+        "reqs": [],
         "arch": [
             "aarch64"
         ],

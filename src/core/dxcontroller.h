@@ -89,7 +89,8 @@ int dxl_dxc_multiplayer(const char *url, const char *words);
 
 /* The pad's bindings a start writes in [Engine.Input], as the mod's own
  * launcher has them: the key, and what it is bound to ("" for none: the
- * mod's console takes those itself). */
+ * mod's console takes those itself; NULL for a key only the stickless
+ * layouts bind, which the mod's leaves the player's). */
 typedef struct {
     const char *key, *binding;
 } dxl_dxc_binding;
@@ -97,5 +98,14 @@ size_t                 dxl_dxc_binding_count(void);
 const dxl_dxc_binding *dxl_dxc_binding_at(size_t i);
 /* The multiplayer layout's binding of the i-th key (dxl_dxc_start) */
 const char *dxl_dxc_multiplayer_binding(size_t i);
+/* A stickless layout's (sticks 0 or 1), or NULL past the keys */
+const char *dxl_dxc_stickless_binding(int sticks, size_t i);
+
+/* The pad's sticks: DXL_PAD_STICKS, 0 or 1, which a package's script sets
+ * from what its firmware says of the device (PortMaster's ANALOG_STICKS);
+ * 2 where it is unset or neither. Below 2 a start writes a stickless
+ * layout of the mod's (docs/LAUNCHER.md, DXController). */
+#define DXL_DXC_STICKS_ENV "DXL_PAD_STICKS"
+int dxl_dxc_sticks(void);
 
 #endif

@@ -19,6 +19,8 @@
 #endif
 
 static char *top, *gamedir, *said;
+/* What control.txt says of the device's sticks, or NULL for nothing */
+static const char *sticks_line;
 
 static char *read_all(const char *path) {
     FILE *f = fopen(path, "rb");
@@ -67,8 +69,9 @@ static void setup(void) {
              "get_controls() { sdl_controllerconfig='03000000test,Test pad,a:b0'; }\n"
              "pm_message() { echo \"pm_message: $*\" >> \"$DXL_TEST_SAID\"; }\n"
              "pm_platform_helper() { echo \"pm_platform_helper: $*\" >> \"$DXL_TEST_SAID\"; }\n"
-             "pm_finish() { echo pm_finish >> \"$DXL_TEST_SAID\"; }\n",
-             top[0] == '/' ? top + 1 : top, pm);
+             "pm_finish() { echo pm_finish >> \"$DXL_TEST_SAID\"; }\n"
+             "%s",
+             top[0] == '/' ? top + 1 : top, pm, sticks_line ? sticks_line : "");
     scratch_write(pm, "control.txt", control);
     program(pm, "gptokeyb2", "#!/bin/sh\necho \"gptokeyb2: $*\" >> \"$DXL_TEST_SAID\"\n");
     /* The launcher: what it was given and where, and whether the programs it
@@ -82,6 +85,7 @@ static void setup(void) {
             "home: $DXL_HOME\n"
             "libs: ${LD_LIBRARY_PATH%%:*}\n"
             "pad: $SDL_GAMECONTROLLERCONFIG\n"
+            "sticks: $DXL_PAD_STICKS\n"
             "\"\n"
             "[ -x DXEngine ] && [ -x dxl-cli ] && said=\"${said}programs: runnable\n"
             "\"\n"
@@ -127,7 +131,7 @@ static char *said_all(void) {
     return got;
 }
 
-static void check_started(const char *got) {
+static void check_started(const char *got, const char *sticks) {
     char want[4096];
     snprintf(want, sizeof want,
              "launcher: --game=%s/gamedata\n"
@@ -135,8 +139,9 @@ static void check_started(const char *got) {
              "home: %s/conf\n"
              "libs: %s/libs.aarch64\n"
              "pad: 03000000test,Test pad,a:b0\n"
+             "sticks: %s\n"
              "programs: runnable\n",
-             gamedir, gamedir, gamedir, gamedir);
+             gamedir, gamedir, gamedir, gamedir, sticks);
     CHECK(strstr(got, want) != NULL);
     CHECK(strstr(got, "gptokeyb2: DXEngine\n") != NULL);
     char helper[1200];
@@ -192,9 +197,28 @@ static void test_plays(void) {
     scratch_write(gamedir, "gamedata/System/DeusEx.u", "u");
     CHECK_INT(run(), 0);
     char *got = said_all();
-    check_started(got);
+    check_started(got, "2");
     free(got);
     teardown();
+}
+
+/* PortMaster's ANALOG_STICKS handed to the launcher as DXL_PAD_STICKS, which
+ * picks the mod's layout for a pad with fewer sticks: none and one as given;
+ * a firmware that says nothing of them, two. */
+static void test_sticks(void) {
+    const char *lines[] = { "ANALOG_STICKS=0\n", "ANALOG_STICKS=1\n", "ANALOG_STICKS=2\n" };
+    const char *want[] = { "0", "1", "2" };
+    for (int i = 0; i < 3; i++) {
+        sticks_line = lines[i];
+        setup();
+        scratch_write(gamedir, "gamedata/System/DeusEx.u", "u");
+        CHECK_INT(run(), 0);
+        char *got = said_all();
+        check_started(got, want[i]);
+        free(got);
+        teardown();
+    }
+    sticks_line = NULL;
 }
 
 /* A copy whose names a tool lower-cased, on a file system that minds case
@@ -205,7 +229,7 @@ static void test_lower_case(void) {
     scratch_write(gamedir, "gamedata/system/deusex.u", "u");
     CHECK_INT(run(), 0);
     char *got = said_all();
-    check_started(got);
+    check_started(got, "2");
     free(got);
     teardown();
 }
@@ -214,5 +238,6 @@ TEST_MAIN_BEGIN
     RUN(test_file);
     RUN(test_no_game);
     RUN(test_plays);
+    RUN(test_sticks);
     RUN(test_lower_case);
 TEST_MAIN_END

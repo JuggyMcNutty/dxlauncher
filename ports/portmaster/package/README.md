@@ -24,26 +24,40 @@ folder, with the game and saves in it.
 
 ### Controls
 
-DXLauncher's screens: the d-pad or the left stick moves, the bottom face button chooses, the
-right one goes back.
+DXLauncher's screens: the d-pad or the left stick moves, A chooses, B goes back.
 
-In the game, DXLauncher's Modern layout (Settings, Controls changes it):
+In the game, DXController's layout (a profile's Controller page can turn it off, for
+DXLauncher's own layouts in Settings, Controls):
 
 | Button | Action |
 | :-- | :-- |
-| Left stick | Move |
-| Right stick | Look |
-| Right trigger | Fire |
-| Left trigger | Use, pick up |
-| Bottom face button | Jump |
-| Right face button | Crouch |
-| Left face button | Reload |
-| Top face button | Inventory |
-| Left / right shoulder | Previous / next belt item |
-| Select | Laser sight |
+| Left stick / right stick | Move / look |
+| R2 / L2 | Fire / scope, laser sight |
+| A / B | Jump / reload |
+| X / Y | Use, pick up / change ammo |
+| L1 / R1, held | Weapon wheel / augmentation wheel |
+| Select | Inventory and the other screens |
 | Start | Menu (save, load, quit) |
-| D-pad up / down | Scope / ammunition |
-| D-pad left / right | Lean left / right |
+| Left stick click | Crouch |
+| D-pad | Belt slots 1 to 4 |
+
+On a device with one stick or none, such as the TrimUI Brick, L2 is a shift and the d-pad
+moves and turns. A tap of the d-pad turns the view a little, a hold faster.
+
+| Button | Alone | With L2 held |
+| :-- | :-- | :-- |
+| D-pad up / down | Forward / back; with one stick, look up / down | Look up / down; with one stick, belt slots 1 / 4 |
+| D-pad left / right | Turn | Strafe; with one stick, belt slots 2 / 3 |
+| A | Jump | Crouch, on or off |
+| B | Reload | Drop, in the inventory |
+| X | Use, pick up | Scope |
+| Y | Change ammo | Laser sight |
+| L1 / R1 | Weapon / augmentation wheel: hold, pick with the d-pad, let go | Lean left / right |
+| Start | Menu | Quick save |
+| R2 | Fire | |
+| Select | Inventory and the other screens | |
+
+In menus, conversations and devices the d-pad moves, A chooses and B goes back.
 
 Select+Start ends the game at once, as a crash would: DXLauncher's Recovery screen follows,
 and settings changed since the game started are not kept. To keep them, quit from the

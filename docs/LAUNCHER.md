@@ -981,7 +981,36 @@ a start that makes it.
 
 **On the Smart Pro** its sticks do not click, so the two controls the mod
 gives the stick clicks -- crouch, and dropping an item in the inventory --
-have none; the page's help line says so.
+have none; the page's help line says so. A device with fewer sticks has
+them under its shift (below).
+
+**A pad with fewer sticks.** Where the package's script says the device has
+one stick or none (`DXL_PAD_STICKS`, from PortMaster's `ANALOG_STICKS`: `0`
+or `1`; unset or anything else, two), a start writes the mod's layout
+reshaped for it in place of the mod's own. The left trigger is a shift,
+which the engine reads from the profile's `DeusEx.ini`
+(`[DXEngine.GamepadShift]`,
+[the engine's section](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/ENGINE.md#the-pads-dxcontroller-mode)):
+under it the d-pad sends `F13` to `F16`, A the left stick's click (`Joy9`:
+crouch; in the inventory, change ammo), B the right one's (`Joy10`: in the
+inventory, drop), X `F17`, Y `F18`, the shoulders `F19` and `F20`, Start
+`F22`; and while a shoulder holds one of the mod's wheels open the d-pad
+picks its slot. With no sticks the d-pad moves forward and back and turns,
+and under the shift looks up and down and strafes; with one, the stick moves
+and the d-pad looks and turns, and under the shift chooses belt slots 1 to
+4. Both bind `F17` `ToggleScope`, `F18` `ToggleLaser`, `F19` and `F20`
+`LeanLeft` and `LeanRight`, `F22` `QuickSave`, and ramp the d-pad's turn and
+look, so that a tap moves the view a little and a hold fast (the engine's
+`Ramp=`: the turn from a fifth of `Speed=180` to all of it over 0.5 s, some
+25 to 125 degrees a second; the look from 0.3 of `Speed=100` over 0.4 s).
+The game's Toggle Crouch is on while it plays (`User.ini`'s
+`[DeusEx.DeusExPlayer]` `bToggleCrouch`), crouching taking the shift and A
+together. `profile.ini` keeps the layout's name (`[DXController.Undo]`
+`Layout=sticks0` or `sticks1`) and the player's own Toggle Crouch, and
+after the game the section, the bindings, the player's own of `F13` to
+`F22` among them, and the Toggle Crouch are put back as the mod's are. The
+Controller page's model names each control's role and, after it, its role
+under the shift.
 
 **Multiplayer**: a start that joins a server (the server browser, a link) or
 hosts one (`-server`, a `?listen` URL) runs without it, whatever the option

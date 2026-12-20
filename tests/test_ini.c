@@ -749,6 +749,40 @@ static void test_set_eol(void) {
     dxl_ini_free(ini);
 }
 
+/* A section removed whole, each block of it, as an append made it: the
+ * file as it was before; the keys of the others kept. */
+static void test_remove_section(void) {
+    const char *src = "[A]\nx=1\n\n[B]\ny=2\n\n";
+    dxl_ini *ini = dxl_ini_parse(src, strlen(src));
+    dxl_ini_append(ini, "S", "k", "1");
+    dxl_ini_append(ini, "S", "l", "2");
+    size_t len = 0;
+    char *out = dxl_ini_render(ini, &len);
+    CHECK_STR(out, "[A]\nx=1\n\n[B]\ny=2\n\n[S]\nk=1\nl=2\n");
+    free(out);
+    dxl_ini_clean(ini);
+    dxl_ini_remove_section(ini, "S");
+    CHECK_INT(dxl_ini_dirty(ini), 1);
+    CHECK_INT(dxl_ini_has_section(ini, "S"), 0);
+    out = dxl_ini_render(ini, &len);
+    CHECK_STR(out, src);
+    free(out);
+    dxl_ini_free(ini);
+
+    /* Two blocks of it, one between others: both gone, with the blank lines
+     * up to the next header; a section it lacks, nothing. */
+    const char *two = "[S]\na=1\n\n[A]\nx=1\n[s]\nb=2\n[B]\ny=2\n";
+    ini = dxl_ini_parse(two, strlen(two));
+    dxl_ini_remove_section(ini, "S");
+    out = dxl_ini_render(ini, &len);
+    CHECK_STR(out, "[A]\nx=1\n[B]\ny=2\n");
+    free(out);
+    dxl_ini_clean(ini);
+    dxl_ini_remove_section(ini, "None");
+    CHECK_INT(dxl_ini_dirty(ini), 0);
+    dxl_ini_free(ini);
+}
+
 /* The sections by a prefix: launcher.ini's [Install.<id>]s. */
 static void test_sections(void) {
     const char *src = "[Launcher]\nProfile=a\n[Install.one]\nPath=/a\n[install.TWO]\nPath=/b\n"
@@ -790,4 +824,5 @@ TEST_MAIN_BEGIN
     RUN(test_save_through_a_link_to_nowhere);
     RUN(test_save_sweeps_stale_temporaries);
     RUN(test_set_eol);
+    RUN(test_remove_section);
 TEST_MAIN_END

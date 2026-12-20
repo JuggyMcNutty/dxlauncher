@@ -25,7 +25,9 @@
 #define STOCK_ROOT    "DeusEx.DeusExRootWindow"
 
 /* The mod's launcher's bindings (its README's Controls): the triggers, the
- * shoulders and the stick clicks are its console's own, bound to nothing. */
+ * shoulders and the stick clicks are its console's own, bound to nothing.
+ * The keys past JoyR are the stickless layouts' alone (NULL here: the mod's
+ * layout leaves the player's). */
 static const dxl_dxc_binding bindings[] = {
     { "Joy1", "Jump" }, { "Joy2", "ReloadWeapon" }, { "Joy3", "ParseRightClick" }, { "Joy4", "SwitchAmmo" },
     { "Joy5", "" }, { "Joy6", "" }, { "Joy7", "TogglePlayerMenuWindow" }, { "Joy8", "ShowMainMenu" },
@@ -35,7 +37,60 @@ static const dxl_dxc_binding bindings[] = {
     { "JoyPovDown", "ActivateBelt 4" },
     { "JoyX", "Axis aStrafe" }, { "JoyY", "Axis aBaseY" }, { "JoyU", "Axis aTurn" }, { "JoyV", "Axis aLookUp" },
     { "JoyZ", "" }, { "JoyR", "" },
+    { "F13", NULL }, { "F14", NULL }, { "F15", NULL }, { "F16", NULL }, { "F17", NULL }, { "F18", NULL },
+    { "F19", NULL }, { "F20", NULL }, { "F22", NULL },
 };
+
+/* A pad with fewer than two sticks (dxl_dxc_sticks): the mod's layout with
+ * the d-pad moving and turning (none) or looking and turning (one), the
+ * left trigger a shift the engine reads ([DXEngine.GamepadShift], below)
+ * under which the buttons send keys of their own -- the d-pad F13 to F16,
+ * A the left stick's click (Joy9: crouch, Toggle Crouch on; in the
+ * inventory, change ammo), B the right one's (Joy10: in the inventory,
+ * drop), X F17, Y F18, the shoulders F19 and F20, Start F22 -- and the
+ * d-pad round the wheels while a shoulder holds one open. A tap of the
+ * d-pad turns or looks a little, a hold faster (the engine's RAMP=): the
+ * turn from a fifth of 180 to all of it over half a second, some 25 to 125
+ * degrees a second at the game's field of view, a 0.1 s tap some 3 degrees
+ * (the keyboard's TurnLeft, 150, some 104); the look from 0.3 of the
+ * keyboard's 100 to all of it over 0.4 s, some 21 to 69 degrees a second
+ * (DXEngine's tools/dxcap/timelines/pad-shift.txt measures them). */
+#define TURN_LEFT  "Axis aBaseX Speed=-180 Ramp=0.5 RampFrom=0.2"
+#define TURN_RIGHT "Axis aBaseX Speed=+180 Ramp=0.5 RampFrom=0.2"
+#define LOOK_UP    "Axis aLookUp Speed=+100 Ramp=0.4 RampFrom=0.3"
+#define LOOK_DOWN  "Axis aLookUp Speed=-100 Ramp=0.4 RampFrom=0.3"
+static const char *const stickless_layout[2][sizeof bindings / sizeof *bindings] = {
+    { /* no sticks */
+      "Jump", "ReloadWeapon", "ParseRightClick", "SwitchAmmo", "", "", "TogglePlayerMenuWindow", "ShowMainMenu",
+      "", "", "", "", "", "", "", "",
+      "MoveForward", TURN_LEFT, TURN_RIGHT, "MoveBackward",
+      "Axis aStrafe", "Axis aBaseY", "Axis aTurn", "Axis aLookUp", "", "",
+      LOOK_UP, LOOK_DOWN, "StrafeLeft", "StrafeRight", "ToggleScope", "ToggleLaser",
+      "LeanLeft", "LeanRight", "QuickSave" },
+    { /* one stick, the left */
+      "Jump", "ReloadWeapon", "ParseRightClick", "SwitchAmmo", "", "", "TogglePlayerMenuWindow", "ShowMainMenu",
+      "", "", "", "", "", "", "", "",
+      LOOK_UP, TURN_LEFT, TURN_RIGHT, LOOK_DOWN,
+      "Axis aStrafe", "Axis aBaseY", "Axis aTurn", "Axis aLookUp", "", "",
+      "ActivateBelt 1", "ActivateBelt 4", "ActivateBelt 2", "ActivateBelt 3", "ToggleScope", "ToggleLaser",
+      "LeanLeft", "LeanRight", "QuickSave" },
+};
+
+/* The engine's shift for the stickless layouts, in the system ini: the
+ * left trigger, each button's key under it, the d-pad round the wheels.
+ * The launcher's own section: a start writes it whole or takes it away. */
+#define SHIFT_SECTION "DXEngine.GamepadShift"
+static const char *const shift_lines[][2] = {
+    { "Shift", "lefttrigger" }, { "DpadWheel", "True" },
+    { "dpup", "F13" }, { "dpdown", "F14" }, { "dpleft", "F15" }, { "dpright", "F16" },
+    { "a", "Joy9" }, { "b", "Joy10" }, { "x", "F17" }, { "y", "F18" },
+    { "leftshoulder", "F19" }, { "rightshoulder", "F20" }, { "start", "F22" },
+};
+
+/* The game's Toggle Crouch, on while a stickless layout plays: its crouch is
+ * the shift and A together, which leave the d-pad to move only once let go */
+#define PLAYER_SECTION "DeusEx.DeusExPlayer"
+#define TOGGLE_CROUCH  "bToggleCrouch"
 
 /* Where it is always on (DXL_DXC_ALWAYS), a multiplayer game, which runs
  * without it, has its layout on the engine's own pad, the player's own
@@ -54,6 +109,7 @@ static const char *const mp_layout[] = {
     "ActivateBelt 4",
     "Axis aStrafe Speed=3.75", "Axis aBaseY Speed=3.75", "Axis aBaseX Speed=3.75", "Axis aLookUp Speed=2.25",
     "", "",
+    NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
 };
 _Static_assert(sizeof mp_layout / sizeof *mp_layout == sizeof bindings / sizeof *bindings,
                "the multiplayer layout binds the mod's keys");
@@ -61,6 +117,39 @@ _Static_assert(sizeof mp_layout / sizeof *mp_layout == sizeof bindings / sizeof 
 size_t dxl_dxc_binding_count(void) { return sizeof bindings / sizeof *bindings; }
 const char *dxl_dxc_multiplayer_binding(size_t i) { return i < dxl_dxc_binding_count() ? mp_layout[i] : NULL; }
 const dxl_dxc_binding *dxl_dxc_binding_at(size_t i) { return i < dxl_dxc_binding_count() ? &bindings[i] : NULL; }
+const char *dxl_dxc_stickless_binding(int sticks, size_t i) {
+    return sticks >= 0 && sticks < 2 && i < dxl_dxc_binding_count() ? stickless_layout[sticks][i] : NULL;
+}
+
+int dxl_dxc_sticks(void) {
+    const char *v = getenv(DXL_DXC_STICKS_ENV);
+    if (v && (!strcmp(v, "0") || !strcmp(v, "1"))) return *v - '0';
+    return 2;
+}
+
+/* The layouts a start writes, by the name profile.ini keeps of it
+ * ([DXController.Undo] Layout): the mod's (none kept), a multiplayer
+ * game's, and the stickless two. */
+typedef enum { LAYOUT_MOD, LAYOUT_MULTIPLAYER, LAYOUT_NO_STICKS, LAYOUT_ONE_STICK } layout_id;
+static const char *const layout_names[] = { NULL, "multiplayer", "sticks0", "sticks1" };
+
+static layout_id layout_kept(const dxl_profile *p) {
+    const char *v = dxl_ini_get(p->ini, "DXController.Undo", "Layout");
+    for (int i = 1; v && i < 4; i++)
+        if (!strcmp(v, layout_names[i])) return (layout_id)i;
+    return LAYOUT_MOD;
+}
+
+/* The i-th key's binding in the layout, or NULL where it leaves the
+ * player's */
+static const char *layout_binding(layout_id l, size_t i) {
+    switch (l) {
+    case LAYOUT_MULTIPLAYER: return mp_layout[i];
+    case LAYOUT_NO_STICKS: return stickless_layout[0][i];
+    case LAYOUT_ONE_STICK: return stickless_layout[1][i];
+    default: return bindings[i].binding;
+    }
+}
 
 int dxl_dxc_option(const dxl_profile *p) { return dxl_ini_get_bool(p->ini, "Profile", DXL_DXC_OPTION, 1); }
 
@@ -246,6 +335,15 @@ static int pad_mode(const dxl_dxc_place *w, int on, dxl_err *err) {
 
 static int recorded(const dxl_profile *p) { return dxl_ini_get(p->ini, UNDO, "Made") != NULL; }
 
+/* The player's Toggle Crouch put back as kept: removed where the ini had
+ * none, with the section where that leaves it empty (the start made it). */
+static void crouch_back(const dxl_dxc_place *w) {
+    dxl_ini *usr = dxl_config_user_ini(w->config);
+    set_or_remove(usr, PLAYER_SECTION, TOGGLE_CROUCH, dxl_ini_get(w->profile->ini, UNDO, TOGGLE_CROUCH));
+    if (dxl_ini_has_section(usr, PLAYER_SECTION) && dxl_ini_pairs(usr, PLAYER_SECTION, NULL, NULL, 0) == 0)
+        dxl_ini_remove_section(usr, PLAYER_SECTION);
+}
+
 int dxl_dxc_rest(const dxl_dxc_place *w, dxl_err *err) {
     dxl_ini *sys = dxl_config_ini(w->config), *usr = dxl_config_user_ini(w->config);
     dxl_ini *pini = w->profile->ini;
@@ -269,13 +367,14 @@ int dxl_dxc_rest(const dxl_dxc_place *w, dxl_err *err) {
     size_t before = dxl_ini_get_all(sys, "Core.System", "Paths", NULL, 0);
     set_paths(sys, NULL, 0);
     if (dxl_ini_get_all(sys, "Core.System", "Paths", NULL, 0) != before) changed = 1;
-    /* The layout the start wrote: the mod's, or a multiplayer game's */
-    const char *layout = dxl_ini_get(pini, UNDO, "Layout");
-    int mp = layout && !strcmp(layout, "multiplayer");
+    /* The layout the start wrote: the mod's, a multiplayer game's or a
+     * stickless one; the keys it left the player's are the player's */
+    layout_id layout = layout_kept(w->profile);
     for (size_t i = 0; had && i < dxl_dxc_binding_count(); i++) {
         const char *was = dxl_ini_get(pini, INPUT, bindings[i].key);
         const char *now = dxl_ini_get(usr, DXL_INPUT_SECTION, bindings[i].key);
-        const char *ours = mp ? mp_layout[i] : bindings[i].binding;
+        const char *ours = layout_binding(layout, i);
+        if (!ours) continue;
         /* A binding the game wrote while the mod was on, neither the mod's
          * nor the player's kept one: dropped for the player's, and said. */
         int kept = now && was ? !strcmp(now, was) : now == was;
@@ -289,6 +388,13 @@ int dxl_dxc_rest(const dxl_dxc_place *w, dxl_err *err) {
         }
         set_or_remove(usr, DXL_INPUT_SECTION, bindings[i].key, was);
     }
+    /* A stickless layout's: the engine's shift gone, the player's Toggle
+     * Crouch back */
+    if (dxl_ini_has_section(sys, SHIFT_SECTION)) {
+        dxl_ini_remove_section(sys, SHIFT_SECTION);
+        changed = 1;
+    }
+    if (had && (layout == LAYOUT_NO_STICKS || layout == LAYOUT_ONE_STICK)) crouch_back(w);
     if (!had && !changed) {
         /* Nothing of ours in the inis: the pad's mode alone, where a start
          * was cut short before it put it back. */
@@ -322,8 +428,47 @@ static int record(const dxl_dxc_place *w, dxl_err *err) {
         const char *v = dxl_ini_get(usr, DXL_INPUT_SECTION, bindings[i].key);
         if (v) dxl_ini_set(pini, INPUT, bindings[i].key, v);
     }
+    const char *crouch = dxl_ini_get(usr, PLAYER_SECTION, TOGGLE_CROUCH);
+    if (crouch) dxl_ini_set(pini, UNDO, TOGGLE_CROUCH, crouch);
     dxl_ini_set(pini, UNDO, "Made", "1");
     return dxl_profile_save(w->profile, err);
+}
+
+/* A layout written over whatever a start cut short left: each key it binds
+ * set, each it leaves the player's put back as kept; the engine's shift and
+ * Toggle Crouch for a stickless one, else the player's. */
+static void write_layout(const dxl_dxc_place *w, layout_id l) {
+    dxl_ini *sys = dxl_config_ini(w->config), *usr = dxl_config_user_ini(w->config);
+    dxl_ini *pini = w->profile->ini;
+    layout_id before = layout_kept(w->profile);
+    for (size_t i = 0; i < dxl_dxc_binding_count(); i++) {
+        const char *b = layout_binding(l, i);
+        if (b) set_or_remove(usr, DXL_INPUT_SECTION, bindings[i].key, b);
+        else if (layout_binding(before, i)) set_or_remove(usr, DXL_INPUT_SECTION, bindings[i].key,
+                                                          dxl_ini_get(pini, INPUT, bindings[i].key));
+    }
+    int stickless = l == LAYOUT_NO_STICKS || l == LAYOUT_ONE_STICK;
+    if (stickless) {
+        int whole = dxl_ini_has_section(sys, SHIFT_SECTION);
+        for (size_t i = 0; whole && i < sizeof shift_lines / sizeof *shift_lines; i++) {
+            const char *v = dxl_ini_get(sys, SHIFT_SECTION, shift_lines[i][0]);
+            whole = v && !strcmp(v, shift_lines[i][1]) &&
+                    dxl_ini_get_all(sys, SHIFT_SECTION, shift_lines[i][0], NULL, 0) == 1;
+        }
+        whole = whole && dxl_ini_pairs(sys, SHIFT_SECTION, NULL, NULL, 0) ==
+                         sizeof shift_lines / sizeof *shift_lines;
+        if (!whole) {
+            dxl_ini_remove_section(sys, SHIFT_SECTION);
+            for (size_t i = 0; i < sizeof shift_lines / sizeof *shift_lines; i++)
+                dxl_ini_append(sys, SHIFT_SECTION, shift_lines[i][0], shift_lines[i][1]);
+        }
+        set_or_remove(usr, PLAYER_SECTION, TOGGLE_CROUCH, "True");
+    } else {
+        if (dxl_ini_has_section(sys, SHIFT_SECTION)) dxl_ini_remove_section(sys, SHIFT_SECTION);
+        if (before == LAYOUT_NO_STICKS || before == LAYOUT_ONE_STICK) crouch_back(w);
+    }
+    if (layout_names[l]) dxl_ini_set(pini, UNDO, "Layout", layout_names[l]);
+    else dxl_ini_remove(pini, UNDO, "Layout");
 }
 
 int dxl_dxc_start(const dxl_dxc_place *w, int multiplayer, char *why, size_t size) {
@@ -358,10 +503,7 @@ int dxl_dxc_start(const dxl_dxc_place *w, int multiplayer, char *why, size_t siz
                                     "player's own: %s", dxl_err_msg(&e));
                 return -1;
             }
-            dxl_ini *usr = dxl_config_user_ini(w->config);
-            for (size_t i = 0; i < dxl_dxc_binding_count(); i++)
-                set_or_remove(usr, DXL_INPUT_SECTION, bindings[i].key, mp_layout[i]);
-            dxl_ini_set(w->profile->ini, UNDO, "Layout", "multiplayer");
+            write_layout(w, LAYOUT_MULTIPLAYER);
             if (dxl_profile_save(w->profile, &e) != 0) {
                 snprintf(why, size, "DXController's layout not set for this game: %s", dxl_err_msg(&e));
                 dxl_dxc_rest(w, NULL);
@@ -380,17 +522,27 @@ int dxl_dxc_start(const dxl_dxc_place *w, int multiplayer, char *why, size_t siz
     }
     /* The inis: written by the caller's save, the paths and the console in
      * one file. Settings.json's pad mode after it (dxl_dxc_pad). */
-    dxl_ini *sys = dxl_config_ini(w->config), *usr = dxl_config_user_ini(w->config);
+    dxl_ini *sys = dxl_config_ini(w->config);
     char *made = dxl_path_join(dir, "*.u"), *app = dxl_path_join(w->app_data, DXL_DXC_FOLDER);
     char *shipped = dxl_path_join(app, "*.u");
     const char *first[2] = { made, shipped };
     set_paths(sys, first, 2);
     set_or_remove(sys, ENGINE_SECTION, "Console", DXL_DXC_CONSOLE);
     set_or_remove(sys, ENGINE_SECTION, "Root", DXL_DXC_ROOT);
-    /* The mod's layout, whatever a start cut short left named */
-    dxl_ini_remove(w->profile->ini, UNDO, "Layout");
-    for (size_t i = 0; i < dxl_dxc_binding_count(); i++)
-        set_or_remove(usr, DXL_INPUT_SECTION, bindings[i].key, bindings[i].binding);
+    /* The mod's layout, or a stickless one for a pad with fewer sticks,
+     * whatever a start cut short left */
+    int sticks = dxl_dxc_sticks();
+    write_layout(w, sticks == 0 ? LAYOUT_NO_STICKS : sticks == 1 ? LAYOUT_ONE_STICK : LAYOUT_MOD);
+    if (dxl_profile_save(w->profile, &e) != 0) {
+        snprintf(why, size, "DXController is off for this game: profile.ini could not keep its layout: %s",
+                 dxl_err_msg(&e));
+        free(made);
+        free(app);
+        free(shipped);
+        free(dir);
+        dxl_dxc_rest(w, NULL);
+        return -1;
+    }
     free(made);
     free(app);
     free(shipped);
