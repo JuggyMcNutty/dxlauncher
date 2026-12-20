@@ -95,6 +95,7 @@ static const char *up_now(const dxl_shell *s) {
      * first copy found taking the focus only as it comes. */
     case DXL_PAGE_FIND: return s->finding ? "find, still looking" : "find";
     case DXL_PAGE_IMPORT: return "import";
+    case DXL_PAGE_UNPACK: return s->unpacking ? "unpack, unpacking" : "unpack";
     case DXL_PAGE_RECOVERY: return "recovery";
     case DXL_PAGE_ABOUT: return "about";
     case DXL_PAGE_SETTINGS: return "settings";

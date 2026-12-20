@@ -177,11 +177,17 @@ static void use(dxl_shell *s) {
     }
     dxl_install in;
     dxl_install_check(b->dir, &in);
+    char *exe[1];
     if (in.ok) {
         dxl_shell_close_dialog(s);
         dxl_shell_choose(s, &in);
     } else if (in.found) {
         snprintf(b->note, sizeof b->note, "%s", in.problem);
+    } else if (dxl_installer_list(b->dir, exe, 1) == 1) {
+        /* No game in it, but GOG's installer of it: the game from that. */
+        dxl_shell_close_dialog(s);
+        dxl_shell_unpack_offer(s, exe[0]);
+        free(exe[0]);
     } else {
         snprintf(b->note, sizeof b->note, "Not the game's folder: there is no System/DeusEx.exe in it.");
     }
