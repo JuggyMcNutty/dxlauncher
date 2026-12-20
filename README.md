@@ -68,6 +68,9 @@ in Port Ex Machina's latest release
    `/storage/emulated/0/Games/DeusEx/System/DeusEx.exe` is there. The launcher looks there
    first, then at the top of each storage and card and up to three folders down; anywhere
    else, show it the folder with **Browse...**.
+   Or put GOG's offline installer of the game, `setup_deus_ex_*.exe`, in the device's `Download`
+   folder, where its browser saves it: The game lists it, and its page unpacks the game into
+   Games/DeusEx, or **Another folder...**, once it has checked there is room.
 2. **Install the APK**: open `DX-android.apk` on the device. Android asks you to allow installs
    from the app you opened it with, your browser or file manager: allow it, then install.
 3. **Start Deus Ex** and press **Allow reading the game**. Android's *All files access* page
@@ -167,6 +170,8 @@ its settings, saves and screenshots. The game's folder is yours, and stays where
   by taps and drags and the game by an on-screen pad.
 - **It finds the game** on the device's storage and its cards, Games/DeusEx first, or is shown
   the folder, and makes your profile from it.
+- **GOG's installer**: given GOG's offline installer, `setup_deus_ex_*.exe`, in the device's
+  `Download` folder, it unpacks the game itself into Games/DeusEx, with no PC.
 - **DXController**, dsgls's [mod](https://github.com/dsgls/DXController) for the pad: a weapon
   and augmentation wheel, the pad in every menu, conversation and device, an on-screen keyboard
   ([how it plays](docs/LAUNCHER.md#dxcontroller)).
