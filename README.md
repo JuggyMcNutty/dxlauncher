@@ -90,6 +90,13 @@ With no profile yet, the launcher opens on three pages:
    the profile copies the game's saves and screenshots into it, writing nothing in the game's
    folder.
 
+**GOG's installer instead of running it.** DXLauncher can unpack the game from GOG's offline
+installer itself, `setup_deus_ex_*.exe`: The game lists it when it is in your `Downloads` or
+home folder, and **Browse...** or **The system's dialog...** to its folder offers it too. Its
+page unpacks the game into `Deus Ex` beside it, or **Another folder...**, once it has checked
+there is room, and leaves the installer as it is
+([GOG's installer](docs/LAUNCHER.md#the-first-run)).
+
 Then Home: Continue on the latest save, Play, Multiplayer, Saves, Screenshots, Settings,
 Profiles, About, Quit. The launcher's controls, which the foot of each page shows for the device
 last used ([in full](docs/LAUNCHER.md#the-window)):
@@ -203,6 +210,8 @@ To remove it:
 
 - **It finds the game** ([where it looks](#first-run-and-playing)), or is shown it. Nothing in
   the game's folder is written but an ini a command line names (`INI=`, `USERINI=`).
+- **GOG's installer**: given GOG's offline installer, `setup_deus_ex_*.exe`, it unpacks the game
+  itself, without running it.
 - **Profiles**: one for each way of playing, with its own settings, keys, controller, saves and
   screenshots; made, copied, renamed, or deleted to the Recycle Bin.
 - **Settings** the engine really reads, on eight pages: display, graphics, audio, keyboard and

@@ -133,6 +133,39 @@ by the system's folder dialog. The browser reads each folder in a worker of
 the window's, saying it reads until it is done, so a network mount that
 does not answer holds the worker alone: the folder above, Home folder and
 Cancel go on working, and Use this folder waits for the folder's list.
+GOG's offline installer of the game (`setup_deus_ex_*.exe`, as GOG names it)
+stands in for the game where a player has no PC to run it on: The game lists
+those in the user's `Downloads`, `Download` and home folders
+(`%USERPROFILE%`) and the folder `--game=<dir>` names, after the installs,
+and a folder shown, by the browser or the system's dialog, that holds no
+game but holds one gives it. Chosen, it is read (`src/core/inno.c`), and its
+page, GOG's installer, says what it is, how many files it has and where the
+game goes: into `Deus Ex` beside it, Another folder... choosing another (the
+game into it when it is empty, else into a `Deus Ex` in it); or, the
+installer in the folder `--game` names (a PortMaster port's `gamedata`),
+into that folder and no other. A folder on a volume with fewer bytes free
+than the game's files is refused before anything is written. Unpack the game
+unpacks it in a worker of the window's (`src/core/installer.c`), saying how
+far it is, with Cancel; then Your profile, from the game unpacked, as from
+one found. One unpacked there before is chosen at once. The reader takes
+Inno Setup's layouts 5.5.0 to 6.3, unicode, the data in the exe and not
+encrypted, stored, zlib, LZMA or LZMA2, as GOG's offline installers are;
+another is refused, saying why, 6.4's among them. GOG's of Deus Ex GOTY,
+1.112fm (Revision 1.6.3.0), is Inno Setup 5.6.2's layout as GOG builds it:
+its 290 files, 759 MB, are innoextract's byte for byte, the game's icon,
+which it carries twice, the later of the two, as installing leaves it. What
+is unpacked is the game's folder (`{app}`) and GOG's file parts put back
+together, as GOG's installer puts them, each file's SHA-1 checked against
+the installer's; never the installer's own files, Windows' or GOG's
+redistributables (`__redist`). A file whose path would leave the folder
+refuses the installer, and one with no `System/DeusEx.exe` is no Deus Ex's.
+The game goes into a hidden folder in the destination, `.dxl-unpacking`, is
+checked as an install, then moved up: the destination has the whole game or
+none of it, what was beside it -- the installer, a PortMaster port's
+`gamedata` -- left as it is; one that holds a game, or a folder or file of
+one of the game's top names, is refused. Stopped, cancelled, the window
+closed or failed (`No space left on device`), nothing of the game is left,
+and the folder is gone again when it was made for it.
 `dxl-cli` makes the profile from
 `--game=<dir>`'s install. A game's `System` folder, shown or named, is
 taken for the game it is in. Either way the profile is made from the
@@ -1167,6 +1200,7 @@ Home's The engine... chooses another.
 | `--find` | the installs the first run's finder finds here, but `launcher.ini`'s: each folder, where it was found, its build or what is wrong with it |
 | `--mods` | the mods Mods lists, of the install `--game=<dir>` names, else the profile's: each with where it is, its settings and controls, and the profiles that play it; with an engine that has `audit-natives`, its natives as the engine's audit finds them, a mod with native code of its own "does not play" ([Mods](#mods)) |
 | `--servers[=<master>]` | the servers the master lists (333networks' when none is named), each asked as Multiplayer asks it and printed as it answers: its name (its address where it gives none), map, game, players, ping and address; then those that gave none. Their text and a master's refusal, here and in `launcher.log`, have each control character a terminal acts on (C0's, DEL, C1's CSI and OSC) as `?` |
+| `--unpack=<exe> --game=<dir>` | the game unpacked from GOG's offline installer, `setup_deus_ex_*.exe`, into `<dir>`, made where it is not there, as the first run's GOG's installer unpacks it ([The first run](#the-first-run)), how far it is on one line; refused, stopped (Ctrl+C) or failed, nothing of the game is left |
 | `--lan` | the servers on the local network, found and asked as Multiplayer finds and asks them, each LAN, printed as `--servers` prints them; `DXL_LAN=<host>[:<port>]` asks that one place's beacons, from that port, in place of the network's, and `DXL_LAN=none` no beacon (Multiplayer's too) |
 
 ## How it is tested
@@ -1263,7 +1297,13 @@ a mod lacking some made no profile, each asked once for an engine and a
 game, an engine that fails, answers in part or lacks the feature marking
 nothing, and the window's worker handed the engine's words;
 `test_shell_make` the worker's import handed to Your
-profile, made, cancelled and failed; `test_shell_browse` the master server Multiplayer
+profile, made, cancelled and failed;
+`test_shell_unpack` GOG's installer in a folder the system's dialog shows:
+its page, the game unpacked beside it and Your profile next, and a folder
+with neither no game; Another folder... taking the game into an empty folder
+or into a `Deus Ex` in a full one, the installer in `--game`'s folder
+unpacked there and no other, and Back to the page that offered it;
+`test_shell_browse` the master server Multiplayer
 asks, at the profile's port; `test_shell_folders` the folder browser's list,
 read at once or handed to the window's worker, an answer for a folder left
 since dropped; `test_engine_sections` the keys written, each
@@ -1273,7 +1313,20 @@ writes itself and the same broken a thousand ways, read at a page's end so
 that a read past them faults, and a header's GUID of both layouts;
 `test_saves` a profile's saves and shots, the
 saves' infos written as the game writes them (`tests/upkg_writer.h`), a
-snapshot read only when asked for; `test_vdf` Steam's KeyValues files,
+snapshot read only when asked for;
+`test_decode` LZMA, LZMA2 and zlib as Inno Setup's installers carry them, in
+pieces of any size, damage refused; `test_inno` installers of every layout
+the reader takes, written by `tests/inno_writer.h`, which carries no byte of
+Inno Setup's or GOG's, read whole, the x86 call filter undone alike in
+pieces of any size, and `test_inno_corpus` Inno Setup's own installers, one
+of each layout and 6.4's, refused (`cmake/deps.lock` pins them,
+linux-x86_64's `port_deps` fetches them but on CI, where the test is
+skipped); `test_installer` GOG's installer of a stand-in game unpacked,
+refused, stopped and damaged, nothing left of a game not whole, the room
+asked and the folder another gives, and `test_installer_gog` GOG's own, the
+owner's, in `reference/` beside the repositories, linked in as `gamefiles/`
+is (a skip where none is, CI's);
+`test_vdf` Steam's KeyValues files,
 blocks nested past 32 refused,
 and `test_finder` the host's places, desktop Linux's, in homes it makes up,
 and a copy of an unknown exe listed by its packages;
@@ -1429,7 +1482,10 @@ not the log's, each finding it in the engine's `--url`; `first_run` and
 with Your profile's choices made and as they come, and `make_waits` with
 Make the profile pressed before the GPU's probe answered, then Back, which
 leaves the press behind: one profile made, as it comes, the game's own
-buttons with no controller connected; `defaults_wait` takes Graphics back to the defaults
+buttons with no controller connected;
+`unpack` finds GOG's installer of a stand-in game in `~/Downloads`, unpacks
+the game beside it, into `Deus Ex`, and makes the profile from it;
+`defaults_wait` takes Graphics back to the defaults
 before then, a probe that finds no GPU driver, and finds the software
 renderer in `Settings.json`. SDL takes in each only controllers of the virtual
 ones' makes and models (`SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT`): a pad
