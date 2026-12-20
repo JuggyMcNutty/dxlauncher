@@ -79,6 +79,9 @@ each tagged `xbox360-<date>-<sha8>`.
    `System` and `Textures` folders of a GOG or Steam install, some 750 MB, so that
    `Hdd:\Apps\DeusEx\Game\System\DeusEx.exe` is there. To bring your PC's saves, copy the game's
    `Save` folder too: the first start copies its saves into your profile.
+   Or put GOG's offline installer of the game, `setup_deus_ex_*.exe`, in that `Game` folder in
+   place of the game: the first start's page offers **Unpack the game**, which unpacks the game
+   there, once it has checked the drive has room for its 760 MB; the installer stays, to delete.
 4. Mods, if you want them: each in a folder of its own in a `Mods` folder beside `Game`
    ([mods](#platform-notes-and-gotchas)).
 5. Set the console's video output to 720p or 1080p, then start `DXLauncher.xex` from your
@@ -218,6 +221,8 @@ or the saves, off the console first. DXLauncher keeps all its files in that fold
   frame, with an on-screen keyboard for the launcher's text.
 - **No setup**: the game in its `Game` folder becomes your first profile at the first start, its
   settings and keys imported.
+- **GOG's installer**: given GOG's offline installer in the `Game` folder, it unpacks the game
+  there itself, with no PC.
 - **Profiles**: one for each way of playing, each with its own settings, keys, saves and
   screenshots.
 - **Settings**: those the engine really reads that the console can use, on seven pages: display,
