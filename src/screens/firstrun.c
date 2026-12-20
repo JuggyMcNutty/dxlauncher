@@ -31,20 +31,37 @@ static float fit(dxl_rect r, float content) {
 
 /* ---- Welcome -------------------------------------------------------- */
 
+static void list_installers(dxl_shell *s);
+
 void dxl_page_welcome(dxl_shell *s, dxl_rect r) {
     dxl_ui *ui = &s->ui;
     const dxl_theme *t = &ui->theme;
     float w = r.w < 760 ? r.w : 760;
 #ifdef DXL_GAME_FOLDER
     /* The console's first run, shown only with no game in its Game folder
-     * (app/run.c): where the game goes, nothing to find or choose. */
-    static const char *const text[] = {
+     * (app/run.c): where the game goes, nothing to find or choose; or, GOG's
+     * installer of it there, the game unpacked from it there (its page,
+     * below), looked for once (looked, the game page's, which a console has
+     * not). */
+    if (!s->looked) {
+        list_installers(s);
+        s->looked = 1;
+    }
+    static const char *const unpack[] = {
+        "DXLauncher plays your copy of Deus Ex on DXEngine, natively on this console.",
+        ("Deus Ex is not in its Game folder yet, but GOG's installer of it is: DXLauncher unpacks the game from "
+         "it there, leaving the installer as it is."),
+        "Your saves and settings stay in DXLauncher's own folder.",
+    };
+    static const char *const copy[] = {
         "DXLauncher plays your copy of Deus Ex on DXEngine, natively on this console.",
         ("Deus Ex is not in its Game folder yet. Copy the game's folder there, the one with System, Maps, "
          "Textures, Sounds and Music in it, so that DXLauncher's folder holds Game\\System\\DeusEx.exe; "
          "then start DXLauncher again."),
         "Your saves and settings stay in DXLauncher's own folder; the game's folder is never written to.",
     };
+    const char *const *text = s->installer_count ? unpack : copy;
+    const size_t lines = 3;
 #else
     static const char *const text[] = {
         "DXLauncher plays your copy of Deus Ex on DXEngine, natively on this console.",
@@ -52,22 +69,27 @@ void dxl_page_welcome(dxl_shell *s, dxl_rect r) {
          "folder beside it, DXLauncher. The game's folder is never written to."),
         "First, where the game is.",
     };
+    const size_t lines = sizeof text / sizeof *text;
 #endif
     float content = 0;
-    for (size_t i = 0; i < sizeof text / sizeof *text; i++)
+    for (size_t i = 0; i < lines; i++)
         content += dxl_text_size(ui, DXL_FONT_BODY, text[i], w - 44).y + 12;
     dxl_rect panel = { r.x, r.y + 6, w, fit(r, content) };
     dxl_rect in = dxl_window(ui, panel, "DXLauncher");
     dxl_rect buttons = button_row(&in);
 
-    for (size_t i = 0; i < sizeof text / sizeof *text; i++) {
+    for (size_t i = 0; i < lines; i++) {
         float h = dxl_paragraph(ui, in, DXL_FONT_BODY, text[i], i == 2 ? t->text_focus : t->text);
         dxl_cut_top(&in, h + 12);
     }
 
 #ifdef DXL_GAME_FOLDER
-    if (dxl_button(ui, "welcome quit", dxl_cut_left(&buttons, 150), "Quit", DXL_W_PRIMARY) || ui->in.back)
-        s->result = 0;
+    int unpack_it = s->installer_count &&
+                    dxl_button(ui, "welcome unpack", dxl_cut_left(&buttons, 230), "Unpack the game", DXL_W_PRIMARY);
+    if (s->installer_count) dxl_cut_left(&buttons, 12);
+    int quit = dxl_button(ui, "welcome quit", dxl_cut_left(&buttons, 150), "Quit", s->installer_count ? 0 : DXL_W_PRIMARY);
+    if (unpack_it) dxl_shell_unpack_offer(s, s->installers[0]);
+    else if (quit || ui->in.back) s->result = 0;
 #else
     int find = dxl_button(ui, "welcome find", dxl_cut_left(&buttons, 230), "Find the game", DXL_W_PRIMARY);
     dxl_cut_left(&buttons, 12);
@@ -92,8 +114,11 @@ static void list_installers(dxl_shell *s) {
     for (int i = 0; i < s->installer_count; i++) free(s->installers[i]);
     s->installer_count = 0;
     const char *home = dxl_fs_home();
-    char *places[4];
+    char *places[5];
     int n = 0;
+#ifdef DXL_GAME_FOLDER
+    places[n++] = dxl_xstrdup(DXL_GAME_FOLDER);   /* the console's Game folder */
+#endif
     if (s->run->opt.game) places[n++] = dxl_xstrdup(s->run->opt.game);
     if (home) {
         places[n++] = dxl_path_join(home, "Downloads");
@@ -275,8 +300,14 @@ void dxl_shell_unpack_free(dxl_shell *s) {
 
 /* dir the folder --game gave, as the system resolves both. */
 static int given_folder(const dxl_shell *s, const char *dir) {
-    if (!s->run->opt.game) return 0;
-    char *a = dxl_fs_real(dir), *b = dxl_fs_real(s->run->opt.game);
+#ifdef DXL_GAME_FOLDER
+    (void)s;
+    const char *given = DXL_GAME_FOLDER;   /* the console's, where its game goes */
+#else
+    const char *given = s->run->opt.game;
+#endif
+    if (!given) return 0;
+    char *a = dxl_fs_real(dir), *b = dxl_fs_real(given);
     int same = a && b && !strcmp(a, b);
     free(a);
     free(b);

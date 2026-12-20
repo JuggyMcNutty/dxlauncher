@@ -224,7 +224,7 @@ foreach(f ${dxl_x360_core} src/core/finder_places.c ${DXL_PLATFORM_startup} ${DX
 endforeach()
 add_library(dxl_x360 STATIC ${dxl_x360_sources})
 target_include_directories(dxl_x360 PUBLIC "${DXL_ROOT}/src" "${CMAKE_CURRENT_SOURCE_DIR}/xbox360")
-target_link_libraries(dxl_x360 PUBLIC m dxl_sqlite ${CMAKE_DL_LIBS} Threads::Threads)
+target_link_libraries(dxl_x360 PUBLIC m dxl_sqlite dxl_lzma dxl_zlib ${CMAKE_DL_LIBS} Threads::Threads)
 target_compile_definitions(dxl_x360 PUBLIC
     X360_DIR="${X360_DIR}"
     DXL_NAME_MAX=42
