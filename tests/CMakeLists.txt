@@ -72,6 +72,10 @@ dxl_test(test_saves)
 # skipped where they were not fetched), and GOG's of Deus Ex, the player's
 # own, put in deps/cache/installers (skipped where none is).
 dxl_test(test_decode)
+dxl_test(test_inno)
+target_compile_definitions(test_inno PRIVATE DXL_INNO_CORPUS="${DXL_DEPS_SRC}")
+add_test(NAME test_inno_corpus COMMAND test_inno --corpus)
+set_tests_properties(test_inno_corpus PROPERTIES SKIP_RETURN_CODE 77)
 target_compile_definitions(test_settings PRIVATE DXL_ES_DEFAULTS="${DXL_ROOT}/data/engine-settings.json.default")
 # DXController's option and start, and the patches, on made-up files.
 dxl_test(test_dxcontroller)
