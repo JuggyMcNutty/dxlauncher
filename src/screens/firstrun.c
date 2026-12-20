@@ -68,11 +68,41 @@ void dxl_page_find_enter(dxl_shell *s) {
     dxl_shell_find(s);
 }
 
+/* GOG's installers of the game where a browser saves what it downloads, in
+ * the home folder, and in the folder given: the game page lists them after
+ * the installs, the game unpacked from the one chosen (GOG's installer,
+ * below). Each once. */
+static void list_installers(dxl_shell *s) {
+    for (int i = 0; i < s->installer_count; i++) free(s->installers[i]);
+    s->installer_count = 0;
+    const char *home = dxl_fs_home();
+    char *places[4];
+    int n = 0;
+    if (s->run->opt.game) places[n++] = dxl_xstrdup(s->run->opt.game);
+    if (home) {
+        places[n++] = dxl_path_join(home, "Downloads");
+        places[n++] = dxl_path_join(home, "Download");
+        places[n++] = dxl_xstrdup(home);
+    }
+    for (int i = 0; i < n; i++) {
+        char *got[DXL_INSTALLERS_MAX];
+        int k = dxl_installer_list(places[i], got, DXL_INSTALLERS_MAX);
+        for (int j = 0; j < k; j++) {
+            int again = s->installer_count == DXL_INSTALLERS_MAX;
+            for (int m = 0; m < s->installer_count && !again; m++) again = !strcmp(s->installers[m], got[j]);
+            if (again) free(got[j]);
+            else s->installers[s->installer_count++] = got[j];
+        }
+        free(places[i]);
+    }
+}
+
 void dxl_shell_find(dxl_shell *s) {
     const char *known[17];
     size_t n = dxl_session_installs(&s->run->session, known, 16);
     known[n < 16 ? n : 16] = NULL;
     dxl_found_list_free(&s->found);
+    list_installers(s);
     s->looked = s->finding = s->find_focus = 1;
     dxl_finder_where w;
     memset(&w, 0, sizeof w);
@@ -143,11 +173,11 @@ void dxl_page_find(dxl_shell *s, dxl_rect r) {
         float h = dxl_paragraph(ui, in, DXL_FONT_BODY, line, s->repoint_back && was->ok ? t->text : t->warn);
         dxl_cut_top(&in, h + 10);
     }
-    int picked = -1;
+    int picked = -1, unpack = -1;
     /* The player's own move, the pointer's or a click: the focus theirs
      * from now on. */
     if (ui->focus_moved || ui->in.pointer_moved || ui->in.pressed || ui->in.activate) s->find_focus = 0;
-    if (s->found.count == 0) {
+    if (s->found.count == 0 && s->installer_count == 0) {
         dxl_paragraph(ui, in, DXL_FONT_BODY,
                       s->finding ? "Looking for it in the port's gamedata folder, ports/deusex/gamedata, and on "
                                    "the drives mounted here..."
@@ -158,17 +188,26 @@ void dxl_page_find(dxl_shell *s, dxl_rect r) {
     } else {
         float hint = dxl_paragraph(ui, in, DXL_FONT_SMALL,
                                    s->finding ? "Choose the copy to play, or wait: the launcher is still looking."
-                                              : "Choose the copy to play:",
+                                   : s->installer_count ? "Choose the copy to play, or GOG's installer to unpack the game from:"
+                                                        : "Choose the copy to play:",
                                    t->help);
         dxl_cut_top(&in, hint + 8);
         dxl_well(ui, in);
         dxl_list l;
-        dxl_list_begin(ui, &l, "found", dxl_inset(in, 4), s->found.count, 54, 0);
+        dxl_list_begin(ui, &l, "found", dxl_inset(in, 4), s->found.count + s->installer_count, 54, 0);
         for (int i = 0; i < s->found.count; i++) {
             char path[1024], detail[800];
             dxl_rgba c = describe(s, &s->found.items[i], detail, sizeof detail);
             dxl_shell_tilde(s->found.items[i].install.root, path, sizeof path);
             if (dxl_list_row(ui, &l, i, path, detail, c, DXL_W_TAIL | DXL_W_MAY_CUT) & DXL_HIT_ACTIVATED) picked = i;
+        }
+        for (int i = 0; i < s->installer_count; i++) {
+            char path[1024];
+            dxl_shell_tilde(s->installers[i], path, sizeof path);
+            if (dxl_list_row(ui, &l, s->found.count + i, path, "GOG's installer of Deus Ex: the game unpacked from it",
+                             t->text, DXL_W_TAIL | DXL_W_MAY_CUT) &
+                DXL_HIT_ACTIVATED)
+                unpack = i;
         }
         /* The first found has the focus, though it came after the page did,
          * until the player moves it. */
@@ -193,6 +232,8 @@ void dxl_page_find(dxl_shell *s, dxl_rect r) {
         char shown[1024];
         if (g->ok) dxl_shell_choose(s, g);
         else dxl_shell_message(s, "Not one to play", "%s: %s.", dxl_shell_tilde(g->root, shown, sizeof shown), g->problem);
+    } else if (unpack >= 0) {
+        dxl_shell_unpack_offer(s, s->installers[unpack]);
     } else if (browse) {
         const char *start = s->has_chosen ? s->chosen.root : dxl_fs_home();
         dxl_browser_open(s, start, DXL_BROWSE_GAME);
@@ -203,6 +244,161 @@ void dxl_page_find(dxl_shell *s, dxl_rect r) {
         dxl_shell_go(s, s->repoint_to);
     } else if (back || ui->in.back) {
         dxl_shell_go(s, DXL_PAGE_WELCOME);
+    }
+}
+
+/* ---- GOG's installer ------------------------------------------------ */
+
+void dxl_shell_unpack_free(dxl_shell *s) {
+    if (s->has_unpack) dxl_installer_free(&s->unpack);
+    s->has_unpack = 0;
+    free(s->unpack_to);
+    s->unpack_to = NULL;
+    s->unpack_fixed = 0;
+}
+
+/* dir the folder --game gave, as the system resolves both. */
+static int given_folder(const dxl_shell *s, const char *dir) {
+    if (!s->run->opt.game) return 0;
+    char *a = dxl_fs_real(dir), *b = dxl_fs_real(s->run->opt.game);
+    int same = a && b && !strcmp(a, b);
+    free(a);
+    free(b);
+    return same;
+}
+
+void dxl_shell_unpack_offer(dxl_shell *s, const char *path) {
+    char shown[1024];
+    dxl_err e;
+    dxl_shell_unpack_free(s);
+    s->unpack_back = s->page;
+    if (dxl_installer_open(path, &s->unpack, &e) != 0) {
+        dxl_shell_message(s, "Not an installer to unpack", "%s: %s.", dxl_shell_tilde(path, shown, sizeof shown),
+                          dxl_err_msg(&e));
+        return;
+    }
+    s->has_unpack = 1;
+    char *dir = dxl_path_dirname(path);
+    /* The folder it is in when that is the one --game gave (PortMaster's
+     * gamedata), and no other; else Deus Ex beside it, another the
+     * player's to choose. */
+    s->unpack_fixed = given_folder(s, dir);
+    s->unpack_to = s->unpack_fixed ? dxl_xstrdup(dir) : dxl_path_join(dir, "Deus Ex");
+    free(dir);
+    /* Unpacked there before: that game. */
+    dxl_install in;
+    dxl_install_check(s->unpack_to, &in);
+    if (in.ok) {
+        dxl_shell_toast(s, "The game was unpacked from it before, in %s.",
+                        dxl_shell_tilde(s->unpack_to, shown, sizeof shown));
+        dxl_shell_unpack_free(s);
+        dxl_shell_choose(s, &in);
+    } else {
+        s->focus[DXL_PAGE_UNPACK] = 0;
+        dxl_shell_go(s, DXL_PAGE_UNPACK);
+    }
+    dxl_install_free(&in);
+}
+
+void dxl_shell_unpacked(dxl_shell *s, const char *error, int cancelled) {
+    s->unpacking = 0;
+    if (error) {
+        if (cancelled) dxl_shell_toast(s, "The game was not unpacked: it was cancelled.");
+        else dxl_shell_message(s, "The game was not unpacked", "%s", error);
+        return;
+    }
+    dxl_log("the game unpacked from %s into %s", s->unpack.inno.path, s->unpack_to);
+    dxl_install in;
+    dxl_install_check(s->unpack_to, &in);
+    dxl_shell_unpack_free(s);
+    if (in.ok) dxl_shell_choose(s, &in);
+    else dxl_shell_message(s, "Not one to play", "%s: %s.", in.root, in.problem);
+    dxl_install_free(&in);
+}
+
+void dxl_shell_unpack_into(dxl_shell *s, const char *dir) {
+    if (!s->has_unpack || s->unpack_fixed) return;
+    free(s->unpack_to);
+    s->unpack_to = dxl_installer_dest_in(dir);
+    dxl_shell_go(s, DXL_PAGE_UNPACK);
+}
+
+/* While the worker unpacks: how far it is, and Cancel. */
+static void unpacking(dxl_shell *s, dxl_rect r) {
+    dxl_ui *ui = &s->ui;
+    const dxl_theme *t = &ui->theme;
+    float w = r.w < 900 ? r.w : 900;
+    char line[200];
+    snprintf(line, sizeof line, "Unpacking the game: %d of %d files, %.0f of %.0f MB.", s->unpack_files,
+             s->unpack_files_total, (double)s->unpack_bytes / 1e6, (double)s->unpack_bytes_total / 1e6);
+    dxl_rect panel = { r.x, r.y + 6, w, fit(r, dxl_text_size(ui, DXL_FONT_BODY, line, w - 44).y) };
+    dxl_rect in = dxl_window(ui, panel, "Unpacking the game");
+    dxl_rect buttons = button_row(&in);
+    dxl_paragraph(ui, in, DXL_FONT_BODY, line, t->text);
+    if (!ui->focus) ui->focus = dxl_ui_id(ui, "unpack cancel");
+    if ((dxl_button(ui, "unpack cancel", dxl_cut_left(&buttons, 150), "Cancel", DXL_W_PRIMARY) || ui->in.back) &&
+        s->cancel_unpack)
+        s->cancel_unpack(s);
+}
+
+void dxl_page_unpack(dxl_shell *s, dxl_rect r) {
+    dxl_ui *ui = &s->ui;
+    const dxl_theme *t = &ui->theme;
+    if (s->unpacking) {
+        unpacking(s, r);
+        return;
+    }
+    if (!s->has_unpack) {
+        dxl_shell_go(s, s->unpack_back);
+        return;
+    }
+    const dxl_installer *in = &s->unpack;
+    static const char note[] = "The game's files are unpacked from the installer into the folder shown; the "
+                               "installer is left as it is.";
+    const float lh = 29, nw = 150;
+    float w = r.w < 900 ? r.w : 900;
+    char v[1200], shown[1024];
+    dxl_rect panel = { r.x, r.y + 6, w, fit(r, 4 * lh + 10 + dxl_text_size(ui, DXL_FONT_SMALL, note, w - 44).y) };
+    dxl_rect body = dxl_window(ui, panel, "The game from GOG's installer");
+    dxl_rect buttons = button_row(&body);
+    dxl_field(ui, &body, lh, nw, "The installer", dxl_shell_tilde(in->inno.path, shown, sizeof shown), t->text,
+              DXL_W_TAIL | DXL_W_MAY_CUT);
+    snprintf(v, sizeof v, "%s%s%s", in->inno.app_name ? in->inno.app_name : "Deus Ex",
+             in->inno.app_version && *in->inno.app_version ? ", " : "", in->inno.app_version ? in->inno.app_version : "");
+    dxl_field(ui, &body, lh, nw, "The game", v, t->text, DXL_W_MAY_CUT);
+    dxl_field(ui, &body, lh, nw, "Into", dxl_shell_tilde(s->unpack_to, shown, sizeof shown), t->text,
+              DXL_W_TAIL | DXL_W_MAY_CUT);
+    snprintf(v, sizeof v, "%zu files, %.0f MB", in->files, (double)in->bytes / 1e6);
+    dxl_field(ui, &body, lh, nw, "Its files", v, t->text, DXL_W_MAY_CUT);
+    dxl_cut_top(&body, 10);
+    dxl_paragraph(ui, body, DXL_FONT_SMALL, note, t->help);
+
+    if (!ui->focus) ui->focus = dxl_ui_id(ui, "unpack go");
+    int go = dxl_button(ui, "unpack go", dxl_cut_left(&buttons, 230), "Unpack the game", DXL_W_PRIMARY);
+    int into = 0;
+    if (!s->unpack_fixed) {
+        dxl_cut_left(&buttons, 12);
+        into = dxl_button(ui, "unpack into", dxl_cut_left(&buttons, 210), "Another folder...", 0);
+    }
+    int back = dxl_button(ui, "unpack back", dxl_cut_right(&buttons, 150), "Back", 0);
+    if (go) {
+        /* In the window's worker, the window live meanwhile; offscreen, or
+         * with no worker, at once. */
+        if (s->start_unpack && s->start_unpack(s) == 0) return;
+        dxl_err e;
+        int rc = dxl_installer_unpack(&s->unpack, s->unpack_to, NULL, NULL, &e);
+        dxl_shell_unpacked(s, rc ? dxl_err_msg(&e) : NULL, 0);
+    } else if (into) {
+        char *start = dxl_path_dirname(s->unpack_to);
+        if (!dxl_path_is_dir(start)) {   /* the default's folder not made yet: the installer's */
+            free(start);
+            start = dxl_path_dirname(s->unpack.inno.path);
+        }
+        dxl_browser_open(s, start, DXL_BROWSE_UNPACK);
+        free(start);
+    } else if (back || ui->in.back) {
+        dxl_shell_unpack_free(s);
+        dxl_shell_go(s, s->unpack_back);
     }
 }
 

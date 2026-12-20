@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/statvfs.h>
 #include <sys/time.h>
 #include <time.h>
 #include <unistd.h>
@@ -257,4 +258,11 @@ int dxl_fs_remove_tree(const char *path) {
         closedir(d);
     }
     return rmdir(path);
+}
+
+int dxl_fs_free_space(const char *path, unsigned long long *bytes) {
+    struct statvfs v;
+    if (statvfs(path, &v) != 0) return -1;
+    *bytes = (unsigned long long)v.f_bavail * v.f_frsize;
+    return 0;
 }

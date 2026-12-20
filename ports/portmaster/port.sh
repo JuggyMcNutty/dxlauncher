@@ -22,7 +22,7 @@ PM_GAME_FOLDERS="Help Maps Music Sounds System Textures"
 
 port_deps() {
     dx_fetch_buildroot "$A64_SDK" "$A64_SDK_URL" "$A64_SDK_SHA256" 2.28
-    dx_fetch_src "$SRC/cmake/deps.lock" sdl3 freetype sdl3_ttf xmp_lite sqlite dxcontroller
+    dx_fetch_src "$SRC/cmake/deps.lock" sdl3 freetype sdl3_ttf xmp_lite sqlite dxcontroller lzma_sdk zlib
     "$PORT_DIR/fetch-sysroot.sh" "$@"
 }
 
