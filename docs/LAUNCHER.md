@@ -1416,6 +1416,8 @@ The package's, open in Port Ex Machina's
   Deus Ex in PortMaster deletes it whole.
 - **LPORT.39**: on a panel other than 1280x720 (the Brick's 1024x768) the log's `window:`
   line names the window's first size, 1280x720; the window is drawn at the panel's.
+- **LPORT.40**: the game's picture tears, VSync being off by default; Display's Vertical sync
+  on gives a whole picture, the game then held to 30 or 20 frames a second.
 - **LUI.26**: on a 640x480 panel (the R36H's) the big screen's pages, laid out in 960x640
   units, draw at two thirds of a pixel a unit, their text small; drawing them bigger wants
   the pages reflowed for 640x480.
