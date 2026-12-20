@@ -38,7 +38,7 @@ scratch home, a relative one taken from the working folder:
 |---|---|
 | `game:/DXLauncher/config/` (the host's `$XDG_CONFIG_HOME/dxlauncher/`) | `launcher.ini`: the active profile (`[Launcher] Profile`), the engine chosen (`Engine`) and the launcher's own settings (`ReducedMotion`, `ReturnAfterPlaying`, `MusicVolume`, `SoundVolume`: [Settings](#settings)), each install met (`[Install.<id>]` `Path`, `Version`, `SHA1`) |
 | `config/profiles/<id>/` | `profile.ini` (`[Profile]` `Name`, `Install`, `Mod`: [Mods](#mods), `EngineArgs`, `Favourites`: [Multiplayer](#multiplayer); `DXController`, `DXControllerProblem`, `[DXController.Undo]`, `[DXController.Input]`: [DXController](#dxcontroller)); `DeusEx.ini` and `User.ini`, the engine's `--ini` and `--userini`; the `engine` folder, its `--userdir`: `Settings.json` (its renderer, how it draws, the controller's settings), a class's own config files, the engine's log |
-| `game:/DXLauncher/data/` (`$XDG_DATA_HOME/dxlauncher/`) | `gamecontrollerdb.txt`: the controllers the launcher has mapped, in SDL's words ([the controller](#the-controller)); `mods`, the launcher's mods folder ([Mods](#mods)); `dxcontroller`, the changed `DeusEx.u` DXController plays with ([DXController](#dxcontroller)) |
+| `game:/DXLauncher/data/` (`$XDG_DATA_HOME/dxlauncher/`) | `gamecontrollerdb.txt`: the controllers the launcher has mapped, in SDL's words ([the controller](#the-controller)); `mods`, the host's build's mods folder (the console's is `game:/Mods`: [Mods](#mods)); `dxcontroller`, the changed `DeusEx.u` DXController plays with ([DXController](#dxcontroller)) |
 | `data/profiles/<id>/` | `Save`, the inis' `SavePath`; `Screenshots`, the engine's shots where the `engine` folder's `Screenshots` can be a link to it: FATX keeps no links, so on the console that folder is the shots folder itself |
 | `game:/DXLauncher/state/` (`$XDG_STATE_HOME/dxlauncher/`) | `launcher.log`, each start's (a start beside a running launcher appends to it); in `profiles/<id>/`, each profile's `Running.ini`, `LastRun.ini`, and in its `logs` the engine's output, `last-run.log` and `previous-run.log` (a `last-run.log` that cannot be moved there, held open by another program, is emptied for the run, with a warning in `launcher.log`) |
 | `game:/DXLauncher/cache/profiles/<id>/Cache/` (`$XDG_CACHE_HOME/dxlauncher/...`) | the inis' `CachePath`: a net game's downloads |
@@ -694,10 +694,12 @@ page, the console having neither, and no row it cannot take or that would
 hurt it there: no vertical sync (vulkan4xenon presents FIFO alone, every
 frame synced), no HDR or its brightness (its swap chain is 8-bit sRGB), no
 GPU (it has one, Xenos), no switch for the game's pad or a next run without
-it (the pad is the console's only way in), no launcher's renderer (its
-SDL has the software one alone), and no render scale (the engine's Vulkan
-device there reads its ten-bit scene by nearest, which only the window's own
-size draws smooth, and holds it at 1; the console's frame rate is the CPU's).
+it (the pad is the console's only way in), no launcher's renderer (SDL's
+Vulkan renderer draws its pages, and `launcher.ini`'s `[Launcher]`
+`RenderDriver=software` asks for the CPU's), and no render scale (the
+engine's Vulkan device there reads its ten-bit scene by nearest, which only
+the window's own size draws smooth, and holds it at 1; the console's frame
+rate is the CPU's).
 Each
 row is the registry's (`src/core/settings_table.c`): what
 it is, its help, and the places it is kept, each with the codec its reader
@@ -747,8 +749,8 @@ Defaults... does it for a page or for all.
 **Graphics** has the presets: As in 2000 (the game as its Direct3D renderer
 drew it: detail textures, and no multisampling or bloom), Enhanced (bloom
 and detail textures; on the host's build 4x multisampling too) and
-Performance (less to draw, three
-quarters of the window's size); Custom whenever the rows match none of them.
+Performance (less to draw: no bloom, detail textures or volumetric
+lighting); Custom whenever the rows match none of them.
 A first run's defaults, the console's, are As in 2000's. Detail textures, a preset's or
 the row's, are drawn only while the game's own World Texture Detail is
 High, as the original's Render.dll hands them over, which the row's help
@@ -774,10 +776,11 @@ that multisamples badly takes on the host's build, a PowerVR
 (`dxl_gpu_msaa_broken`), which has it Off and kept off before a game that
 would multisample.
 
-**Launcher** begins with the engine and the game's folder. The engine:
-its version, or what is wrong with it, and as its choices the launcher's
-own or another, in a folder shown by the launcher's browser, DXEngine in
-it, checked before it is
+**Launcher** begins, on the host's build, with the engine and the game's
+folder (the console has neither row: [the first run](#the-first-run)). The
+engine: its version, or what is wrong with it, and as its choices the
+launcher's own or another, in a folder shown by the launcher's browser,
+DXEngine in it, checked before it is
 taken (one that finds no `DXEngine.pk3` where the engine looks is said
 to). The game's folder: the profile's install, another chosen on The game.
 
