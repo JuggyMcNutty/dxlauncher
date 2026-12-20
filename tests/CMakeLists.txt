@@ -66,6 +66,12 @@ dxl_test(test_shell_profiles)
 target_link_libraries(test_shell_profiles PRIVATE dxl_screens)
 dxl_test(test_upkg)
 dxl_test(test_saves)
+# GOG's installer read and unpacked (core/inno.h, core/installer.h), on
+# installers tests/inno_writer.h writes; then on real ones: Inno Setup's own,
+# one of each layout read and 6.4's, refused (cmake/deps.lock pins them;
+# skipped where they were not fetched), and GOG's of Deus Ex, the player's
+# own, put in deps/cache/installers (skipped where none is).
+dxl_test(test_decode)
 target_compile_definitions(test_settings PRIVATE DXL_ES_DEFAULTS="${DXL_ROOT}/data/engine-settings.json.default")
 # DXController's option and start, and the patches, on made-up files.
 dxl_test(test_dxcontroller)
