@@ -257,12 +257,24 @@ void dxl_shell_unpack_free(dxl_shell *s) {
     s->has_unpack = 0;
     free(s->unpack_to);
     s->unpack_to = NULL;
+    s->unpack_fixed = 0;
+}
+
+/* dir the folder --game gave, as the system resolves both. */
+static int given_folder(const dxl_shell *s, const char *dir) {
+    if (!s->run->opt.game) return 0;
+    char *a = dxl_fs_real(dir), *b = dxl_fs_real(s->run->opt.game);
+    int same = a && b && !strcmp(a, b);
+    free(a);
+    free(b);
+    return same;
 }
 
 void dxl_shell_unpack_offer(dxl_shell *s, const char *path) {
     char shown[1024];
     dxl_err e;
     dxl_shell_unpack_free(s);
+    s->unpack_back = s->page;
     if (dxl_installer_open(path, &s->unpack, &e) != 0) {
         dxl_shell_message(s, "Not an installer to unpack", "%s: %s.", dxl_shell_tilde(path, shown, sizeof shown),
                           dxl_err_msg(&e));
@@ -270,7 +282,11 @@ void dxl_shell_unpack_offer(dxl_shell *s, const char *path) {
     }
     s->has_unpack = 1;
     char *dir = dxl_path_dirname(path);
-    s->unpack_to = dxl_path_join(dir, "Deus Ex");
+    /* The folder it is in when that is the one --game gave (PortMaster's
+     * gamedata), and no other; else Deus Ex beside it, another the
+     * player's to choose. */
+    s->unpack_fixed = given_folder(s, dir);
+    s->unpack_to = s->unpack_fixed ? dxl_xstrdup(dir) : dxl_path_join(dir, "Deus Ex");
     free(dir);
     /* Unpacked there before: that game. */
     dxl_install in;
@@ -303,6 +319,13 @@ void dxl_shell_unpacked(dxl_shell *s, const char *error, int cancelled) {
     dxl_install_free(&in);
 }
 
+void dxl_shell_unpack_into(dxl_shell *s, const char *dir) {
+    if (!s->has_unpack || s->unpack_fixed) return;
+    free(s->unpack_to);
+    s->unpack_to = dxl_installer_dest_in(dir);
+    dxl_shell_go(s, DXL_PAGE_UNPACK);
+}
+
 /* While the worker unpacks: how far it is, and Cancel. */
 static void unpacking(dxl_shell *s, dxl_rect r) {
     dxl_ui *ui = &s->ui;
@@ -329,12 +352,12 @@ void dxl_page_unpack(dxl_shell *s, dxl_rect r) {
         return;
     }
     if (!s->has_unpack) {
-        dxl_shell_go(s, DXL_PAGE_FIND);
+        dxl_shell_go(s, s->unpack_back);
         return;
     }
     const dxl_installer *in = &s->unpack;
-    static const char note[] = "The game's files are unpacked from the installer, which is left as it is, into a "
-                               "folder beside it. It takes a few minutes.";
+    static const char note[] = "The game's files are unpacked from the installer into the folder shown; the "
+                               "installer is left as it is.";
     const float lh = 29, nw = 150;
     float w = r.w < 900 ? r.w : 900;
     char v[1200], shown[1024];
@@ -355,6 +378,11 @@ void dxl_page_unpack(dxl_shell *s, dxl_rect r) {
 
     if (!ui->focus) ui->focus = dxl_ui_id(ui, "unpack go");
     int go = dxl_button(ui, "unpack go", dxl_cut_left(&buttons, 230), "Unpack the game", DXL_W_PRIMARY);
+    int into = 0;
+    if (!s->unpack_fixed) {
+        dxl_cut_left(&buttons, 12);
+        into = dxl_button(ui, "unpack into", dxl_cut_left(&buttons, 210), "Another folder...", 0);
+    }
     int back = dxl_button(ui, "unpack back", dxl_cut_right(&buttons, 150), "Back", 0);
     if (go) {
         /* In the window's worker, the window live meanwhile; offscreen, or
@@ -363,9 +391,17 @@ void dxl_page_unpack(dxl_shell *s, dxl_rect r) {
         dxl_err e;
         int rc = dxl_installer_unpack(&s->unpack, s->unpack_to, NULL, NULL, &e);
         dxl_shell_unpacked(s, rc ? dxl_err_msg(&e) : NULL, 0);
+    } else if (into) {
+        char *start = dxl_path_dirname(s->unpack_to);
+        if (!dxl_path_is_dir(start)) {   /* the default's folder not made yet: the installer's */
+            free(start);
+            start = dxl_path_dirname(s->unpack.inno.path);
+        }
+        dxl_browser_open(s, start, DXL_BROWSE_UNPACK);
+        free(start);
     } else if (back || ui->in.back) {
         dxl_shell_unpack_free(s);
-        dxl_shell_go(s, DXL_PAGE_FIND);
+        dxl_shell_go(s, s->unpack_back);
     }
 }
 

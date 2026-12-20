@@ -127,6 +127,7 @@ typedef struct {
 #define DXL_BROWSE_ENGINE 1   /* the engine's: DXEngine in it */
 #define DXL_BROWSE_MOD    2   /* a mod's: a folder with a System of its own, of packages (core/mods.h) */
 #define DXL_BROWSE_PROFILE_MOD 3   /* a mod's, the profile in use's mod from now on */
+#define DXL_BROWSE_UNPACK 4   /* where the game unpacked from GOG's installer goes */
 
 typedef struct {
     char  *dir;          /* the folder shown */
@@ -395,6 +396,8 @@ typedef struct dxl_shell {
     dxl_installer unpack;
     int          has_unpack;
     char        *unpack_to;
+    int          unpack_fixed;    /* unpack_to the folder --game gave, the installer's own: no other */
+    int          unpack_back;     /* the page it was offered from, Back's: The game, or Welcome on a console */
     int          unpacking;       /* the worker unpacks: the page shows how far, and Cancel */
     int          unpack_files, unpack_files_total;
     long long    unpack_bytes, unpack_bytes_total;
@@ -539,9 +542,13 @@ void dxl_shell_found(dxl_shell *s, const dxl_found *f);
 void dxl_shell_found_all(dxl_shell *s);
 void dxl_page_import(dxl_shell *s, dxl_rect r);
 /* GOG's installer at path read, and its page up, the game to be unpacked
- * from it beside it, into Deus Ex; a message where it is not one to unpack;
- * the game unpacked there before, chosen. */
+ * from it into Deus Ex beside it -- or, the installer in the folder --game
+ * gave, into that folder and no other; a message where it is not one to
+ * unpack; the game unpacked there before, chosen. */
 void dxl_shell_unpack_offer(dxl_shell *s, const char *path);
+/* The folder the player chose for the game, the page's Another folder...:
+ * the game into it, or into Deus Ex in it (dxl_installer_dest_in). */
+void dxl_shell_unpack_into(dxl_shell *s, const char *dir);
 void dxl_page_unpack(dxl_shell *s, dxl_rect r);
 /* The unpack's end, error NULL when the game is whole: that game chosen,
  * as the game page chooses one. */
