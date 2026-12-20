@@ -67,11 +67,41 @@ void dxl_page_find_enter(dxl_shell *s) {
     dxl_shell_find(s);
 }
 
+/* GOG's installers of the game where a browser saves what it downloads, in
+ * the home folder, and in the folder given: the game page lists them after
+ * the installs, the game unpacked from the one chosen (GOG's installer,
+ * below). Each once. */
+static void list_installers(dxl_shell *s) {
+    for (int i = 0; i < s->installer_count; i++) free(s->installers[i]);
+    s->installer_count = 0;
+    const char *home = dxl_fs_home();
+    char *places[4];
+    int n = 0;
+    if (s->run->opt.game) places[n++] = dxl_xstrdup(s->run->opt.game);
+    if (home) {
+        places[n++] = dxl_path_join(home, "Downloads");
+        places[n++] = dxl_path_join(home, "Download");
+        places[n++] = dxl_xstrdup(home);
+    }
+    for (int i = 0; i < n; i++) {
+        char *got[DXL_INSTALLERS_MAX];
+        int k = dxl_installer_list(places[i], got, DXL_INSTALLERS_MAX);
+        for (int j = 0; j < k; j++) {
+            int again = s->installer_count == DXL_INSTALLERS_MAX;
+            for (int m = 0; m < s->installer_count && !again; m++) again = !strcmp(s->installers[m], got[j]);
+            if (again) free(got[j]);
+            else s->installers[s->installer_count++] = got[j];
+        }
+        free(places[i]);
+    }
+}
+
 void dxl_shell_find(dxl_shell *s) {
     const char *known[17];
     size_t n = dxl_session_installs(&s->run->session, known, 16);
     known[n < 16 ? n : 16] = NULL;
     dxl_found_list_free(&s->found);
+    list_installers(s);
     s->looked = s->finding = s->find_focus = 1;
     dxl_finder_where w;
     memset(&w, 0, sizeof w);
@@ -142,11 +172,11 @@ void dxl_page_find(dxl_shell *s, dxl_rect r) {
         float h = dxl_paragraph(ui, in, DXL_FONT_BODY, line, s->repoint_back && was->ok ? t->text : t->warn);
         dxl_cut_top(&in, h + 10);
     }
-    int picked = -1;
+    int picked = -1, unpack = -1;
     /* The player's own move, the pointer's or a click: the focus theirs
      * from now on. */
     if (ui->focus_moved || ui->in.pointer_moved || ui->in.pressed || ui->in.activate) s->find_focus = 0;
-    if (s->found.count == 0) {
+    if (s->found.count == 0 && s->installer_count == 0) {
         dxl_paragraph(ui, in, DXL_FONT_BODY,
                       s->finding ? "Looking for it in Steam's libraries, in Heroic's, GOG's and Lutris' games, in "
                                    "Bottles and the other Wine prefixes, and on the drives mounted here..."
@@ -157,17 +187,26 @@ void dxl_page_find(dxl_shell *s, dxl_rect r) {
     } else {
         float hint = dxl_paragraph(ui, in, DXL_FONT_SMALL,
                                    s->finding ? "Choose the copy to play, or wait: the launcher is still looking."
-                                              : "Choose the copy to play:",
+                                   : s->installer_count ? "Choose the copy to play, or GOG's installer to unpack the game from:"
+                                                        : "Choose the copy to play:",
                                    t->help);
         dxl_cut_top(&in, hint + 8);
         dxl_well(ui, in);
         dxl_list l;
-        dxl_list_begin(ui, &l, "found", dxl_inset(in, 4), s->found.count, 54, 0);
+        dxl_list_begin(ui, &l, "found", dxl_inset(in, 4), s->found.count + s->installer_count, 54, 0);
         for (int i = 0; i < s->found.count; i++) {
             char path[1024], detail[800];
             dxl_rgba c = describe(s, &s->found.items[i], detail, sizeof detail);
             dxl_shell_tilde(s->found.items[i].install.root, path, sizeof path);
             if (dxl_list_row(ui, &l, i, path, detail, c, DXL_W_TAIL | DXL_W_MAY_CUT) & DXL_HIT_ACTIVATED) picked = i;
+        }
+        for (int i = 0; i < s->installer_count; i++) {
+            char path[1024];
+            dxl_shell_tilde(s->installers[i], path, sizeof path);
+            if (dxl_list_row(ui, &l, s->found.count + i, path, "GOG's installer of Deus Ex: the game unpacked from it",
+                             t->text, DXL_W_TAIL | DXL_W_MAY_CUT) &
+                DXL_HIT_ACTIVATED)
+                unpack = i;
         }
         /* The first found has the focus, though it came after the page did,
          * until the player moves it. */
@@ -194,6 +233,8 @@ void dxl_page_find(dxl_shell *s, dxl_rect r) {
         char shown[1024];
         if (g->ok) dxl_shell_choose(s, g);
         else dxl_shell_message(s, "Not one to play", "%s: %s.", dxl_shell_tilde(g->root, shown, sizeof shown), g->problem);
+    } else if (unpack >= 0) {
+        dxl_shell_unpack_offer(s, s->installers[unpack]);
     } else if (browse) {
         const char *start = s->has_chosen ? s->chosen.root : dxl_fs_home();
         dxl_browser_open(s, start, DXL_BROWSE_GAME);
