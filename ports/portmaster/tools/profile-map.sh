@@ -1,5 +1,6 @@
 #!/bin/sh
-# Frame-time profile of one map, on the Smart Pro.
+# Frame-time profile of one map, on a PortMaster device (APPDIR, the package's
+# folder there: dx.sh profile gives it; spruceOS's where unset).
 #
 # Needs an engine built with DXEngine's tools/perf/perf-instrumentation.patch
 # applied (the hooks are temporary and never committed -- see the patch header
@@ -38,27 +39,44 @@
 # tick gives one every 4 ms) into /tmp/dxl-test/samples-<label>
 # (and .maps), for tools/perf/sample-report.py on the PC. SHOT=<seconds>
 # (a multiple of 5) saves the screen at that point to
-# /tmp/dxl-test/fb-<label>.gz -- the raw framebuffer, gzipped; its first
-# 1280x720 is BGRA (magick -size 1280x720 -depth 8 bgra:fb -alpha off out.png).
+# /tmp/dxl-test/fb-<label>.gz -- the page of the framebuffer on screen, BGRA,
+# gzipped, its size in fb-<label>.size (magick -size <that> -depth 8
+# bgra:fb -alpha off out.png).
 #
 # The spruceOS menu is paused while the engine runs (two programs drawing to
-# one framebuffer fight) and resumed on exit. The engine is stopped with
+# one framebuffer fight) and resumed on exit; with PAUSED=1 the caller has
+# paused it (profile-maps.sh) and it is left alone. The engine is stopped with
 # SIGKILL, at once, not at its next frame; started without the launcher, it
 # leaves no Running.ini.
 SECS=${1:-60}; LABEL=${2:-run}; TURN=${3:-0}; MAP=${4:-01_NYC_UNATCOIsland.dx}
-APPDIR=/mnt/SDCARD/Roms/PORTS/deusex
+APPDIR=${APPDIR:-/mnt/SDCARD/Roms/PORTS/deusex}
 export DXL_HOME=$APPDIR/conf
 INI=$DXL_HOME/config/dxlauncher/launcher.ini
 OUT=/tmp/dxl-test/perf-$LABEL.log
 mkdir -p /tmp/dxl-test
 : > $OUT
-export LD_LIBRARY_PATH=$APPDIR/libs.aarch64:/usr/trimui/lib:/usr/lib:/lib
+# The package's libraries, then the firmware's (the TrimUI devices' vendor
+# folder where there is one), as PortMaster's environment has them
+LD_LIBRARY_PATH=$APPDIR/libs.aarch64
+[ -d /usr/trimui/lib ] && LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/usr/trimui/lib
+export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/usr/lib:/lib
+# fbshot <file>: the framebuffer's page on screen (fb0's pan line on, the
+# mode's height), BGRA, gzipped into <file>.gz, its size in <file>.size
+fbshot() {
+    F=/sys/class/graphics/fb0
+    S=$(cat $F/stride); Y=$(cut -d, -f2 $F/pan)
+    H=$(sed -n '1s/^[^:]*:[0-9]*x\([0-9]*\).*/\1/p' $F/modes 2>/dev/null)
+    [ -n "$H" ] || H=$(cut -d, -f2 $F/virtual_size)
+    dd if=/dev/fb0 bs="$S" skip="$Y" count="$H" 2>/dev/null | gzip -1 > "$1.gz"
+    echo "$((S / 4))x$H" > "$1.size"
+}
 CMD=$(cd $APPDIR && DXL_ENGINE_ARGS="--url=$MAP" ./dxl-cli --print-command 2>>$OUT | head -n 1)
 case "$CMD" in
     cd\ *) ;;
     *) echo "no profile to play: start the launcher once (dxl-cli --print-command said: $CMD)" | tee -a $OUT; exit 1 ;;
 esac
-M=$(pidof MainUI)
+M=
+[ "${PAUSED:-}" = 1 ] || M=$(pidof MainUI)
 [ -n "$M" ] && kill -STOP $M
 restore() { [ -n "$M" ] && kill -CONT $M; }
 # A signal (a dropped SSH session's HUP, a kill) ends the run, the engine
@@ -70,10 +88,14 @@ trap on_signal INT TERM HUP
 trap restore EXIT
 C=/sys/devices/system/cpu
 echo "cpu: online=$(cat $C/online) gov=$(cat $C/cpu0/cpufreq/scaling_governor) max=$(cat $C/cpu0/cpufreq/scaling_max_freq) map=$MAP" >> $OUT
-# The profile in use's Settings.json, as the engine reads it: what changes the frame.
+# The profile in use's Settings.json and DeusEx.ini, as the engine reads them:
+# what changes the frame (a graphics preset's values among them).
 PROFILE=$(sed -n 's/^[[:space:]]*Profile[[:space:]]*=[[:space:]]*//p' "$INI" 2>/dev/null | tr -d '\r' | head -n 1)
-JSON=$DXL_HOME/config/dxlauncher/profiles/${PROFILE:-default}/engine/Settings.json
-echo "settings: $(grep -E '"(RenderScale|Type|Antialias)"' "$JSON" | tr -d ' ",' | tr '\n' ' ')" >> $OUT
+PDIR=$DXL_HOME/config/dxlauncher/profiles/${PROFILE:-default}
+JSON=$PDIR/engine/Settings.json
+echo "settings: $(grep -E '"(RenderScale|Type|Antialias|Bloom|UseVSync)"' "$JSON" | tr -d ' ",' | tr '\n' ' ')$(awk -F= '
+    /^\[/ { s = ($0 ~ /^\[Engine\.DXEngine(RenderDevice|Client)\]/) }
+    s && $1 ~ /^(DetailTextures|VolumetricLighting|NoDynamicLights)$/ { printf " %s:%s", $1, $2 }' "$PDIR/DeusEx.ini" | tr -d '\r')" >> $OUT
 export DXE_PERF_LOG=1 DXE_PERF_TURN=$TURN
 rm -f /tmp/dxl-test/samples-$LABEL /tmp/dxl-test/samples-$LABEL.maps
 [ "${SAMPLE:-}" = 1 ] && export DXE_PERF_SAMPLE=/tmp/dxl-test/samples-$LABEL
@@ -82,7 +104,7 @@ i=0
 while [ $i -lt "$SECS" ]; do
     sleep 5; i=$((i + 5))
     echo "t=$i cpu: $(cat $C/cpu0/cpufreq/scaling_cur_freq) load: $(cat /proc/loadavg)" >> $OUT
-    [ "$i" = "${SHOT:-}" ] && cat /dev/fb0 | gzip -1 -f > /tmp/dxl-test/fb-$LABEL.gz
+    [ "$i" = "${SHOT:-}" ] && fbshot /tmp/dxl-test/fb-$LABEL
 done
 # shellcheck disable=SC2046
 kill -9 $(pidof DXEngine) 2>/dev/null

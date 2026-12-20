@@ -41,10 +41,22 @@ pm_tree() {
     cp "$pkg/Deus Ex.sh" "$out/"
     cp "$pkg/port.json" "$pkg/gameinfo.xml" "$d/"
     cp "$pkg/README.md" "$d/deusex.md"
+    # Its sources by commit: the trees built, the mod's release (deps.lock)
+    local launcher engine dxc
+    launcher="$(git -C "$SRC" rev-parse --short=8 HEAD)"
+    [ -z "$(git -C "$SRC" status --porcelain --untracked-files=no)" ] || launcher="$launcher-dirty"
+    engine="$(git -C "$DX_ENGINE" rev-parse --short=8 HEAD)"
+    [ -z "$(git -C "$DX_ENGINE" status --porcelain --untracked-files=no)" ] || engine="$engine-dirty"
+    dxc="v$(awk '$1 == "dxcontroller" { print $2 }' "$SRC/cmake/deps.lock")"
+    sed -i -e "s/{{LAUNCHER}}/$launcher/g" -e "s/{{ENGINE}}/$engine/g" -e "s/{{DXCONTROLLER}}/$dxc/g" "$d/deusex.md"
     for f in screenshot.jpg cover.jpg; do
         [ ! -f "$pkg/$f" ] || cp "$pkg/$f" "$d/"
     done
     pm_licenses "$d/licenses"
+    # Every notice in licenses/, as PortMaster-New asks: the engine's, split
+    # there by part, and the launcher's list of what it builds in
+    rm -f "$d/DXEngine-LICENSE.md"
+    mv "$d/THIRD-PARTY.md" "$d/licenses/THIRD-PARTY.DXLauncher.md"
 }
 
 # pm_licenses <dir>: one LICENSE.<part>.txt for each part shipped, each from
@@ -57,7 +69,26 @@ pm_licenses() {
     }
     mkdir -p "$l"
     cp "$SRC/LICENSE" "$l/LICENSE.DXLauncher.txt"
-    cp "$DX_ENGINE/LICENSE.md" "$l/LICENSE.DXEngine.txt"
+    # DXEngine's LICENSE.md, a "## License for <path>" section for each part
+    # it builds in: one file each, named by the path's last word
+    awk -v l="$l" '
+        /^## License for / {
+            name = $0; sub(/^## License for /, "", name); sub(/ .*/, "", name)
+            n = split(name, p, "/"); out = l "/LICENSE." p[n] ".txt"; blank = 0; started = 0; next
+        }
+        !out { next }
+        /^[[:space:]]*$/ { if (started) blank++; next }
+        { while (blank > 0) { print "" > out; blank-- } print > out; started = 1 }
+    ' "$DX_ENGINE/LICENSE.md"
+    # The fonts in DXEngine.pk3: Noto Sans under the OFL, its text beside it;
+    # Nerik, Surreal Engine's, whose file names no licence
+    cp "$DX_ENGINE/Resources/noto/OFL.txt" "$l/LICENSE.NotoSans-DXEngine.txt"
+    cat > "$l/LICENSE.Nerik.txt" <<'EOF'
+Nerik-normal.ttf, the font "Nerik" in DXEngine.pk3 (nerik/), comes from Surreal Engine's
+repository (https://github.com/dpjudas/SurrealEngine, Resources/nerik), where Magnus
+Norddahl, Surreal Engine's author, added it. The font file carries no copyright notice or
+licence of its own. Surreal Engine's licence is in LICENSE.SurrealEngine.txt.
+EOF
     lic sdl3     LICENSE.txt  SDL3
     lic sdl3_ttf LICENSE.txt  SDL3_ttf
     lic freetype LICENSE.TXT  FreeType
@@ -77,9 +108,12 @@ pm_licenses() {
 # AmberELEC's; Knulli's).
 pm_ports() {
     if [ -n "$DEVICE_PORTS" ]; then echo "$DEVICE_PORTS"; return 0; fi
-    dx_ssh 'for d in /mnt/SDCARD/Roms/PORTS /roms/ports /storage/roms/ports /userdata/roms/ports; do
-                [ -d "$d" ] && { echo "$d"; exit 0; }
-            done; exit 1' || die "no ports folder found on $DEVICE: give it, DEVICE_PORTS=<folder>"
+    dx_ssh_script <<'EOS' || die "no ports folder found on $DEVICE: give it, DEVICE_PORTS=<folder>"
+for d in /mnt/SDCARD/Roms/PORTS /roms/ports /storage/roms/ports /userdata/roms/ports; do
+    [ -d "$d" ] && { echo "$d"; exit 0; }
+done
+exit 1
+EOS
 }
 
 # pm_game_tree <out>: the game's own folders (PM_GAME_FOLDERS) from the
@@ -118,7 +152,9 @@ port_deploy() {
     pm_tree "$BUILD/pm"
     say "deploying to $DEVICE_USER@$DEVICE:$ports ..."
     dx_ssh_sync "$BUILD/pm/deusex" "$ports/deusex" ${skip[@]+"${skip[@]}"}
-    dx_ssh "cat > '$ports/Deus Ex.sh'" < "$BUILD/pm/Deus Ex.sh"
+    # By tar, the name's blank inside the archive: a command's words carry none
+    # where the SSH gives no shell (dx_ssh_script)
+    (cd "$BUILD/pm" && tar -cf - "Deus Ex.sh") | dx_ssh tar -C "$ports" -xf -
     if [ "$game" = 1 ]; then
         pm_game_tree "$BUILD/game-push"
         dx_ssh_sync "$BUILD/game-push" "$ports/deusex/gamedata"
@@ -151,20 +187,97 @@ port_package() {
 # samples-<label>.maps, for tools/perf/sample-report.py, with the engine that
 # made them as samples-<label>.engine: a sample is an address in one
 # particular build.
+
+# dx.sh profile portmaster maps [seconds] [turn] [preset ...]: every map of the
+# game under each graphics set, on the device as a game from its list plays it
+# (tools/profile-maps.sh, detached: hours for every map). The sets: the profile
+# in use as it is ("base"), and each of Graphics' presets named (default: all),
+# written into copies of its files by tools/preset-files.py as the launcher
+# writes them, anti-aliasing held at Off on a PowerVR as the launcher holds it
+# (dxl_gpu_msaa_broken). MAPS="<map.dx> ..." plays those maps alone; CPU_KHZ
+# is the clock (default 1800000, spruceOS's Performance on the A133P
+# devices). Needs the engine with the frame-time hooks, as profile does.
+# The sweep's folder here is build/portmaster/profile/maps-<date>, maps-latest
+# the last; dx.sh profile portmaster maps-report brings its logs back.
+pm_profile_maps() {
+    local secs="${1:-30}" turn="${2:-3000}"
+    shift $(( $# < 2 ? $# : 2 ))
+    local game dev=/tmp/dxl-test/maps out state prof pdir probe nomsaa="" maps n_sets n_maps
+    game="$(pm_ports)/deusex"
+    [[ "$game" =~ ^[A-Za-z0-9/._+-]+$ ]] || die "the package's folder has a character a command's word cannot carry: $game"
+    state="$(printf 'cd %s 2>/dev/null || exit 0\n[ -f pid ] && kill -0 "$(cat pid)" 2>/dev/null && echo "running: $(cat progress)"\nexit 0\n' \
+        "$(dx_sq "$dev")" | dx_ssh_script)" || die "cannot reach $DEVICE_USER@$DEVICE"
+    [ -z "$state" ] || die "a sweep is under way on the device ($state): dx.sh profile portmaster maps-report, or kill its pid ($dev/pid)"
+
+    prof="$(printf 'sed -n "s/^[[:space:]]*Profile[[:space:]]*=[[:space:]]*//p" %s 2>/dev/null | tr -d "\\r" | head -n 1\n' \
+        "$(dx_sq "$game/conf/config/dxlauncher/launcher.ini")" | dx_ssh_script)"
+    pdir="$game/conf/config/dxlauncher/profiles/${prof:-default}"
+    out="$BUILD/profile/maps-$(date +%Y%m%d-%H%M)"
+    mkdir -p "$out/base" "$out/send"
+    dx_ssh cat "$pdir/DeusEx.ini" > "$out/base/DeusEx.ini" &&
+        dx_ssh cat "$pdir/engine/Settings.json" > "$out/base/Settings.json" ||
+        die "no profile with its files on the device ($pdir): start the game from the launcher once"
+    probe="$(printf 'cd %s || exit 1\nL=$PWD/libs.aarch64; [ -d /usr/trimui/lib ] && L=$L:/usr/trimui/lib\nLD_LIBRARY_PATH=$L:/usr/lib:/lib DXL_HOME=$PWD/conf ./dxl-cli --probe --ini\n' \
+        "$(dx_sq "$game")" | dx_ssh_script)" || true
+    printf '%s\n' "$probe" > "$out/probe.ini"
+    # The launcher's rule (src/core/renderers.c, dxl_gpu_msaa_broken)
+    grep -q "PowerVR" "$out/probe.ini" && nomsaa=--no-msaa
+    python3 "$PORT_DIR/tools/preset-files.py" $nomsaa "$SRC/src/core/settings_table.c" "$out/base" "$out/send/sets" "$@" ||
+        die "the sets were not written"
+    mv "$out/send/sets/sets.txt" "$out/send/sets.txt"
+    if [ -n "${MAPS:-}" ]; then
+        maps="$MAPS"
+    else
+        maps="$(dx_ssh ls "$game/gamedata/Maps" | grep -i '\.dx$')" || die "no maps in $game/gamedata/Maps"
+    fi
+    # shellcheck disable=SC2086
+    printf '%s\n' $maps > "$out/send/maps.txt"
+    cp "$PORT_DIR/tools/profile-maps.sh" "$PORT_DIR/tools/profile-map.sh" "$out/send/"
+    ln -sfn "$(basename "$out")" "$BUILD/profile/maps-latest"
+
+    printf 'rm -rf %s && mkdir -p %s\n' "$(dx_sq "$dev")" "$(dx_sq "$dev")" | dx_ssh_script
+    (cd "$out/send" && tar -cf - .) | dx_ssh tar -C "$dev" -xf -
+    printf 'cd %s || exit 1\nAPPDIR=%s setsid sh ./profile-maps.sh %s %s %s </dev/null >job.log 2>&1 &\n' \
+        "$(dx_sq "$dev")" "$(dx_sq "$game")" "$secs" "$turn" "${CPU_KHZ:-1800000}" | dx_ssh_script
+    n_maps=$(grep -c . "$out/send/maps.txt"); n_sets=$(grep -c . "$out/send/sets.txt")
+    say "started on the device: $n_maps maps x $n_sets sets ($(tr '\n' ' ' < "$out/send/sets.txt")), $secs s each:" \
+        "some $(( n_maps * n_sets * (secs + 8) / 60 )) minutes"
+    say "the sets' changes: $out/send/sets/*/changes.txt; then: scripts/dx.sh profile portmaster maps-report"
+}
+
+# dx.sh profile portmaster maps-report [sweep folder]: the device's sweep's
+# state, its logs back into the sweep's folder (default the last's), and the
+# table of every map under each set (tools/maps-report.py) into report.md.
+pm_profile_maps_report() {
+    local out="${1:-$BUILD/profile/maps-latest}" dev=/tmp/dxl-test/maps state
+    [ -d "$out" ] || die "no sweep started from here ($out): scripts/dx.sh profile portmaster maps"
+    state="$(printf 'cd %s 2>/dev/null || { echo "none on the device (rebooted?)"; exit 0; }\nif [ -f pid ] && kill -0 "$(cat pid)" 2>/dev/null; then echo "running: $(cat progress)"; else cat done 2>/dev/null || echo "stopped with no end written: $(cat progress 2>/dev/null)"; fi\n' \
+        "$(dx_sq "$dev")" | dx_ssh_script)" || die "cannot reach $DEVICE_USER@$DEVICE"
+    say "the device's sweep: $state"
+    dx_ssh tar -C "$dev" -cf - logs job.log 2>/dev/null | tar -C "$out" -xf - || say "no logs on the device"
+    python3 "$PORT_DIR/tools/maps-report.py" "$out" > "$out/report.md" && cat "$out/report.md"
+}
+
 port_profile() {
+    case "${1:-}" in
+        maps) shift; pm_profile_maps "$@"; return ;;
+        maps-report) shift; pm_profile_maps_report "$@"; return ;;
+    esac
     local label="${2:-run}" out="$BUILD/profile" game
     game="$(pm_ports)/deusex"
     mkdir -p "$out"
-    dx_ssh "mkdir -p /tmp/dxl-test && cat > /tmp/dxl-test/profile-map.sh && chmod +x /tmp/dxl-test/profile-map.sh" \
-        < "$PORT_DIR/tools/profile-map.sh"
-    dx_ssh "SHOT='${SHOT:-}' SAMPLE='${SAMPLE:-}' DXE_PERF_DETAIL='${DXE_PERF_DETAIL:-}' /tmp/dxl-test/profile-map.sh $*"
-    dx_ssh "cat /tmp/dxl-test/perf-$label.log" > "$out/perf-$label.log" && say "log: $out/perf-$label.log"
+    dx_ssh mkdir -p /tmp/dxl-test
+    (cd "$PORT_DIR/tools" && tar -cf - profile-map.sh) | dx_ssh tar -C /tmp/dxl-test -xf -
+    printf 'APPDIR=%s SHOT=%s SAMPLE=%s DXE_PERF_DETAIL=%s sh /tmp/dxl-test/profile-map.sh %s\n' \
+        "$(dx_sq "$game")" "$(dx_sq "${SHOT:-}")" "$(dx_sq "${SAMPLE:-}")" "$(dx_sq "${DXE_PERF_DETAIL:-}")" "$*" |
+        dx_ssh_script
+    dx_ssh cat "/tmp/dxl-test/perf-$label.log" > "$out/perf-$label.log" && say "log: $out/perf-$label.log"
     if [ "${SAMPLE:-}" = 1 ]; then
-        dx_ssh "cat /tmp/dxl-test/samples-$label" > "$out/samples-$label" &&
-            dx_ssh "cat /tmp/dxl-test/samples-$label.maps" > "$out/samples-$label.maps" &&
+        dx_ssh cat "/tmp/dxl-test/samples-$label" > "$out/samples-$label" &&
+            dx_ssh cat "/tmp/dxl-test/samples-$label.maps" > "$out/samples-$label.maps" &&
             say "samples: $out/samples-$label (tools/perf/sample-report.py)"
         local ran staged
-        ran=$(dx_ssh "md5sum '$game/DXEngine'" | awk '{ print $1 }')
+        ran=$(dx_ssh md5sum "$game/DXEngine" | awk '{ print $1 }')
         staged=$(md5sum "$APP/DXEngine" | awk '{ print $1 }')
         if [ -n "$ran" ] && [ "$ran" = "$staged" ]; then
             cp "$APP/DXEngine" "$out/samples-$label.engine" && say "engine that ran: $out/samples-$label.engine"
@@ -173,12 +286,15 @@ port_profile() {
         fi
     fi
     if [ -n "${SHOT:-}" ]; then
-        dx_ssh "cat /tmp/dxl-test/fb-$label.gz" | gunzip -c 2>/dev/null | head -c $((1280 * 720 * 4)) > "$out/fb-$label.bgra" || true
-        if command -v magick >/dev/null; then
-            magick -size 1280x720 -depth 8 "bgra:$out/fb-$label.bgra" -alpha off "$out/fb-$label.png" &&
+        # The page on screen, as profile-map.sh cut it: its size beside it
+        local size
+        size="$(dx_ssh cat "/tmp/dxl-test/fb-$label.size")"
+        dx_ssh cat "/tmp/dxl-test/fb-$label.gz" | gunzip -c 2>/dev/null > "$out/fb-$label.bgra" || true
+        if command -v magick >/dev/null && [ -n "$size" ]; then
+            magick -size "$size" -depth 8 "bgra:$out/fb-$label.bgra" -alpha off "$out/fb-$label.png" &&
                 rm -f "$out/fb-$label.bgra" && say "screen: $out/fb-$label.png"
         else
-            say "screen (raw BGRA, 1280x720): $out/fb-$label.bgra"
+            say "screen (raw BGRA, ${size:-its size unknown}): $out/fb-$label.bgra"
         fi
     fi
 }

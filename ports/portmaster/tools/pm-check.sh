@@ -41,6 +41,9 @@ else
     fail "no licenses/"
 fi
 
+# The players' README: its sources' commits filled in (pm_tree)
+! grep -q '{{' "$d/deusex.md" || fail "deusex.md has a {{...}} pm_tree did not fill"
+
 # gameinfo.xml's path and image: real files, from ./
 for tag in path image; do
     v="$(sed -n "s#.*<$tag>\(.*\)</$tag>.*#\1#p" "$d/gameinfo.xml")"

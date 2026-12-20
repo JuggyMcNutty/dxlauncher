@@ -144,7 +144,8 @@ scripts/ci.sh package portmaster      # DX-portmaster.zip, checked against PortM
 ## The branch
 
 `portmaster` began from `trimui-smartpro`, linux-aarch64's launcher with
-the Smart Pro's tailoring: it keeps that tailoring and its SDL3 video driver
+the Smart Pro's tailoring, a branch deleted on 2026-12-20 whose commits its
+release tags keep: it keeps that tailoring and its SDL3 video driver
 for the TrimUI handhelds' framebuffer, and has PortMaster's package where the
 spruceOS app, its CPU modes and its game hook were
 ([what differs](ports/portmaster/README.md#what-differs-from-linux-aarch64)).

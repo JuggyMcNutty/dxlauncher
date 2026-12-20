@@ -24,7 +24,8 @@ folder, with the game and saves in it.
 
 ### Controls
 
-DXLauncher's screens: the d-pad or the left stick moves, A chooses, B goes back.
+DXLauncher's screens: the d-pad or the left stick moves, A chooses, B goes back. To leave
+DXLauncher, choose Quit on Home: Select+Start ends only the game.
 
 In the game, DXController's layout (a profile's Controller page can turn it off, for
 DXLauncher's own layouts in Settings, Controls):
@@ -63,6 +64,12 @@ Select+Start ends the game at once, as a crash would: DXLauncher's Recovery scre
 and settings changed since the game started are not kept. To keep them, quit from the
 game's menu.
 
+### Thanks
+
+Ion Storm and Eidos Interactive for Deus Ex; Surreal Engine's authors (Magnus Norddahl and its
+contributors), whose engine DXEngine is forked from; dsgls for DXController; the PortMaster
+crew and the testers.
+
 ### Port details
 
 The engine is [DXEngine](https://github.com/JuggyMcNutty/DXEngine), an open-source engine
@@ -77,8 +84,12 @@ is in `licenses/`.
 
 ### Source and build
 
-[Port Ex Machina](https://github.com/JuggyMcNutty/port-ex-machina) builds it:
-`scripts/dx.sh deps portmaster`, `build`, `stage`, then `scripts/ci.sh package portmaster`.
+These files are built from DXLauncher's `portmaster` branch at `{{LAUNCHER}}`, DXEngine at
+`{{ENGINE}}`, and DXController's release
+[`{{DXCONTROLLER}}`](https://github.com/JuggyMcNutty/DXController/releases/tag/{{DXCONTROLLER}})
+(GPLv3; its source is there). [Port Ex Machina](https://github.com/JuggyMcNutty/port-ex-machina)
+builds them: `scripts/dx.sh deps portmaster`, `build`, `stage`, then
+`scripts/ci.sh package portmaster`.
 
 ### Testing
 

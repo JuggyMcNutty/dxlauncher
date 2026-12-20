@@ -2,7 +2,8 @@
 
 DXLauncher and DXEngine as one PortMaster package, `deusex`, for PortMaster's aarch64
 handhelds, cross-built from a PC and laid out as PortMaster's own packages are. The branch
-began from the TrimUI Smart Pro's spruceOS app (`trimui-smartpro`) and keeps its tailoring:
+began from the TrimUI Smart Pro's spruceOS app (`trimui-smartpro`, a branch since deleted:
+[what differs](#what-differs-from-linux-aarch64)) and keeps its tailoring:
 the big screen alone, driven by the pad, and a video driver of its own for the TrimUI
 handhelds' framebuffer. The performance work is measured on the Smart Pro, an Allwinner A133
 handheld (4× Cortex-A53, PowerVR GE8300).
@@ -84,17 +85,20 @@ DX-portmaster.zip
     ├── dxl-cli                 its helper (the GPU probe), started by name
     ├── DXEngine, DXEngine.pk3  the engine, which gptokeyb2 watches by that name
     ├── data/                   fonts, renderers.ini, engine-settings.json.default, dxcontroller/
-    ├── licenses/               LICENSE.<part>.txt, each from its part's source
+    ├── licenses/               LICENSE.<part>.txt, each from its part's source (DXEngine's
+    │                           LICENSE.md split by part, the fonts' among them), and
+    │                           THIRD-PARTY.DXLauncher.md, what the launcher builds in
     ├── port.json, gameinfo.xml, screenshot.jpg
-    ├── deusex.md               the players' README (package/README.md)
-    └── DXEngine-LICENSE.md, THIRD-PARTY.md
+    └── deusex.md               the players' README (package/README.md)
 ```
 
 The player adds `deusex/gamedata`; the first start makes `deusex/conf`. `pm_tree` (`port.sh`)
 lays the package out from the staged app; [`tools/pm-check.sh`](tools/pm-check.sh) `<tree>`
 checks it against PortMaster-New's list: the three programs; `shellcheck -S error` and LF
 endings on the script; real files only, none over 90 MB, no nested `deusex/deusex` and no
-`.gitkeep`; a licence for each part, none empty; `gameinfo.xml`'s paths; the screenshot at
+`.gitkeep`; a licence for each part, none empty; the players' README with its sources' commits
+filled in (`pm_tree` writes them for its `{{LAUNCHER}}`, `{{ENGINE}}` and `{{DXCONTROLLER}}`);
+`gameinfo.xml`'s paths; the screenshot at
 640x480 under 100 KB; and `port.json` as PortMaster-GUI reads it, its `min_glibc` the highest
 `GLIBC_2.x` the programs need. `scripts/ci.sh package portmaster` runs both on the staged build
 and zips the tree as `build/portmaster/DX-portmaster.zip`. The screenshot is the Brick's screen
@@ -115,7 +119,9 @@ nothing from an `autoinstall` folder, its own or `Roms/PORTS`'s (tried 2026-12-1
 
 The branch is linux-aarch64's launcher, with this port in place of linux-aarch64's and the
 handhelds' tailoring, each a commit of its own. It began from `trimui-smartpro`, the Smart
-Pro's spruceOS app, and left out what was the app's alone: its CPU modes and their game hook
+Pro's spruceOS app, a branch deleted on 2026-12-20, its commits kept by its release tags
+(`trimui-smartpro-2026.12.20-047fb463` the last; `trimui-smartpro-tabbed` the device's tabbed
+launcher), and left out what was the app's alone: its CPU modes and their game hook
 (PortMaster's ports leave the CPU to the firmware), its `launch.sh` with its watch for
 [spruceOS's shutdown](#spruceoss-interruptions) (PortMaster-New's scripts hold no `trap` and
 no firmware's paths) and its home in the card's `Saves` (a port keeps its own, `conf`). The
@@ -476,6 +482,23 @@ NM=deps/toolchains/aarch64-godot-linux-gnu_sdk-buildroot-2023.08.x-4/bin/aarch64
 A profile stops the engine with SIGKILL; started without the launcher, it leaves no
 `Running.ini`
 ([running it](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/ENGINE.md#running-it)).
+
+**Every map under each graphics preset.** `scripts/dx.sh profile portmaster maps [seconds]
+[turn] [preset ...]` (30 s, 3000, every preset by default) plays every map of the game, one
+after another, under each set: the profile in use as it is (`base`), then each of Graphics'
+presets, written into copies of its files by [`tools/preset-files.py`](tools/preset-files.py)
+from the launcher's own table (`src/core/settings_table.c`), anti-aliasing held at Off on a
+PowerVR as the launcher holds it. [`tools/profile-maps.sh`](tools/profile-maps.sh) runs it on
+the device, detached (some three and a half hours for 88 maps and four sets): the CPU as
+spruceOS's Performance mode sets it for Ports (every core online, the performance governor,
+1.8 GHz on the A133P devices; `CPU_KHZ` for another), the menu paused, each map's sets in turn
+so that they see one device's heat, and the profile's own files, the CPU and the menu put back
+at its end or at a signal, the files checked. `MAPS="<map>.dx ..."` plays those maps alone.
+`scripts/dx.sh profile portmaster maps-report` says how far it is, brings the logs back to
+`build/portmaster/profile/maps-latest/` and writes `report.md` there by
+[`tools/maps-report.py`](tools/maps-report.py): each set's median and slowest map, how many
+maps reach 30, 25 and 20 frames a second, and every map's rate and its slowest stretch of 60
+frames, past each run's first two windows (the map's first frames, the player's first turn).
 
 ## Gotchas
 
