@@ -10,6 +10,8 @@
 
 #include "test.h"
 #include "core/log.h"
+#include "core/paths.h"
+#include "inno_writer.h"
 #include "platform/os.h"
 
 #ifndef _WIN32
@@ -181,8 +183,34 @@ static void test_master_refusal(void) {
 }
 #endif
 
+/* --unpack: GOG's installer of a stand-in game (tests/inno_writer.h)
+ * unpacked into --game's folder, made for it; a file that is no installer
+ * refused, nothing made; no --game, the usage's code. */
+static void test_unpack(void) {
+    char dir[512], exe[600], game[700], from[700], p[800];
+    snprintf(dir, sizeof dir, "%s/dxl-test-cli-unpack-%ld", dxl_test_tmp(), dxl_os_pid());
+    dxl_fs_remove_tree(dir);
+    dxl_path_mkdirs(dir);
+    snprintf(exe, sizeof exe, "%s/setup_deus_ex_goty.exe", dir);
+    CHECK_INT(iw_deus_ex(exe, 1, NULL), 0);
+    snprintf(from, sizeof from, "--unpack=%s", exe);
+    snprintf(game, sizeof game, "--game=%s/Deus Ex", dir);
+    char *words[] = { "dxl-cli", from, game, NULL };
+    CHECK_INT(dxl_cli_main(3, words), 0);
+    snprintf(p, sizeof p, "%s/Deus Ex/System/DeusEx.exe", dir);
+    CHECK(dxl_path_exists(p));
+    snprintf(from, sizeof from, "--unpack=%s/Deus Ex/System/Core.u", dir);
+    snprintf(game, sizeof game, "--game=%s/other", dir);
+    CHECK_INT(dxl_cli_main(3, words), 1);
+    snprintf(p, sizeof p, "%s/other", dir);
+    CHECK(!dxl_path_exists(p));
+    CHECK_INT(dxl_cli_main(2, words), DXL_RUN_EXIT_USAGE);
+    dxl_fs_remove_tree(dir);
+}
+
 TEST_MAIN_BEGIN
     RUN(test_no_controls);
+    RUN(test_unpack);
     RUN(test_server_text);
     RUN(test_log);
 #ifndef _WIN32

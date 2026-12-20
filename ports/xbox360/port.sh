@@ -121,7 +121,7 @@ x360_vulkan() {
 port_deps() {
     # The launcher's vendored sources, which its xbox360 preset builds, and
     # the host build's SDL3 for the tests
-    dx_fetch_src "$SRC/cmake/deps.lock" sdl3 freetype sdl3_ttf xmp_lite sqlite dxcontroller
+    dx_fetch_src "$SRC/cmake/deps.lock" sdl3 freetype sdl3_ttf xmp_lite sqlite dxcontroller lzma_sdk zlib
     dx_fetch_xsdk "$XSDK_COMMIT"
     dx_fetch_git https://github.com/xenosworks/SDL-xenon.git "$SDL_XENON_COMMIT" "$X360_SDL"
     dx_fetch_git https://github.com/xenosworks/vulkan4xenon.git "$VULKAN4XENON_COMMIT" "$X360_VULKAN"

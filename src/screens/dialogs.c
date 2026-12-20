@@ -151,12 +151,22 @@ static void go_to(dxl_shell *s, dxl_list *l, const char *dir) {
     dxl_ui_forget(&s->ui);
 }
 
-/* The folder shown, as the game's: it, or the folder above when this is
+/* The folder shown, as where the game unpacked from GOG's installer goes;
+ * as the game's: it, or the folder above when this is
  * the game's System; as the engine's; or as a mod's, it or the folder
  * above when this is the mod's System: one shown on Mods, or the profile's
  * own from now on. */
 static void use(dxl_shell *s) {
     dxl_browser *b = &s->browser;
+    if (b->mode == DXL_BROWSE_UNPACK) {
+        if (!b->dir[0]) {
+            snprintf(b->note, sizeof b->note, "Not a folder: open a drive, and the folder the game goes into.");
+            return;
+        }
+        dxl_shell_close_dialog(s);
+        dxl_shell_unpack_into(s, b->dir);
+        return;
+    }
     if (b->mode == DXL_BROWSE_ENGINE) {
         char why[800];
         if (dxl_shell_choose_engine(s, b->dir, b->note, sizeof b->note, why, sizeof why)) dxl_shell_close_dialog(s);
@@ -177,11 +187,17 @@ static void use(dxl_shell *s) {
     }
     dxl_install in;
     dxl_install_check(b->dir, &in);
+    char *exe[1];
     if (in.ok) {
         dxl_shell_close_dialog(s);
         dxl_shell_choose(s, &in);
     } else if (in.found) {
         snprintf(b->note, sizeof b->note, "%s", in.problem);
+    } else if (dxl_installer_list(b->dir, exe, 1) == 1) {
+        /* No game in it, but GOG's installer of it: the game from that. */
+        dxl_shell_close_dialog(s);
+        dxl_shell_unpack_offer(s, exe[0]);
+        free(exe[0]);
     } else {
         snprintf(b->note, sizeof b->note, "Not the game's folder: there is no System/DeusEx.exe in it.");
     }
@@ -194,7 +210,8 @@ static void browser(dxl_shell *s, dxl_rect over, int back) {
     dxl_browser *b = &s->browser;
     char shown[PATH_MAX + 2];
 
-    dxl_rect in = dxl_dialog_begin(ui, over, 840, 600, b->mode == DXL_BROWSE_ENGINE ? "The engine's folder"
+    dxl_rect in = dxl_dialog_begin(ui, over, 840, 600, b->mode == DXL_BROWSE_UNPACK   ? "Where the game goes"
+                                                       : b->mode == DXL_BROWSE_ENGINE ? "The engine's folder"
                                                        : b->mode == DXL_BROWSE_MOD || b->mode == DXL_BROWSE_PROFILE_MOD
                                                            ? "The mod's folder"
                                                            : "The game's folder");

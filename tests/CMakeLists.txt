@@ -45,6 +45,8 @@ dxl_test(test_padmap)
 target_link_libraries(test_padmap PRIVATE dxl_ui)
 dxl_test(test_shell_pick)
 target_link_libraries(test_shell_pick PRIVATE dxl_screens)
+dxl_test(test_shell_unpack)
+target_link_libraries(test_shell_unpack PRIVATE dxl_screens)
 dxl_test(test_shell_choose)
 target_link_libraries(test_shell_choose PRIVATE dxl_screens)
 target_compile_definitions(test_shell_choose PRIVATE DXL_STUB_ENGINE="$<TARGET_FILE:stub_engine>")
@@ -65,6 +67,20 @@ dxl_test(test_shell_profiles)
 target_link_libraries(test_shell_profiles PRIVATE dxl_screens)
 dxl_test(test_upkg)
 dxl_test(test_saves)
+# GOG's installer read and unpacked (core/inno.h, core/installer.h), on
+# installers tests/inno_writer.h writes; then on real ones: Inno Setup's own,
+# one of each layout read and 6.4's, refused (cmake/deps.lock pins them;
+# skipped where they were not fetched), and GOG's of Deus Ex, the player's
+# own, put in deps/cache/installers (skipped where none is).
+dxl_test(test_decode)
+dxl_test(test_inno)
+target_compile_definitions(test_inno PRIVATE DXL_INNO_CORPUS="${DXL_DEPS_SRC}")
+add_test(NAME test_inno_corpus COMMAND test_inno --corpus)
+set_tests_properties(test_inno_corpus PROPERTIES SKIP_RETURN_CODE 77)
+dxl_test(test_installer)
+target_compile_definitions(test_installer PRIVATE DXL_GOG_INSTALLERS="${DXL_ROOT}/reference")
+add_test(NAME test_installer_gog COMMAND test_installer --gog)
+set_tests_properties(test_installer_gog PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1200)
 target_compile_definitions(test_settings PRIVATE DXL_ES_DEFAULTS="${DXL_ROOT}/data/engine-settings.json.default")
 # DXController's option and start, and the patches, on made-up files.
 dxl_test(test_dxcontroller)
@@ -168,7 +184,7 @@ set(DXL_UI_GROUPS
     "padwizard:test_padwizard_pad_only"
     "multiplayer:test_multiplayer"
     "settings:test_settings_roundtrip,test_settings_kept,test_defaults_wait,test_graphics_then_home"
-    "first:test_first_run,test_make_waits"
+    "first:test_first_run,test_make_waits,test_unpack"
     "play:test_recovery,test_play_refused,test_engine_and_game,test_continue"
     "pages:test_profiles,test_mods,test_saves_page,test_shots_page")
 set(dxl_ui_all "")
