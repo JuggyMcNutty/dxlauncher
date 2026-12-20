@@ -31,6 +31,7 @@
 #include "screens/shell.h"
 #include "ui/text.h"
 #include "ui/widgets.h"
+#include "inno_writer.h"
 #include "upkg_writer.h"
 
 #include <SDL3/SDL.h>
@@ -80,6 +81,9 @@ typedef enum {
     SCENE_BROWSER,
     SCENE_MESSAGE,
     SCENE_IMPORT,
+    SCENE_FIND_INSTALLER,   /* two found, and GOG's installer in Downloads */
+    SCENE_UNPACK,           /* the installer read: what unpacking it does */
+    SCENE_UNPACKING,        /* ...and the worker at it, a third of the way */
     SCENE_HOME,
     SCENE_HOME_MADE,
     SCENE_HOME_ENGINE,      /* an engine this system cannot start */
@@ -128,7 +132,7 @@ typedef enum {
 } scene;
 
 static const char *const scene_names[SCENE_COUNT] = {
-    "welcome", "find", "find-none", "find-looking", "find-more", "browser", "message", "import", "home", "home-made", "home-engine", "theme-pastel", "theme-red", "repoint",
+    "welcome", "find", "find-none", "find-looking", "find-more", "browser", "message", "import", "find-installer", "unpack", "unpacking", "home", "home-made", "home-engine", "theme-pastel", "theme-red", "repoint",
     "recovery", "recovery-save", "recovery-engine", "safe", "about", "profiles", "home-new", "big-offer", "saves", "saves-none", "saves-old-engine", "shots",
     "shots-none", "shot-whole", "servers", "servers-asking", "servers-failed", "servers-password", "mods", "mods-none",
     "mod-profile", "settings", "pick", "osk", "confirm", "log", "keys",
@@ -452,6 +456,32 @@ static void set_up(scene sc, dxl_run *r, dxl_shell *s) {
             dxl_shell_message(s, "Not one to play", "%s: %s.", s->found.items[1].install.root,
                               s->found.items[1].install.problem);
         break;
+    case SCENE_FIND_INSTALLER:
+        dxl_shell_enter(s, r, DXL_VIEW_FIRST_RUN);
+        found(s);
+        s->installers[0] = at_home("Downloads/setup_deus_ex_goty_1.112fm_(10917).exe");
+        s->installer_count = 1;
+        dxl_shell_go(s, DXL_PAGE_FIND);
+        break;
+    case SCENE_UNPACK:
+    case SCENE_UNPACKING: {
+        dxl_shell_enter(s, r, DXL_VIEW_FIRST_RUN);
+        char *downloads = at_home("Downloads"), *exe = at_home("Downloads/setup_deus_ex_goty_1.112fm_(10917).exe");
+        if (dxl_path_mkdirs(downloads) != 0 || iw_deus_ex(exe, 0, NULL) != 0)
+            fprintf(stderr, "dxl-shots: could not write the installer\n");
+        dxl_shell_unpack_offer(s, exe);
+        if (sc == SCENE_UNPACKING) {
+            /* GOG's own's numbers, a third of the way. */
+            s->unpacking = 1;
+            s->unpack_files = 341;
+            s->unpack_files_total = 1027;
+            s->unpack_bytes = 287000000;
+            s->unpack_bytes_total = 861000000;
+        }
+        free(exe);
+        free(downloads);
+        break;
+    }
     case SCENE_IMPORT: {
         dxl_shell_enter(s, r, DXL_VIEW_FIRST_RUN);
         dxl_install in;
