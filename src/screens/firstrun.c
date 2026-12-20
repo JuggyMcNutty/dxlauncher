@@ -182,7 +182,7 @@ void dxl_page_find(dxl_shell *s, dxl_rect r) {
                       s->finding ? "Looking for it in the port's gamedata folder, ports/deusex/gamedata, and on "
                                    "the drives mounted here..."
                                  : "It is not in the port's gamedata folder, ports/deusex/gamedata, nor on the "
-                                   "drives mounted here. Copy the game's folders there, or show DXLauncher the "
+                                   "drives mounted here. Copy the game's folders there, or GOG's installer of it, or show DXLauncher the "
                                    "folder the game is in, the one with System and Maps in it.",
                       t->text);
     } else {

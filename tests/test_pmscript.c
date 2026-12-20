@@ -187,6 +187,21 @@ static void test_no_game(void) {
     teardown();
 }
 
+/* No game in gamedata but GOG's installer of it, in any case: the launcher
+ * started with gamedata as for the game, its first run offering to unpack
+ * the game there; no message. */
+static void test_installer_only(void) {
+    setup();
+    CHECK_INT(portmaster_here(), 0);
+    scratch_write(gamedir, "gamedata/SETUP_DEUS_EX_GOTY_1.112fm(revision_1.6.3.0)_(51757).exe", "x");
+    CHECK_INT(run(), 0);
+    char *got = said_all();
+    CHECK(strstr(got, "pm_message: ") == NULL);
+    check_started(got, "2");
+    free(got);
+    teardown();
+}
+
 /* The game in gamedata: the launcher started in the port's folder with it,
  * its home in conf, the package's libraries first, the firmware's pad
  * mapping; gptokeyb2 watching the engine for Select+Start; pm_finish after
@@ -237,6 +252,7 @@ static void test_lower_case(void) {
 TEST_MAIN_BEGIN
     RUN(test_file);
     RUN(test_no_game);
+    RUN(test_installer_only);
     RUN(test_plays);
     RUN(test_sticks);
     RUN(test_lower_case);

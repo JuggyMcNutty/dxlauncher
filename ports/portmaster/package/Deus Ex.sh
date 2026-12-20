@@ -22,8 +22,9 @@ DATADIR="$GAMEDIR/gamedata"
 cd "$GAMEDIR"
 > "$GAMEDIR/log.txt" && exec > >(tee "$GAMEDIR/log.txt") 2>&1
 
-if [ -z "$(find "$DATADIR" -maxdepth 2 -ipath "$DATADIR/system/deusex.u" 2>/dev/null)" ]; then
-  pm_message "Game data is missing. Copy the System, Maps, Music, Sounds, Textures and Help folders of Deus Ex (GOG) into ports/deusex/gamedata."
+if [ -z "$(find "$DATADIR" -maxdepth 2 -ipath "$DATADIR/system/deusex.u" 2>/dev/null)" ] &&
+  [ -z "$(find "$DATADIR" -maxdepth 1 -ipath "$DATADIR/setup_deus_ex*.exe" 2>/dev/null)" ]; then
+  pm_message "Game data is missing. Copy the System, Maps, Music, Sounds, Textures and Help folders of Deus Ex (GOG) into ports/deusex/gamedata, or GOG's installer of it, setup_deus_ex_*.exe, for DXLauncher to unpack there."
   exit 1
 fi
 
