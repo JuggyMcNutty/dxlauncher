@@ -102,7 +102,7 @@ and_sdk() {
 port_deps() {
     # The launcher's vendored sources: SDL3's, which the engine's libSDL3.so
     # and the app's Java are built from, one version for both
-    dx_fetch_src "$SRC/cmake/deps.lock" sdl3 freetype sdl3_ttf xmp_lite sqlite dxcontroller
+    dx_fetch_src "$SRC/cmake/deps.lock" sdl3 freetype sdl3_ttf xmp_lite sqlite dxcontroller lzma_sdk zlib
     and_sdk
 }
 
@@ -156,7 +156,7 @@ and_libcxx() {
 port_deps() {
     # The launcher's vendored sources: SDL3's, which the engine's libSDL3.so
     # and the app's Java are built from, one version for both
-    dx_fetch_src "$SRC/cmake/deps.lock" sdl3 freetype sdl3_ttf xmp_lite sqlite dxcontroller
+    dx_fetch_src "$SRC/cmake/deps.lock" sdl3 freetype sdl3_ttf xmp_lite sqlite dxcontroller lzma_sdk zlib
     and_sdk
     and_sdl3
     [ "${1:-}" != --sdltest ] || and_sdltest_run "${2:-20}"

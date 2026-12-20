@@ -44,6 +44,9 @@ void dxl_shell_release(dxl_shell *s) {
 void dxl_shell_free(dxl_shell *s) {
     dxl_renderers_free(&s->renderers);
     dxl_found_list_free(&s->found);
+    for (int i = 0; i < s->installer_count; i++) free(s->installers[i]);
+    s->installer_count = 0;
+    dxl_shell_unpack_free(s);
     if (s->has_chosen) dxl_install_free(&s->chosen);
     s->has_chosen = 0;
     dxl_mod_free(&s->making_mod);
@@ -668,6 +671,7 @@ static const char *page_title(dxl_page p) {
     case DXL_PAGE_WELCOME: return "Welcome";
     case DXL_PAGE_FIND: return "Where is the game?";
     case DXL_PAGE_IMPORT: return "Your profile";
+    case DXL_PAGE_UNPACK: return "GOG's installer";
     case DXL_PAGE_RECOVERY: return "Recovery";
     case DXL_PAGE_ABOUT: return "About";
     case DXL_PAGE_SETTINGS: return "Settings";
@@ -689,7 +693,7 @@ static void steps(dxl_shell *s, float right, float y) {
     static const char *first_run[3] = { "1  Welcome", "2  The game", "3  Your profile" };
     static const char *making[3] = { "", "1  The game", "2  Your profile" };
     const char **names = s->making ? making : first_run;
-    int at = s->page == DXL_PAGE_WELCOME ? 0 : s->page == DXL_PAGE_FIND ? 1 : 2;
+    int at = s->page == DXL_PAGE_WELCOME ? 0 : s->page == DXL_PAGE_FIND || s->page == DXL_PAGE_UNPACK ? 1 : 2;
     float x = right;
     for (int i = 2; i >= (s->making ? 1 : 0); i--) {
         float w = dxl_text_size(ui, DXL_FONT_LABEL, names[i], 0).x;
@@ -721,7 +725,8 @@ static float head(dxl_shell *s, float m, float shift) {
     dxl_fill(ui, (dxl_rect){ x, 86, 56, 2 }, t->accent);
     /* A mod's profile is made on one page: no steps. */
     if (!s->repoint && !s->making_mod.dir &&
-        (s->page == DXL_PAGE_WELCOME || s->page == DXL_PAGE_FIND || s->page == DXL_PAGE_IMPORT))
+        (s->page == DXL_PAGE_WELCOME || s->page == DXL_PAGE_FIND || s->page == DXL_PAGE_UNPACK ||
+         s->page == DXL_PAGE_IMPORT))
         steps(s, x + w, 52);
     return 108;
 }
@@ -778,6 +783,9 @@ static int hints_of(const dxl_shell *s, dxl_hint_item *it) {
         break;
     case DXL_PAGE_FIND:
         if (!s->repoint || s->repoint_back) it[n++] = (dxl_hint_item){ DXL_HINT_BACK, "Back" };
+        break;
+    case DXL_PAGE_UNPACK:
+        it[n++] = (dxl_hint_item){ DXL_HINT_BACK, s->unpacking ? "Cancel" : "Back" };
         break;
     case DXL_PAGE_IMPORT:
     case DXL_PAGE_ABOUT:
@@ -926,7 +934,7 @@ void dxl_shell_frame(dxl_shell *s, double now) {
      * -- a text edited or a key taken too, which the page going would end. */
     if (s->join_link[0] && s->page != DXL_PAGE_SERVERS && s->dialog == DXL_DIALOG_NONE && !s->answered &&
         !ui->text_id && !ui->capture_id && !s->repoint && !s->making && s->page != DXL_PAGE_WELCOME &&
-        s->page != DXL_PAGE_FIND && s->page != DXL_PAGE_IMPORT)
+        s->page != DXL_PAGE_FIND && s->page != DXL_PAGE_IMPORT && s->page != DXL_PAGE_UNPACK)
         dxl_shell_go(s, DXL_PAGE_SERVERS);
 
     float m = margin(ui);
@@ -957,6 +965,7 @@ void dxl_shell_frame(dxl_shell *s, double now) {
     case DXL_PAGE_WELCOME: dxl_page_welcome(s, r); break;
     case DXL_PAGE_FIND: dxl_page_find(s, r); break;
     case DXL_PAGE_IMPORT: dxl_page_import(s, r); break;
+    case DXL_PAGE_UNPACK: dxl_page_unpack(s, r); break;
     case DXL_PAGE_RECOVERY: dxl_page_recovery(s, r); break;
     case DXL_PAGE_ABOUT: dxl_page_about(s, r); break;
     case DXL_PAGE_SETTINGS: dxl_page_settings(s, r); break;

@@ -20,6 +20,7 @@
 #include "core/settings.h"
 #include "core/xdg.h"
 
+#include "inno_writer.h"
 #include "upkg_writer.h"
 
 #include <arpa/inet.h>
@@ -1028,6 +1029,29 @@ static void test_first_run(void) {
     CHECK_STR(layout, "modern");
 }
 
+/* GOG's installer of a stand-in game (tests/inno_writer.h, the stand-in
+ * install's inis) in the home's Downloads, no game given
+ * (tests/ui/unpack.script): the first run lists it, unpacks the game from
+ * it into Downloads/Deus Ex beside it, and makes the profile from that. */
+static void test_unpack(void) {
+    char exe[700], inis[700];
+    sh("rm -rf '%s' && mkdir -p '%s/Downloads'", home, home);
+    snprintf(exe, sizeof exe, "%s/Downloads/setup_deus_ex_goty_stand_in.exe", home);
+    snprintf(inis, sizeof inis, "%s/install/System", DXL_FIXTURES);
+    CHECK_INT(iw_deus_ex(exe, 1, inis), 0);
+    CHECK_INT(sh("HOME='%s' DXL_HOME='%s' DXL_ENGINE='%s' DXL_STUB=ready %s DXL_UI_SCRIPT='%s/unpack.script' "
+                 "'%s/deusex-launcher' >>'%s/out.txt' 2>&1",
+                 home, home, DXL_STUB_ENGINE, OUR_PADS, DXL_UI_SCRIPTS, app, home),
+              0);
+    script_ok();
+    char *got = home_file("Downloads/Deus Ex/System/DeusEx.exe");
+    CHECK(dxl_path_exists(got));
+    free(got);
+    char *ini = read_home("config/dxlauncher/launcher.ini");
+    CHECK(strstr(ini, "Downloads/Deus Ex") != NULL);
+    free(ini);
+}
+
 int dxl_test_failures = 0;
 const char *dxl_test_current = "(none)";
 
@@ -1073,7 +1097,7 @@ static const struct { const char *name; void (*fn)(void); } tests[] = {
     T(test_padwizard_pad_only), T(test_pad_test), T(test_engine_and_game), T(test_play_refused),
     T(test_graphics_then_home), T(test_profiles), T(test_mods), T(test_multiplayer),
     T(test_continue), T(test_saves_page), T(test_shots_page), T(test_first_run),
-    T(test_make_waits), T(test_defaults_wait),
+    T(test_make_waits), T(test_defaults_wait), T(test_unpack),
 #undef T
 };
 

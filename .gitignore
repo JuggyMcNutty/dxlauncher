@@ -4,6 +4,7 @@
 /build
 /deps
 /gamefiles
+/reference
 
 # Game data anywhere else -- never commit. The user supplies their own copy.
 *.u

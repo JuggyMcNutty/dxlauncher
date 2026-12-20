@@ -1,0 +1,22 @@
+# GOG's installer of a stand-in game in ~/Downloads, no game anywhere: the
+# first run lists the installer, unpacks the game from it beside it, and
+# makes the profile from that: test_ui_scripts.c reads where it went.
+wait 0.5
+expect welcome
+key Return
+wait 0.5
+expect find
+find ~/Downloads/setup_deus_ex_goty_stand_in.exe
+key Return
+wait 0.5
+expect unpack
+find Unpack the game
+key Return
+wait 1
+expect import
+find Make the profile
+key Return
+wait 0.5
+expect home
+find Quit
+key Return
