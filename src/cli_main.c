@@ -10,6 +10,7 @@
  *   dxl-cli --import --game=<dir> --mod=<dir> --profile=<id>   a mod's profile
  *   dxl-cli --servers[=<master>]      the servers a master lists, as the browser asks them
  *   dxl-cli --lan                     the servers on the local network, as the browser asks them
+ *   dxl-cli --unpack=<exe> --game=<dir>   the game unpacked from GOG's installer into dir
  *
  * The words are the original's command line (-safe, -changevideo, a map
  * with -hax0r, ...), as deusex-launcher takes them.
@@ -20,7 +21,9 @@
 #include "app/session.h"
 #include "core/argv.h"
 #include "core/finder.h"
+#include "core/installer.h"
 #include "core/servers.h"
+#include "platform/fs.h"
 #include "platform/gpu_probe.h"
 #include "platform/startup.h"
 
@@ -37,7 +40,8 @@ static atomic_int stop;
 static void usage(FILE *f) {
     fprintf(f,
         "usage: dxl-cli --dry-run | --print-command | --import | --play | --probe | --find | --mods |\n"
-        "               --servers | --lan [--game=<dir>] [--mod=<dir>] [--profile=<id>] [the original's command line...]\n"
+        "               --servers | --lan | --unpack=<exe> [--game=<dir>] [--mod=<dir>] [--profile=<id>]\n"
+        "               [the original's command line...]\n"
         "\n"
         "  --dry-run        what the launcher would decide, make and run; nothing is written\n"
         "  --print-command  the engine's command line for this profile; nothing is run\n"
@@ -56,6 +60,9 @@ static void usage(FILE *f) {
         "                   asked as the browser asks it: name, map, players, ping, address\n"
         "  --lan            the servers on the local network, as the game's Join LAN screen finds\n"
         "                   them (REPORTQUERY to ports 8777-8786), each asked so\n"
+        "  --unpack=<exe>   with --game=<dir>, the game unpacked from GOG's offline installer of it\n"
+        "                   (setup_deus_ex_*.exe) into <dir>, made where it is not there; nothing\n"
+        "                   else is written, and nothing of the game is left when it fails\n"
         "  --game=<dir>     the game's folder: the first run's, or the profile's from now on\n"
         "  --profile=<id>   another profile than launcher.ini's (default: default)\n"
         "\n"
@@ -178,6 +185,48 @@ static int list_mods(int argc, char **argv) {
     return 0;
 }
 
+/* How far the unpack is, on one line written over. */
+static int unpack_told(void *ctx, int files, int files_total, long long bytes, long long bytes_total) {
+    (void)ctx;
+    printf("\r%d of %d files, %lld of %lld MB", files, files_total, bytes / 1000000, bytes_total / 1000000);
+    fflush(stdout);
+    return atomic_load(&stop);
+}
+
+/* The game unpacked from GOG's installer exe into --game's folder: 0; 1
+ * when it was not, why on stderr; usage's code without --game. */
+static int unpack(const char *exe, int argc, char **argv) {
+    const char *game = NULL;
+    for (int i = 1; i < argc; i++)
+        if (!strncmp(argv[i], "--game=", 7)) game = argv[i] + 7;
+    if (!game || !*game) {
+        fprintf(stderr, "--unpack=<exe> needs --game=<dir>, the folder the game goes into\n");
+        return DXL_RUN_EXIT_USAGE;
+    }
+    char *from = dxl_fs_path(exe), *to = dxl_fs_path(game);
+    dxl_installer in;
+    dxl_err e;
+    int rc = 1;
+    if (dxl_installer_open(from, &in, &e) != 0) {
+        fprintf(stderr, "%s: %s\n", from, dxl_err_msg(&e));
+    } else {
+        printf("%s: %s%s%s, %zu files, %.0f MB\n", from, in.inno.app_name ? in.inno.app_name : "Deus Ex",
+               in.inno.app_version ? " " : "", in.inno.app_version ? in.inno.app_version : "", in.files,
+               (double)in.bytes / 1e6);
+        dxl_startup(&stop, NULL);
+        int r = dxl_installer_unpack(&in, to, unpack_told, NULL, &e);
+        dxl_startup_ended();
+        printf("\n");
+        if (r == 0) printf("the game is in %s\n", to);
+        else fprintf(stderr, "%s\n", r == 1 ? "stopped: nothing of the game is left" : dxl_err_msg(&e));
+        rc = r != 0;
+        dxl_installer_free(&in);
+    }
+    free(from);
+    free(to);
+    return rc;
+}
+
 /* Others' text for the terminal -- a server's, a master's -- its control
  * characters, C1's too, as '?'. */
 static const char *clean(const char *in, char *out, size_t size) {
@@ -261,6 +310,7 @@ int main(int argc, char **argv) {
         if (strcmp(argv[i], "--servers") == 0) return list_servers("master.333networks.com");
         if (strncmp(argv[i], "--servers=", 10) == 0) return list_servers(argv[i] + 10);
         if (strcmp(argv[i], "--lan") == 0) return list_servers(NULL);
+        if (strncmp(argv[i], "--unpack=", 9) == 0) return unpack(argv[i] + 9, argc, argv);
         if (strcmp(argv[i], "--probe") == 0) {
             int as_ini = i + 1 < argc && strcmp(argv[i + 1], "--ini") == 0;
             return probe(as_ini);

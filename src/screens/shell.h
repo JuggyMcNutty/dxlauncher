@@ -44,6 +44,7 @@
 #include "app/browser.h"
 #include "app/run.h"
 #include "core/finder.h"
+#include "core/installer.h"
 #include "core/servers.h"
 #include "core/renderers.h"
 #include "core/padmap.h"
@@ -73,6 +74,7 @@ typedef enum {
     DXL_PAGE_SHOTS,
     DXL_PAGE_SERVERS,
     DXL_PAGE_MODS,
+    DXL_PAGE_UNPACK,     /* GOG's installer, the game unpacked from it (screens/firstrun.c) */
     DXL_PAGE_COUNT
 } dxl_page;
 
@@ -125,6 +127,7 @@ typedef struct {
 #define DXL_BROWSE_ENGINE 1   /* the engine's: DXEngine in it */
 #define DXL_BROWSE_MOD    2   /* a mod's: a folder with a System of its own, of packages (core/mods.h) */
 #define DXL_BROWSE_PROFILE_MOD 3   /* a mod's, the profile in use's mod from now on */
+#define DXL_BROWSE_UNPACK 4   /* where the game unpacked from GOG's installer goes */
 
 typedef struct {
     char  *dir;          /* the folder shown */
@@ -137,6 +140,8 @@ typedef struct {
 } dxl_browser;
 
 #define DXL_TOASTS 4
+/* The most of GOG's installers the game page lists. */
+#define DXL_INSTALLERS_MAX 8
 
 typedef struct dxl_shell {
     dxl_ui       ui;
@@ -379,6 +384,25 @@ typedef struct dxl_shell {
     int          copying;         /* the worker copies: the page shows how far, and Cancel */
     int          copy_files, copy_files_total;
     long long    copy_bytes, copy_bytes_total;
+    /* GOG's installers of the game the game page lists after the installs
+     * (dxl_shell_find), and the one chosen, read (has_unpack), the game to
+     * be unpacked from it into unpack_to, beside it. The window's: the
+     * unpack in its worker, the installer the shell's and left be
+     * meanwhile, its progress put in unpack_*, its end handed in with
+     * dxl_shell_unpacked; 0 when the worker took it. NULL offscreen, where
+     * it is unpacked at once. cancel_unpack stops it. */
+    char        *installers[DXL_INSTALLERS_MAX];
+    int          installer_count;
+    dxl_installer unpack;
+    int          has_unpack;
+    char        *unpack_to;
+    int          unpack_fixed;    /* unpack_to the folder --game gave, the installer's own: no other */
+    int          unpack_back;     /* the page it was offered from, Back's: The game, or Welcome on a console */
+    int          unpacking;       /* the worker unpacks: the page shows how far, and Cancel */
+    int          unpack_files, unpack_files_total;
+    long long    unpack_bytes, unpack_bytes_total;
+    int        (*start_unpack)(struct dxl_shell *s);
+    void       (*cancel_unpack)(struct dxl_shell *s);
     /* How Profiles checks a profile's install: NULL, dxl_install_check;
      * dxl-shots' own, its made-up installs of a few bytes good. */
     int        (*check_install)(const char *root, dxl_install *out);
@@ -517,6 +541,20 @@ void dxl_shell_find(dxl_shell *s);
 void dxl_shell_found(dxl_shell *s, const dxl_found *f);
 void dxl_shell_found_all(dxl_shell *s);
 void dxl_page_import(dxl_shell *s, dxl_rect r);
+/* GOG's installer at path read, and its page up, the game to be unpacked
+ * from it into Deus Ex beside it -- or, the installer in the folder --game
+ * gave, into that folder and no other; a message where it is not one to
+ * unpack; the game unpacked there before, chosen. */
+void dxl_shell_unpack_offer(dxl_shell *s, const char *path);
+/* The folder the player chose for the game, the page's Another folder...:
+ * the game into it, or into Deus Ex in it (dxl_installer_dest_in). */
+void dxl_shell_unpack_into(dxl_shell *s, const char *dir);
+void dxl_page_unpack(dxl_shell *s, dxl_rect r);
+/* The unpack's end, error NULL when the game is whole: that game chosen,
+ * as the game page chooses one. */
+void dxl_shell_unpacked(dxl_shell *s, const char *error, int cancelled);
+/* The installer read, let go; never while it is unpacked. */
+void dxl_shell_unpack_free(dxl_shell *s);
 /* start_make's end, on the window's thread: profile, made and done the
  * import's, error its failure's (NULL for none; cancelled when Cancel
  * stopped it). The profile made, as Make makes it at once, or nothing. */
