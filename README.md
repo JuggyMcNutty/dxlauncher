@@ -104,6 +104,13 @@ For a copy it misses, press **Browse...** or **The system's dialog...** on The g
 `System` folder will do too. Home then has **Continue**, on the latest save, and **Play**, the
 game's own start.
 
+**GOG's installer instead of the game.** With no Windows to run it on, give DXLauncher GOG's
+offline installer itself, `setup_deus_ex_*.exe`: The game lists it when it is in `~/Downloads`,
+`~/Download` or your home folder, and **Browse...** or **The system's dialog...** to its folder
+offers it too. Its page unpacks the game into `Deus Ex` beside it, or **Another folder...**,
+once it has checked there is room, and leaves the installer as it is; no Wine or innoextract is
+needed ([GOG's installer](docs/LAUNCHER.md#the-first-run)).
+
 **Controls in the launcher** ([the window](docs/LAUNCHER.md#the-window)):
 
 - Keyboard: the arrows or WASD move, Enter chooses, Esc goes back, Ctrl+Tab changes tabs, F5
@@ -246,6 +253,8 @@ The game's folder needs nothing: the launcher writes nothing there.
 - **It finds the game** in Steam's, Heroic's, Lutris' and Bottles' folders, the Wine prefixes
   and the mounted drives, or is shown its folder. The first run imports the game's settings and
   keys.
+- **GOG's installer**: given GOG's offline installer, `setup_deus_ex_*.exe`, it unpacks the game
+  itself, with no Windows, Wine or innoextract.
 - **Profiles**: one for each way of playing, with its own settings, keys, controller, saves and
   screenshots; made, copied, renamed, or deleted to the desktop's trash.
 - **Settings** the engine really reads, on eight pages: display, graphics, audio, keyboard and
