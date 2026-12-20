@@ -83,6 +83,7 @@ add_library(dxl_core STATIC
     src/core/dxcontroller.c
     src/core/gamedb.c
     src/core/install.c
+    src/core/installer.c
     src/core/inno.c
     src/core/decode.c
     src/core/mods.c
