@@ -96,7 +96,10 @@ port_stage() {
 
 port_deps() {
     dx_fetch_buildroot "$X64_SDK" "$X64_SDK_URL" "$X64_SDK_SHA256" 2.28
-    dx_fetch_src "$SRC/cmake/deps.lock" sdl3 freetype sdl3_ttf xmp_lite sqlite dxcontroller
+    dx_fetch_src "$SRC/cmake/deps.lock" sdl3 freetype sdl3_ttf xmp_lite sqlite dxcontroller lzma_sdk zlib
+    # Inno Setup's own installers, which test_inno_corpus reads: on this
+    # machine, not on CI, which skips the test (ports.yml's DX_TEST_SKIPS)
+    [ -n "${CI:-}" ] || dx_fetch_src "$SRC/cmake/deps.lock" inno_5_5_9 inno_5_6_1 inno_6_0_5 inno_6_2_2 inno_6_3_3 inno_6_4_3
     x64_sysroot
     x64_sdl3
 }
