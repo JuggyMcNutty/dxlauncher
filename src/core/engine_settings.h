@@ -128,6 +128,9 @@ void dxl_es_set_number(dxl_engine_settings *s, dxl_es_field f, double v);
  * one is its height over panel_h. */
 #define DXL_ES_MIN_RENDER_LINES 480
 int dxl_es_render_heights(int panel_h, int *heights, int max);
+/* The render scale a profile begins with: 480 lines on any panel taller, the
+ * panel's own on one of 480 or fewer (a panel not known, 0: native). */
+double dxl_es_default_render_scale(int panel_h);
 
 /* One field, or every field in a section ("RenderDevice", "Gamepad",
  * "Performance"), back to its default. */

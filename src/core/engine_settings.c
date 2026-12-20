@@ -69,6 +69,11 @@ int dxl_es_render_heights(int panel_h, int *heights, int max) {
     return n;
 }
 
+double dxl_es_default_render_scale(int panel_h) {
+    if (panel_h <= DXL_ES_MIN_RENDER_LINES) return 1.0;
+    return (double)DXL_ES_MIN_RENDER_LINES / panel_h;
+}
+
 const dxl_es_info *dxl_es_describe(dxl_es_field f) {
     return (f >= 0 && f < DXL_ES_FIELD_COUNT) ? &fields[f] : NULL;
 }

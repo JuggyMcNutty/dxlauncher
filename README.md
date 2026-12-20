@@ -21,11 +21,12 @@ DXLauncher is part of
 AI assistance.
 
 **Status**: the package plays on the TrimUI Smart Pro under spruceOS's
-PortMaster, and starts and draws the game on the TrimUI Brick; the game on
+PortMaster and on the R36H under dArkOS4Clone's, and starts and draws the game
+on the TrimUI Brick; the game on
 Vulkan or OpenGL ES, or on the CPU with Software, at 853 × 480 on the Smart
 Pro by default ([performance](ports/portmaster/README.md#performance);
 [where the engine differs](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/NATIVES.md)).
-PortMaster's other firmwares are not yet run.
+PortMaster's other firmwares are not yet run ([the devices](ports/portmaster/README.md#the-devices)).
 [Where to report a bug](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/README.md#reporting-bugs).
 
 ## Features

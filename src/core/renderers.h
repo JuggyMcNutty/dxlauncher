@@ -59,6 +59,13 @@ int   dxl_gpu_probe_from_ini(const char *text, dxl_gpu_probe *out);
  * otherwise. False when no probe ran: nothing is known. */
 int dxl_gpu_msaa_broken(const dxl_gpu_probe *g);
 
+/* The Settings.json renderer a profile begins on for the display the
+ * launcher draws by (SDL's video driver, as SDL_GetCurrentVideoDriver names
+ * it), where the packaged defaults' would not do: "GLES" on KMSDRM when the
+ * probe found OpenGL ES -- the engine's SDL2 draws by KMSDRM there too, and
+ * its Vulkan made no surface there (the R36H's Mali-G31) -- else NULL. */
+const char *dxl_renderer_for_display(const char *video_driver, const dxl_gpu_probe *p);
+
 typedef struct {
     char *id;             /* section name in renderers.ini */
     char *label;          /* "Vulkan", "OpenGL ES", "Software" */

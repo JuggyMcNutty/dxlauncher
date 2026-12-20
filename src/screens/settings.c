@@ -10,6 +10,7 @@
 #include "core/log.h"
 #include "core/paths.h"
 #include "core/profile.h"
+#include "core/renderers.h"
 #include "platform/os.h"
 #include "ui/controls.h"
 #include "ui/draw.h"
@@ -119,8 +120,16 @@ void dxl_settings_defaults(dxl_shell *s, const char *page) {
     if (modded) dxl_mod_free(&mod);
     char *def = dxl_path_join(ss->data_dir, "engine-settings.json.default");
     fresh.engine = dxl_es_open("", def);
-    /* The renderer a profile made here begins on (dxl_shell_no_gpu) */
+    /* The renderer a profile made here begins on (dxl_shell_no_gpu), or where
+     * the launcher draws by KMSDRM OpenGL ES (dxl_renderer_for_display); its
+     * render scale the panel's (dxl_es_default_render_scale). */
     if (fresh.engine && dxl_shell_no_gpu(s)) dxl_es_set_choice(fresh.engine, DXL_ES_RENDER_TYPE, "Software");
+    else if (fresh.engine && s->probe_state == 2) {
+        const char *type = dxl_renderer_for_display(SDL_GetCurrentVideoDriver(), &s->probe);
+        if (type) dxl_es_set_choice(fresh.engine, DXL_ES_RENDER_TYPE, type);
+    }
+    if (fresh.engine && s->ui.h_px > 0)
+        dxl_es_set_number(fresh.engine, DXL_ES_RENDER_SCALE, dxl_es_default_render_scale(s->ui.h_px));
     dxl_settings_reset(&s->stores, &fresh, page);
     /* The keys as DefUser.ini has them; the controller's, its Joy lines. */
     if ((!page || !strcmp(page, KEYS_PAGE)) && fresh.user && s->stores.user) dxl_keys_reset(s->stores.user, fresh.user);

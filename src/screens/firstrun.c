@@ -6,6 +6,7 @@
 #include "core/engine_settings.h"
 #include "core/log.h"
 #include "core/paths.h"
+#include "core/renderers.h"
 #include "platform/fs.h"
 #include "ui/controls.h"
 #include "ui/text.h"
@@ -256,6 +257,45 @@ static int begin_on_software(dxl_shell *s) {
     return done;
 }
 
+/* A profile begun where the launcher draws by KMSDRM, the probe having found
+ * OpenGL ES: on it (dxl_renderer_for_display), the engine's SDL2 drawing by
+ * KMSDRM too, where its Vulkan made no surface. */
+static void begin_on_display(dxl_shell *s) {
+    const char *driver = SDL_GetCurrentVideoDriver();
+    const char *type = s->probe_state == 2 ? dxl_renderer_for_display(driver, &s->probe) : NULL;
+    if (!type) return;
+    char *path = dxl_path_join(s->run->session.profile.engine_dir, "Settings.json");
+    char *def = dxl_path_join(s->run->session.data_dir, "engine-settings.json.default");
+    dxl_engine_settings *es = dxl_es_open(path, def);
+    dxl_err e;
+    if (es && dxl_es_set_choice(es, DXL_ES_RENDER_TYPE, type) == 0 && dxl_es_save(es, &e) == 0)
+        dxl_log("renderer: %s, the display being %s's", type, driver);
+    dxl_es_free(es);
+    free(def);
+    free(path);
+}
+
+/* A profile begun with no graphics preset chosen: its render scale 480 lines
+ * on a taller panel, the panel's own on one of 480 or fewer
+ * (dxl_es_default_render_scale). */
+static void begin_render_scale(dxl_shell *s) {
+    int h = s->ui.h_px;
+    if (h <= 0) return;
+    double scale = dxl_es_default_render_scale(h);
+    char *path = dxl_path_join(s->run->session.profile.engine_dir, "Settings.json");
+    char *def = dxl_path_join(s->run->session.data_dir, "engine-settings.json.default");
+    dxl_engine_settings *es = dxl_es_open(path, def);
+    dxl_err e;
+    if (es) {
+        dxl_es_set_number(es, DXL_ES_RENDER_SCALE, scale);
+        if (dxl_es_save(es, &e) == 0)
+            dxl_log("render scale: %.7g, %d lines of the panel's %d", scale, (int)(scale * h + 0.5), h);
+    }
+    dxl_es_free(es);
+    free(def);
+    free(path);
+}
+
 /* The profile made: how it begins, what Your profile says of it, and
  * Home or the play it was made for. */
 static void begun(dxl_shell *s, const dxl_import *made) {
@@ -268,6 +308,8 @@ static void begun(dxl_shell *s, const dxl_import *made) {
     if (dxl_session_begin_with(&s->run->session, looks_with, layout, &e) != 0)
         dxl_log("warning: the profile's graphics and layout: %s", dxl_err_msg(&e));
     int software = begin_on_software(s);
+    if (!software) begin_on_display(s);
+    if (!looks_with) begin_render_scale(s);
     char saves[32], shots[40];
     snprintf(saves, sizeof saves, done.saves == 1 ? "1 save" : "%d saves", done.saves);
     snprintf(shots, sizeof shots, done.shots == 1 ? "1 screenshot" : "%d screenshots", done.shots);

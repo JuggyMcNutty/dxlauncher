@@ -98,7 +98,10 @@ the engine's renderers and what each needs
 of the machine (`renderers.ini`), and `Settings.json`'s defaults
 (`engine-settings.json.default`), the handhelds': no multisampling and
 no VSync, which below the panel's 60 Hz would hold the game to 30 or 20,
-and a render scale of 0.6666667, 853x480. That engine is the one played with
+and a render scale of 0.6666667, 853x480 on the Smart Pro; a new profile's
+render scale is 480 lines of its panel's instead, the panel's own on one of
+480 lines or fewer (`dxl_es_default_render_scale`), as Back to the defaults
+gives it too. That engine is the one played with
 unless another is chosen, on Settings' Launcher page or Home's The
 engine..., `launcher.ini`'s `[Launcher] Engine`; `DXL_ENGINE=<path>` names
 one over both.
@@ -713,7 +716,8 @@ engine's own, the class's for `User.ini`'s keys, the defaults file's for
 **Back to the defaults** gives a page what a new profile has: the install's
 `Default.ini` as the import makes it, its `DefUser.ini`, `Settings.json`'s
 defaults file, Software for the renderer where the probe finds no GPU
-driver, Graphics' and all the pages' waiting for its answer; a mod's profile
+driver and OpenGL ES where the launcher draws by KMSDRM, the render scale
+480 lines of the panel's, Graphics' and all the pages' waiting for its answer; a mod's profile
 the mod's own ini and controls where it has them, as its import takes them;
 on Keyboard & mouse the keys too, on Controller its buttons. Recovery's
 Defaults... does it for a page or for all.
@@ -730,7 +734,11 @@ Renderer offers the engine's renderers that run here, Vulkan and OpenGL
 ES 3.2, the TrimUI handhelds' two, and Software, which draws on the CPU and needs
 nothing of the GPU (`data/renderers.ini`); `dxl-cli --probe --ini` finds
 the GPU's in a child process as the page needs them, and a profile made
-where it finds none begins on Software. A profile's renderer that does not
+where it finds none begins on Software. Where the launcher draws by KMSDRM
+(SDL's `kmsdrm` driver: ArkOS, dArkOS, AmberELEC) a profile made where the
+probe finds OpenGL ES begins on it (`dxl_renderer_for_display`): the
+engine's SDL2 draws by KMSDRM there too, where its Vulkan made no surface on
+the R36H's Mali-G31 and the software renderer drew in its place. A profile's renderer that does not
 run here shows as it is, "(not on this machine)" after it. The row is
 `Settings.json`'s
 `Type`, written only as a renderer is chosen; where none is, it shows the
@@ -1379,3 +1387,6 @@ The package's, open in Port Ex Machina's
   Deus Ex in PortMaster deletes it whole.
 - **LPORT.39**: on a panel other than 1280x720 (the Brick's 1024x768) the log's `window:`
   line names the window's first size, 1280x720; the window is drawn at the panel's.
+- **LUI.26**: on a 640x480 panel (the R36H's) the big screen's pages, laid out in 960x640
+  units, draw at two thirds of a pixel a unit, their text small; drawing them bigger wants
+  the pages reflowed for 640x480.

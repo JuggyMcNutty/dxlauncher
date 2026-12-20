@@ -181,6 +181,25 @@ static void test_msaa_broken_on_powervr_only(void) {
     CHECK_INT(dxl_gpu_msaa_broken(&p), 0);
 }
 
+/* Where the launcher draws by KMSDRM the engine's SDL2 does too, and there
+ * its Vulkan made no surface (the R36H's Mali-G31): a profile begins on
+ * OpenGL ES when the probe found it. Elsewhere, or without it, the packaged
+ * defaults stand. */
+static void test_gles_first_on_kmsdrm(void) {
+    dxl_gpu_probe p = smart_pro();
+    CHECK_STR(dxl_renderer_for_display("kmsdrm", &p), "GLES");
+    CHECK_STR(dxl_renderer_for_display("KMSDRM", &p), "GLES");
+    CHECK(dxl_renderer_for_display("fbdev", &p) == NULL);     /* the TrimUI handhelds': Vulkan presents */
+    CHECK(dxl_renderer_for_display("wayland", &p) == NULL);
+    CHECK(dxl_renderer_for_display(NULL, &p) == NULL);
+    p.gles = 0;
+    CHECK(dxl_renderer_for_display("kmsdrm", &p) == NULL);    /* no OpenGL ES: the defaults, Recovery after */
+    p = smart_pro();
+    p.probed = 0;
+    CHECK(dxl_renderer_for_display("kmsdrm", &p) == NULL);    /* nothing known */
+    CHECK(dxl_renderer_for_display("kmsdrm", NULL) == NULL);
+}
+
 /* The probe through dxl-cli --probe --ini and back, as the window reads it. */
 static void test_probe_ini(void) {
     dxl_gpu_probe p = smart_pro(), q;
@@ -215,4 +234,5 @@ TEST_MAIN_BEGIN
     RUN(test_missing_file_is_empty);
     RUN(test_software_where_no_gpu);
     RUN(test_msaa_broken_on_powervr_only);
+    RUN(test_gles_first_on_kmsdrm);
 TEST_MAIN_END

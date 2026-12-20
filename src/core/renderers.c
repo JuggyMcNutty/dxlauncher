@@ -161,6 +161,11 @@ int dxl_gpu_msaa_broken(const dxl_gpu_probe *g) {
     return g->probed && (strstr(g->vulkan_device, "PowerVR") != NULL || strstr(g->gles_renderer, "PowerVR") != NULL);
 }
 
+const char *dxl_renderer_for_display(const char *video_driver, const dxl_gpu_probe *p) {
+    if (!video_driver || dxl_stricmp(video_driver, "kmsdrm") != 0) return NULL;
+    return p && p->probed && p->gles ? "GLES" : NULL;
+}
+
 #define PROBE "Probe"
 
 char *dxl_gpu_probe_to_ini(const dxl_gpu_probe *p) {

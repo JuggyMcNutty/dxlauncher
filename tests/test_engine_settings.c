@@ -255,6 +255,16 @@ static void test_new_field_takes_the_packaged_default(void) {
     teardown();
 }
 
+/* The render scale a profile begins with: 480 lines on a taller panel, the
+ * panel's own on one of 480 or fewer, never above native. */
+static void test_default_render_scale(void) {
+    CHECK(fabs(dxl_es_default_render_scale(480) - 1.0) < 1e-6);
+    CHECK(fabs(dxl_es_default_render_scale(320) - 1.0) < 1e-6);          /* never above 1 */
+    CHECK(fabs(dxl_es_default_render_scale(720) - 480.0 / 720) < 1e-6);  /* the Smart Pro's 0.6666667 */
+    CHECK(fabs(dxl_es_default_render_scale(768) - 0.625) < 1e-6);        /* the Brick's */
+    CHECK(fabs(dxl_es_default_render_scale(0) - 1.0) < 1e-6);            /* no panel known */
+}
+
 /* The resolutions the Video tab offers: the panel's own, then the usual ones
  * below it, never under the 480 lines Deus Ex's menus need. */
 static void test_render_heights(void) {
@@ -416,6 +426,7 @@ TEST_MAIN_BEGIN
     RUN(test_reset_uses_packaged_default);
     RUN(test_new_field_takes_the_packaged_default);
     RUN(test_render_heights);
+    RUN(test_default_render_scale);
     RUN(test_save_creates_the_directory);
     RUN(test_clean_file_is_not_dirty);
     RUN(test_type_only_as_chosen);

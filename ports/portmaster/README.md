@@ -9,14 +9,15 @@ handheld (4× Cortex-A53, PowerVR GE8300).
 
 ## Status
 
-The package plays on the Smart Pro under spruceOS's PortMaster, and starts and draws the game
-on the TrimUI Brick ([the devices](#the-devices)). The game plays on Vulkan or OpenGL ES (the
+The package plays on the Smart Pro under spruceOS's PortMaster and on the R36H under
+dArkOS4Clone's, and starts and draws the game on the TrimUI Brick ([the devices](#the-devices)).
+The game plays on Vulkan or OpenGL ES (the
 Graphics page's choice; Software draws it on the CPU, at half their frame rate or less), at
 853x480 on the Smart Pro by default: [Performance](#performance) has the numbers, and
 [where a frame goes](#where-a-frame-goes) the work left. The launcher's SDL3 draws by KMSDRM
-or Wayland too, for the firmwares whose display is DRM's or a compositor's -- ArkOS, dArkOS,
-AmberELEC, ROCKNIX -- none of them run yet ([the video driver](#the-video-driver)).
-Known defects: LPORT.36, LPORT.37, LPORT.38 and LPORT.39 in Port Ex Machina's
+or Wayland too, for the firmwares whose display is DRM's or a compositor's: dArkOS by KMSDRM
+on the R36H; ArkOS, AmberELEC and ROCKNIX not yet run ([the video driver](#the-video-driver)).
+Known defects: LPORT.36, LPORT.37, LPORT.38, LPORT.39, LUI.26 and WIN.65 in Port Ex Machina's
 [`bugs.md`](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md).
 
 ## Build and run
@@ -235,6 +236,7 @@ says so, with the spruceOS app this branch began from: the same launcher and eng
 |---|---|---|---|---|---|---|
 | TrimUI Smart Pro | spruceOS 4.4.2, its PortMaster | Allwinner A133, PowerVR GE8300 | 1280x720 | fb0, [the port's driver](#the-video-driver) | Vulkan, full screen, 853x480 scaled up | plays ([verified](#verified)) |
 | TrimUI Brick | spruceOS 4.2.0 | Allwinner A133, PowerVR GE8300 | 1024x768 | fb0, the port's driver | Vulkan, full screen | starts and draws, with sound, the launcher whole on the panel; it has no sticks, so not played |
+| R36H (an R36S-class handheld) | dArkOS4Clone 20261126 (Debian 13), its PortMaster 2026.09.13 | Rockchip RK3326, Mali-G31 | 640x480 | KMSDRM, SDL3's own | OpenGL ES 3.2, full screen, 640x480: its Vulkan made no surface there, and a new profile begins on OpenGL ES where the launcher draws by KMSDRM | plays: the first run and Home with the pad, a new game drawn with sound, the pad moving and looking, its quit back to Home; save and load not run. The game's UI runs past the screen's edges (WIN.65), the launcher's text is small (LUI.26) |
 
 ### The Smart Pro, as measured
 
