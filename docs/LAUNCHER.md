@@ -158,8 +158,9 @@ PortMaster port's `gamedata`), into that folder and no other. A folder on a
 volume with fewer bytes free than the game's files is refused before
 anything is written. Unpack the game unpacks it in a worker of the window's
 (`src/core/installer.c`), saying how far it is, with Cancel; then Your
-profile, from the game unpacked, as from one found. One unpacked there
-before is chosen at once. The reader takes Inno Setup's layouts 5.5.0 to
+profile, from the game unpacked, as from one found. A game already where
+it would go, unpacked there before or not, is chosen at once, the launcher
+saying that copy is used. The reader takes Inno Setup's layouts 5.5.0 to
 6.3, unicode, the data in the exe and not encrypted, stored, zlib, LZMA or
 LZMA2, as GOG's offline installers are; another is refused, saying why,
 6.4's among them. GOG's of Deus Ex GOTY, 1.112fm (Revision 1.6.3.0), is Inno
