@@ -79,9 +79,11 @@ each tagged `xbox360-<date>-<sha8>`.
    `System` and `Textures` folders of a GOG or Steam install, some 750 MB, so that
    `Hdd:\Apps\DeusEx\Game\System\DeusEx.exe` is there. To bring your PC's saves, copy the game's
    `Save` folder too: the first start copies its saves into your profile.
-   Or put GOG's offline installer of the game, `setup_deus_ex_*.exe`, in that `Game` folder in
-   place of the game: the first start's page offers **Unpack the game**, which unpacks the game
-   there, once it has checked the drive has room for its 760 MB; the installer stays, to delete.
+   Or put GOG's offline installer of the game in that `Game` folder in place of the game,
+   renamed `setup_deus_ex_goty.exe`: the console's hard drive takes names of 42 characters at
+   most, and GOG's has 56. The first start's page offers **Unpack the game**, which unpacks the
+   game there, once it has checked the drive has room for its 760 MB; the installer stays, to
+   delete.
 4. Mods, if you want them: each in a folder of its own in a `Mods` folder beside `Game`
    ([mods](#platform-notes-and-gotchas)).
 5. Set the console's video output to 720p or 1080p, then start `DXLauncher.xex` from your
