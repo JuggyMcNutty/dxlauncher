@@ -219,7 +219,7 @@ set(DXL_UI_GROUPS
     "multiplayer:test_multiplayer"
     "big:test_big_screen"
     "settings:test_settings_roundtrip,test_settings_kept,test_defaults_wait,test_graphics_then_home"
-    "first:test_first_run,test_make_waits,test_unpack"
+    "first:test_first_run,test_make_waits,test_unpack,test_unpack_given"
     "play:test_recovery,test_play_refused,test_engine_and_game,test_continue"
     "pages:test_profiles,test_mods,test_saves_page,test_shots_page")
 set(dxl_ui_all "")
