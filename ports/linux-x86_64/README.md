@@ -100,6 +100,11 @@ with the toolchain file, and its block in `CMakeLists.txt` with the
   started from the launcher (`?loadgame=2`); movement keys held, text typed
   in the console and a save's name, a menu dragged by its title bar and Alt
   accelerators; each game to a clean end.
+- Arch Linux under Xvfb, the software renderer, by a UI script (dxlauncher
+  `823f912`): GOG's offline installer of the game, 1.112fm, in
+  `~/Downloads`; The game listing it; Unpack the game putting its 290 files
+  in `Deus Ex` beside it in 4 s; the profile made from them and played, the
+  engine to a clean end.
 
 ## Gotchas
 
