@@ -3,7 +3,8 @@
  * Deus Ex beside it, or another folder the player chose -- into it when it
  * is empty, else into a Deus Ex in it; the installer in --game's folder
  * unpacks there and nowhere else, as the page does it offscreen, at once,
- * the game chosen. */
+ * the game chosen; offered again, the game already there, that copy at
+ * once. */
 #include "scratch.h"
 #include "inno_writer.h"
 #include "screens/shell.h"
@@ -46,6 +47,21 @@ static void test_another_folder(void) {
     dxl_shell_unpacked(&s, NULL, 0);
     CHECK(s.has_chosen);
     if (s.has_chosen) CHECK_STR(s.chosen.root, downloads);
+
+    /* Offered again, Deus Ex already where it would go: that copy chosen at
+     * once, the launcher saying so. */
+    char shown[1024], said[1200];
+    snprintf(said, sizeof said, "Deus Ex is already in %s: that copy is used.",
+             dxl_shell_tilde(downloads, shown, sizeof shown));
+    s.page = DXL_PAGE_FIND;
+    s.toast_count = 0;
+    dxl_shell_unpack_offer(&s, exe);
+    CHECK(!s.has_unpack);
+    CHECK_INT(s.page, DXL_PAGE_IMPORT);
+    CHECK(s.has_chosen);
+    if (s.has_chosen) CHECK_STR(s.chosen.root, downloads);
+    CHECK_INT(s.toast_count, 1);
+    if (s.toast_count == 1) CHECK_STR(s.toasts[0].text, said);
     r.opt.game = NULL;
     free(want);
     free(games);
