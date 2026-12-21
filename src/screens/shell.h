@@ -171,7 +171,7 @@ typedef struct dxl_shell {
     dxl_page     repoint_to;
     int          looked;          /* the finder has been asked */
     int          finding;         /* ...and still looks: the list grows as it finds */
-    int          find_focus;      /* the first found to take the page's focus as it comes */
+    int          find_focus;      /* the first row to choose to take the page's focus as the rows come */
     dxl_found_list found;
     dxl_install  chosen;          /* the install the profile is to be made from */
     int          has_chosen;

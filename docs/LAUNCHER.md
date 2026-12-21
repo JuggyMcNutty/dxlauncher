@@ -159,7 +159,9 @@ GOG's offline installer of the game (`setup_deus_ex_*.exe`, as GOG names it)
 stands in for the game where a player has no PC to run it on: The game lists
 those in `~/Downloads`, `~/Download`, the home folder and the folder
 `--game=<dir>` names, after the installs, and a folder shown, by the
-browser, that holds no game but holds one gives it. Chosen, it is read
+browser, that holds no game but holds one gives it. The page's focus is on
+the first install that plays or, with none, on the first installer, not on
+a folder listed that holds no game (`--game`'s). Chosen, it is read
 (`src/core/inno.c`), and its page, GOG's installer, says what it is, how
 many files it has and where the game goes: into `Deus Ex` beside it, Another
 folder... choosing another (the game into it when it is empty, else into a

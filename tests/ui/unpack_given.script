@@ -1,0 +1,24 @@
+# GOG's installer of a stand-in game alone in the folder --game names, as a
+# PortMaster port's gamedata, no game anywhere: The game lists that folder
+# first, no game in it, then the installer, and the installer has the focus,
+# no control found for it; its page unpacks the game into that folder, and
+# the profile is made from it: test_ui_scripts.c reads where it went.
+wait 0.5
+expect welcome
+key Return
+wait 0.5
+expect find
+wait 0.5
+key Return
+wait 0.5
+expect unpack
+find Unpack the game
+key Return
+wait 1
+expect import
+find Make the profile
+key Return
+wait 0.5
+expect home
+find Quit
+key Return

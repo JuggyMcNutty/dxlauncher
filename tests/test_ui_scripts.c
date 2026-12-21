@@ -1033,6 +1033,26 @@ static void test_unpack(void) {
     free(ini);
 }
 
+/* The installer alone in --game's folder, a PortMaster port's gamedata: the
+ * finder lists the folder first, after the page has drawn the installer, and
+ * the focus stays on the installer; the game unpacked into that folder. */
+static void test_unpack_given(void) {
+    char data[600], exe[700], inis[700];
+    sh("rm -rf '%s' && mkdir -p '%s/gamedata'", home, home);
+    snprintf(data, sizeof data, "%s/gamedata", home);
+    snprintf(exe, sizeof exe, "%s/setup_deus_ex_goty_stand_in.exe", data);
+    snprintf(inis, sizeof inis, "%s/install/System", DXL_FIXTURES);
+    CHECK_INT(iw_deus_ex(exe, 1, inis), 0);
+    CHECK_INT(sh("HOME='%s' DXL_HOME='%s' DXL_ENGINE='%s' DXL_STUB=ready %s DXL_UI_SCRIPT='%s/unpack_given.script' "
+                 "'%s/deusex-launcher' --game='%s' >>'%s/out.txt' 2>&1",
+                 home, home, DXL_STUB_ENGINE, OUR_PADS, DXL_UI_SCRIPTS, app, data, home),
+              0);
+    script_ok();
+    char *got = home_file("gamedata/System/DeusEx.exe");
+    CHECK(dxl_path_exists(got));
+    free(got);
+}
+
 int dxl_test_failures = 0;
 const char *dxl_test_current = "(none)";
 
@@ -1078,7 +1098,7 @@ static const struct { const char *name; void (*fn)(void); } tests[] = {
     T(test_padwizard_pad_only), T(test_pad_test), T(test_engine_and_game), T(test_play_refused),
     T(test_graphics_then_home), T(test_profiles), T(test_mods),
     T(test_multiplayer), T(test_continue), T(test_saves_page), T(test_shots_page),
-    T(test_first_run), T(test_make_waits), T(test_defaults_wait), T(test_unpack),
+    T(test_first_run), T(test_make_waits), T(test_defaults_wait), T(test_unpack), T(test_unpack_given),
 #undef T
 };
 
