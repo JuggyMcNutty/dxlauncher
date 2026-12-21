@@ -1247,7 +1247,10 @@ host with the port's macros and a stand-in for xsdk's launch calls: the
 hand-over's note and the hand-back, the launch data within its 1,020 bytes,
 the engine's version file, the words file, a profile's id within 42
 characters, the game and the mods in their folders, DXController always on,
-anti-aliasing Off;
+anti-aliasing Off; `test_xbox360_fs` the console's file system, built for
+the host with a stand-in for xsdk's name of the running title: a rename to
+`game:` made by the title's device path, which the console takes into
+another folder, any other name as it is;
 `test_xdg` the XDG folders, the spec's
 defaults where none is set. `test_settings` takes the registry's rows
 through each codec, both generations of the system ini, the numbers, the

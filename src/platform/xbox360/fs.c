@@ -3,7 +3,8 @@
  * or "/" for a device path; FATX keeps no links, no owner and no modes, and
  * a name of 42 characters at most. The home is the title's folder. rename
  * replaces a file as POSIX's does (xsdk:docs/HARDWARE.md, "Files renamed on
- * the console").
+ * the console"); into another folder it takes the new name by the drive's
+ * device path, not through game: (dxl_fs_replace).
  */
 #include "platform/fs.h"
 #include "core/paths.h"
@@ -15,11 +16,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
 #include <sys/time.h>
 #include <time.h>
 #include <unistd.h>
+#include <xsdk/kernel.h>
 
 #define XBOX_PATH_MAX 1024
 
@@ -63,7 +66,33 @@ char *dxl_fs_cwd(void) {
 
 int dxl_fs_mkdir(const char *path) { return mkdir(path, 0755); }
 
-int dxl_fs_replace(const char *from, const char *to) { return rename(from, to); }
+/* The kernel refuses a rename into another folder whose new name is through
+ * game: -- 0xC0000022 for a file, 0xC0000035 for a folder, as GOG's
+ * installer's files moved up out of Game/.dxl-unpacking met it (and
+ * xsdk:docs/HARDWARE.md, "Starship's first run, milestone 64") -- and takes
+ * the same rename by the drive's device path, the file opened through game:
+ * or not. So to's game: is given as game:'s own folder by its device path,
+ * which xsdk takes from a "/": the folder of the running .xex as the loader
+ * names it (ExLoadedImageName, as
+ * "\Device\Harddisk0\Partition1\Apps\DeusEx\DXLauncher.xex"), its
+ * backslashes made slashes. Worked out at each call, nothing kept, for the
+ * unpack's worker thread as for the window's. */
+int dxl_fs_replace(const char *from, const char *to) {
+    const char *image = ExLoadedImageName;
+    const char *slash = image ? strrchr(image, '\\') : NULL;
+    if (!slash || slash == image || strncasecmp(to, "game:", 5) != 0) return rename(from, to);
+    const char *rest = to + 5;
+    while (*rest == '/' || *rest == '\\') rest++;
+    size_t n = (size_t)(slash - image), size = n + strlen(rest) + 2;
+    char *device = dxl_xmalloc(size);
+    for (size_t i = 0; i < n; i++) device[i] = image[i] == '\\' ? '/' : image[i];
+    snprintf(device + n, size - n, "/%s", rest);
+    int rc = rename(from, device);
+    int saved = errno;
+    free(device);
+    errno = saved;
+    return rc;
+}
 
 int dxl_fs_is_link(const char *path) {
     (void)path;

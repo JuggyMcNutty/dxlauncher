@@ -241,3 +241,9 @@ add_executable(test_xbox360 test_xbox360.c)
 target_link_libraries(test_xbox360 PRIVATE dxl_x360 dxl_sdl)
 target_include_directories(test_xbox360 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 add_test(NAME test_xbox360 COMMAND test_xbox360)
+
+# The console's file system (src/platform/xbox360/fs.c, built in
+# test_xbox360_fs.c), xsdk's kernel.h the test's: a rename to game: made by
+# the running title's device path.
+dxl_test(test_xbox360_fs)
+target_include_directories(test_xbox360_fs PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/xbox360")
