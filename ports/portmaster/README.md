@@ -306,6 +306,7 @@ Ports list; then installed again from `DX-portmaster.zip` as a player installs i
 | The CPU | spruceOS's Ports mode, Performance: cores 0–3, `performance`, 1.8 GHz throughout the engine's run |
 | The engine | Vulkan on the GE8300, full screen at 1280x720; `Settings.json` with Antialias Off, RenderScale 0.6666667 |
 | The Brick | the launcher full screen and whole at 1024x768, the d-pad driving it; the engine full screen at 1024x768 on Vulkan, Liberty Island drawn, with sound (the owner's look); every map loaded and drawn under each of Graphics' presets, 352 runs, none without frames ([every map](#every-map-on-the-brick)) |
+| GOG's offline installer alone in `gamedata`, on the R36H and the Brick, by UI scripts | The game's focus on the installer, `gamedata` above it in red, no game there; Unpack the game putting its 290 files in `gamedata`, each the same bytes as linux-x86_64's unpack of it, no staging folder left; the profile made from them, the engine up and its end clean; the next start on Home |
 | `scripts/dx.sh deploy` | sends only the changed files, keeps the previous copies; every file's checksum matches |
 
 With the spruceOS app this branch began from, its launcher and engine these, but for the CPU
