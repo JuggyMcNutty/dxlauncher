@@ -285,6 +285,7 @@ static void test_game_waits_for_capture(void) {
     CHECK_INT(files_in(cache), 0);
     CHECK_INT(files_in(dir), 1);   /* the log alone */
     free(log);
+    dxl_fs_remove_tree(dir);
     free(dir);
 }
 
@@ -360,6 +361,7 @@ static void test_game_ends_before_its_line(void) {
     CHECK_INT(atomic_load(&collisions), 0);
     CHECK_INT(files_in(dir), 1);   /* the log alone */
     free(log);
+    dxl_fs_remove_tree(dir);
     free(dir);
 }
 
@@ -402,8 +404,9 @@ static void test_game_line_then_end(void) {
     CHECK_INT(atomic_load(&collisions), 0);
     CHECK_INT(files_in(dir), 1);   /* the log alone */
     free(log);
-    free(dir);
     while (atomic_load(&game_there)) nap(10);
+    dxl_fs_remove_tree(dir);
+    free(dir);
 }
 
 TEST_MAIN_BEGIN
@@ -415,5 +418,6 @@ TEST_MAIN_BEGIN
     RUN(test_stopped_before_its_process);
     RUN(test_game_ends_before_its_line);
     RUN(test_game_line_then_end);
+    dxl_fs_remove_tree(cache);
     free(cache);
 TEST_MAIN_END
