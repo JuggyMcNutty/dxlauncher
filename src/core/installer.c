@@ -359,41 +359,46 @@ static int top_names(const dxl_installer *in, char ***out) {
 }
 
 /* stage's folders and files moved up into dest; -1 with why, those moved
- * put back. */
+ * put back. Its names are read and the folder closed before the first
+ * move: POSIX leaves it unsaid whether readdir lists an entry renamed out of
+ * its folder since the folder was opened. */
 static int move_up(const char *stage, const char *dest, dxl_err *err) {
     DIR *d = opendir(stage);
     if (!d) {
         dxl_err_set(err, "%s could not be read: %s", stage, strerror(errno));
         return -1;
     }
-    char **moved = NULL;
-    size_t n = 0;
-    int rc = 0;
+    char **names = NULL;
+    size_t count = 0;
     struct dirent *e;
-    while (rc == 0 && (e = readdir(d))) {
+    while ((e = readdir(d))) {
         if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
-        char *from = dxl_path_join(stage, e->d_name), *to = dxl_path_join(dest, e->d_name);
-        if (dxl_fs_replace(from, to) == 0) {
-            moved = dxl_xrealloc(moved, (n + 1) * sizeof *moved);
-            moved[n++] = dxl_xstrdup(e->d_name);
-        } else {
-            dxl_err_set(err, "%s could not be moved into %s: %s", e->d_name, dest, strerror(errno));
+        names = dxl_xrealloc(names, (count + 1) * sizeof *names);
+        names[count++] = dxl_xstrdup(e->d_name);
+    }
+    closedir(d);
+    size_t n = 0;   /* names[0..n) moved */
+    int rc = 0;
+    for (; n < count; n++) {
+        char *from = dxl_path_join(stage, names[n]), *to = dxl_path_join(dest, names[n]);
+        if (dxl_fs_replace(from, to) != 0) {
+            dxl_err_set(err, "%s could not be moved into %s: %s", names[n], dest, strerror(errno));
             rc = -1;
         }
         free(from);
         free(to);
+        if (rc != 0) break;
     }
-    closedir(d);
-    for (size_t i = 0; i < n; i++) {
-        if (rc != 0) {
-            char *from = dxl_path_join(dest, moved[i]), *to = dxl_path_join(stage, moved[i]);
+    for (size_t i = 0; i < count; i++) {
+        if (rc != 0 && i < n) {
+            char *from = dxl_path_join(dest, names[i]), *to = dxl_path_join(stage, names[i]);
             if (dxl_fs_replace(from, to) != 0) dxl_fs_remove_tree(from);
             free(from);
             free(to);
         }
-        free(moved[i]);
+        free(names[i]);
     }
-    free(moved);
+    free(names);
     return rc;
 }
 

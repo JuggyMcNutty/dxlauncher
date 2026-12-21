@@ -3,7 +3,8 @@
  * installer's own, Windows' or the redistributables -- into a folder made
  * for it, and into the one the installer is in; refused into one holding a
  * game or a folder of the game's; stopped halfway, or damaged, nothing of
- * the game left. Another publisher's installer has no parts taken; another
+ * the game left; a move up into the folder failing after others, those put
+ * back. Another publisher's installer has no parts taken; another
  * game's, and one with a path out of the folder, are refused;
  * dxl_installer_list finds GOG's by their names. With --gog, GOG's own
  * installers of Deus Ex, the player's, in DXL_GOG_INSTALLERS: each unpacked
@@ -13,6 +14,12 @@
 #include "core/installer.h"
 #include "core/paths.h"
 #include "inno_writer.h"
+
+#ifndef _WIN32
+#include <dirent.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
 
 #ifndef DXL_GOG_INSTALLERS
 #define DXL_GOG_INSTALLERS "reference"
@@ -115,6 +122,64 @@ static void test_unpack(void) {
     }
     dxl_fs_remove_tree(dir);
 }
+
+#ifndef _WIN32
+/* The staged folder read last, made read only as the last file is written:
+ * a folder that forbids writes in it cannot go to another folder, its ".."
+ * to change (rename(2)); those read before it are moved first. */
+static char locked[700];
+static int before_locked;
+static int lock_last(void *ctx, int files, int files_total, long long bytes, long long bytes_total) {
+    const char *stage = ctx;
+    (void)bytes, (void)bytes_total;
+    if (files != files_total) return 0;
+    DIR *d = opendir(stage);
+    struct dirent *e;
+    int seen = 0;
+    locked[0] = 0;
+    while (d && (e = readdir(d))) {
+        if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
+        before_locked = seen++;
+        snprintf(locked, sizeof locked, "%s/%s", stage, e->d_name);
+    }
+    if (d) closedir(d);
+    if (locked[0]) chmod(locked, 0555);
+    return 0;
+}
+
+/* A move up that fails after others: those put back, none of the game in
+ * the folder, the installer kept, the failure said. Not as root, whom no
+ * mode stops. */
+static void test_move_failed(void) {
+    if (geteuid() == 0) {
+        printf("  as root, whom no mode stops: not run\n");
+        return;
+    }
+    char gamedata[600], exe[700], stage[700], p[700];
+    scratch();
+    at(gamedata, sizeof gamedata, "gamedata");
+    dxl_path_mkdirs(gamedata);
+    snprintf(exe, sizeof exe, "%s/setup_deus_ex_goty.exe", gamedata);
+    snprintf(stage, sizeof stage, "%s/.dxl-unpacking", gamedata);
+    CHECK_INT(iw_deus_ex(exe, 1, NULL), 0);
+    dxl_installer in;
+    dxl_err e;
+    CHECK_INT(dxl_installer_open(exe, &in, &e), 0);
+    before_locked = 0;
+    CHECK_INT(dxl_installer_unpack(&in, gamedata, lock_last, stage, &e), -1);
+    CHECK(before_locked > 0);
+    CHECK(strstr(dxl_err_msg(&e), "could not be moved into") != NULL);
+    const char *tops[] = { "System", "Maps", "Music", "Help" };
+    for (size_t i = 0; i < sizeof tops / sizeof *tops; i++) {
+        snprintf(p, sizeof p, "%s/%s", gamedata, tops[i]);
+        CHECK(!dxl_path_exists(p));
+    }
+    CHECK(dxl_path_size(exe) > 0);
+    if (locked[0]) chmod(locked, 0755);
+    dxl_installer_free(&in);
+    dxl_fs_remove_tree(dir);
+}
+#endif
 
 /* Another publisher's: GOG's parts are no one's, its {app} files alone
  * taken. */
@@ -279,6 +344,9 @@ TEST_MAIN_BEGIN
         RUN(test_gog);
     } else {
         RUN(test_unpack);
+#ifndef _WIN32
+        RUN(test_move_failed);
+#endif
         RUN(test_not_gog);
         RUN(test_refused);
         RUN(test_damaged);
