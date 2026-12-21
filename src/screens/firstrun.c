@@ -301,11 +301,12 @@ void dxl_shell_unpack_offer(dxl_shell *s, const char *path) {
     s->unpack_fixed = given_folder(s, dir);
     s->unpack_to = s->unpack_fixed ? dxl_xstrdup(dir) : dxl_path_join(dir, "Deus Ex");
     free(dir);
-    /* Unpacked there before: that game. */
+    /* Deus Ex already where it would go, unpacked there before or put there
+     * another way: that copy, chosen at once. */
     dxl_install in;
     dxl_install_check(s->unpack_to, &in);
     if (in.ok) {
-        dxl_shell_toast(s, "The game was unpacked from it before, in %s.",
+        dxl_shell_toast(s, "Deus Ex is already in %s: that copy is used.",
                         dxl_shell_tilde(s->unpack_to, shown, sizeof shown));
         dxl_shell_unpack_free(s);
         dxl_shell_choose(s, &in);
