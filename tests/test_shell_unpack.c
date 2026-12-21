@@ -70,6 +70,7 @@ static void test_folder_with_installer(void) {
     free(downloads);
     dxl_shell_free(&s);
     dxl_session_close(&r.session);
+    dxl_fs_remove_tree(home);
 }
 
 static void test_another_folder(void) {
@@ -115,6 +116,7 @@ static void test_another_folder(void) {
     free(downloads);
     dxl_shell_free(&s);
     dxl_session_close(&r.session);
+    dxl_fs_remove_tree(home);
 }
 
 TEST_MAIN_BEGIN
