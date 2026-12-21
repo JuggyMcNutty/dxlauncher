@@ -142,7 +142,9 @@ stands in for the game where a player has no PC to run it on: The game lists
 those in the shared storage's `Download` (`/storage/emulated/0/Download`),
 where the device's browser saves them, and the folder `--game=<dir>` names,
 after the installs, and a folder shown, by the browser, that holds no game
-but holds one gives it. Chosen, it is read (`src/core/inno.c`), and its
+but holds one gives it. The page's focus is on the first install that plays
+or, with none, on the first installer, not on a folder listed that holds no
+game (`--game`'s). Chosen, it is read (`src/core/inno.c`), and its
 page, GOG's installer, says what it is, how many files it has and where the
 game goes: into `/storage/emulated/0/Games/DeusEx`, on the shared storage,
 where the finder looks first, Another folder... choosing another (the game
