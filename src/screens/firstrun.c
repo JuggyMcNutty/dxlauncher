@@ -138,6 +138,16 @@ static dxl_rgba describe(const dxl_shell *s, const dxl_found *f, char *out, size
     return in->found ? t->warn : t->bad;
 }
 
+/* The row The game's focus starts on: the first install found that plays;
+ * with none, the first of GOG's installers, though a folder that holds no
+ * game is listed before it (--game's, a PortMaster port's gamedata with the
+ * installer alone in it); else the first. */
+static int first_choice(const dxl_shell *s) {
+    for (int i = 0; i < s->found.count; i++)
+        if (s->found.items[i].install.ok) return i;
+    return s->installer_count ? s->found.count : 0;
+}
+
 /* The profile's game: gone, the one it had and why; one the launcher has no
  * record of, its install known by an id whose folder only launcher.ini
  * keeps, lost with it (bugs.md LAPP.25); or the one it plays, which another
@@ -209,11 +219,14 @@ void dxl_page_find(dxl_shell *s, dxl_rect r) {
                 DXL_HIT_ACTIVATED)
                 unpack = i;
         }
-        /* The first found has the focus, though it came after the page did,
-         * until the player moves it. */
+        /* The first row to choose has the focus, though the rows come after
+         * the page does and the finder's go before the installers, a row
+         * focused by its place, until the finder is done or the player moves
+         * it. */
         if (s->find_focus) {
-            s->find_focus = 0;
-            dxl_list_focus(ui, &l, 0);
+            int at = first_choice(s);
+            if (ui->focus != dxl_list_row_id(&l, at)) dxl_list_focus(ui, &l, at);
+            if (!s->finding) s->find_focus = 0;
         }
         dxl_list_end(ui, &l);
     }

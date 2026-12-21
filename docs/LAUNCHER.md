@@ -169,7 +169,9 @@ stands in for the game where a player has no PC to run it on: The game lists
 those in `gamedata`, the folder `--game=<dir>` names, after the installs
 (the port's script, `Deus Ex.sh`, starts the launcher with one there and no
 game), and a folder shown, by the browser, that holds no game but holds one
-gives it. Chosen, it is read (`src/core/inno.c`), and its page, GOG's
+gives it. The page's focus is on the first install that plays or, with none,
+on the first installer, not on `gamedata`'s row above it, no game in it.
+Chosen, it is read (`src/core/inno.c`), and its page, GOG's
 installer, says what it is, how many files it has and where the game goes:
 the installer in `gamedata`, into that folder and no other, since the port's
 script looks for the game there alone; elsewhere, into `Deus Ex` beside it,
