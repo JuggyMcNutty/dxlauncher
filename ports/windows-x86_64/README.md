@@ -97,6 +97,10 @@ which has no GPU, so the engine draws with the software device:
 - The engine started from Explorer without its `DXEngine.pk3`: the error in
   a message box; `DXEngine.exe --help` at a `cmd` prompt: the options
   printed there.
+- GOG's offline installer of the game, 1.112fm, in the user's `Downloads`,
+  by a UI script (dxlauncher `8cfcc52`): The game listing it; Unpack the
+  game putting its 290 files in `Deus Ex` beside it on NTFS in 5 s, each the
+  same bytes as linux-x86_64's unpack of it; the profile made from them.
 
 Untried on Windows itself: Windows' own Vulkan and OpenGL drivers, the
 virtual machine having no GPU; D3D11 on a real `d3dcompiler_47`; the timer's
