@@ -1324,10 +1324,10 @@ pieces of any size, and `test_inno_corpus` Inno Setup's own installers, one
 of each layout and 6.4's, refused (`cmake/deps.lock` pins them,
 linux-x86_64's `port_deps` fetches them but on CI, where the test is
 skipped); `test_installer` GOG's installer of a stand-in game unpacked,
-refused, stopped and damaged, nothing left of a game not whole, the room
-asked and the folder another gives, and `test_installer_gog` GOG's own, the
-owner's, in `reference/` beside the repositories, linked in as `gamefiles/`
-is (a skip where none is, CI's);
+refused, stopped, damaged and its move up failing halfway, nothing left of
+a game not whole, the room asked and the folder another gives, and
+`test_installer_gog` GOG's own, the owner's, in `reference/` beside the
+repositories, linked in as `gamefiles/` is (a skip where none is, CI's);
 `test_vdf` Steam's KeyValues files,
 blocks nested past 32 refused,
 and `test_finder` the host's places, desktop Linux's, in homes it makes up,
