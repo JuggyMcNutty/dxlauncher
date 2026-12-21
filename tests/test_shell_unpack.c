@@ -2,7 +2,8 @@
  * system's dialog gives that holds no game but GOG's installer of it (the
  * stand-in of tests/inno_writer.h) opens the installer's page, the game to
  * go beside it, into Deus Ex; unpacked as the page does it offscreen, at
- * once, the game is chosen, Your profile next. A folder with neither is no
+ * once, the game is chosen, Your profile next; offered again, the game
+ * already there, that copy at once. A folder with neither is no
  * game, as before. Another folder takes the game, or a Deus Ex in it; the
  * installer in --game's folder unpacks there and nowhere else. */
 #include "scratch.h"
@@ -39,6 +40,21 @@ static void test_folder_with_installer(void) {
     CHECK(s.has_chosen);
     if (s.has_chosen) CHECK_STR(s.chosen.root, want);
     CHECK_INT(s.page, DXL_PAGE_IMPORT);
+
+    /* Offered again, Deus Ex already where it would go: that copy chosen at
+     * once, the launcher saying so. */
+    char shown[1024], said[1200];
+    snprintf(said, sizeof said, "Deus Ex is already in %s: that copy is used.",
+             dxl_shell_tilde(want, shown, sizeof shown));
+    s.page = DXL_PAGE_FIND;
+    s.toast_count = 0;
+    dxl_shell_unpack_offer(&s, exe);
+    CHECK(!s.has_unpack);
+    CHECK_INT(s.page, DXL_PAGE_IMPORT);
+    CHECK(s.has_chosen);
+    if (s.has_chosen) CHECK_STR(s.chosen.root, want);
+    CHECK_INT(s.toast_count, 1);
+    if (s.toast_count == 1) CHECK_STR(s.toasts[0].text, said);
 
     /* A folder with neither: the message, as before. */
     char *empty = dxl_path_join(home, "Empty");
