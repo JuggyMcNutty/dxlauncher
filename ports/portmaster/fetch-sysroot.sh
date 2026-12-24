@@ -10,14 +10,14 @@
 # it by soname and calls nothing 2.26.1 lacks), EGL, GLESv2 and ALSA by their
 # sonames; and OpenAL Soft, which the SDK lacks, from Debian buster. The
 # engine opens EGL, GLESv2 and the Vulkan loader at run time (through SDL and
-# volk); the launcher links none of them: its SDL3 opens ALSA
-# (libasound.so.2) by the name the library here gives it.
+# volk); the launcher links none of them: its SDL3 opens the firmware's SDL2
+# for its window and pads (sdl3/), and ALSA (libasound.so.2) by the name the
+# library here gives it.
 #
 # Headers are pinned: SDL2 from its 2.30.8 release; Vulkan, EGL/GLES/KHR and
 # OpenAL from exact Arch Linux packages; Mesa's two EGL extension headers
 # from its $MESA_TAG tag. Debian bookworm's packages, under usr/, give SDL3's
-# KMSDRM and Wayland drivers and OpenAL Soft's backends their headers and
-# the sonames they open at run time.
+# ALSA and PipeWire sound their headers and the sonames they open at run time.
 set -euo pipefail
 # Port Ex Machina's helpers, from the workspace this branch is checked out
 # beside (scripts/dx.sh deps portmaster sets DX_WORKSPACE).
@@ -32,7 +32,7 @@ SDK_URL="https://github.com/trimui/toolchain_sdk_smartpro/releases/download/$SDK
 SDK_SHA256=b6b615d03204e9d9bb1a91c31de0c3402434f6b8fc780743fa88a5f1da6f3c79
 
 # Bump when anything below changes, so an existing sysroot is rebuilt.
-RECIPE="portmaster sysroot 2 (TrimUI's SDK $SDK_TAG, buster's OpenAL Soft, bookworm's headers)"
+RECIPE="portmaster sysroot 3 (TrimUI's SDK $SDK_TAG, buster's OpenAL Soft, bookworm's headers)"
 
 force=0
 [ "${1:-}" = "--force" ] && { force=1; shift; }
@@ -66,15 +66,11 @@ cp "$(readlink -f "$tmp/buster/usr/lib/aarch64-linux-gnu/libopenal.so.1")" "$SYS
 cp "$(readlink -f "$tmp/buster/usr/lib/aarch64-linux-gnu/libsndio.so.7.0")" "$SYS/lib/libsndio.so.7.0"
 cp "$(readlink -f "$tmp/buster/usr/lib/aarch64-linux-gnu/libbsd.so.0")" "$SYS/lib/libbsd.so.0"
 
-# ---- Debian bookworm arm64: the headers SDL3's KMSDRM and Wayland drivers and
-# the engine's OpenAL Soft's ALSA, PulseAudio and PipeWire backends are built
-# against, and the libraries whose sonames they open at run time ----
+# ---- Debian bookworm arm64: the headers SDL3's ALSA and PipeWire sound is
+# built against, and the libraries whose sonames it opens at run time ----
 say "fetching Debian bookworm arm64 packages ..."
 dx_fetch_debs "$tmp/bookworm" bookworm arm64 \
-    libdrm-dev libdrm2 libgbm-dev libgbm1 \
-    libwayland-dev libwayland-client0 libwayland-cursor0 libwayland-egl1 libxkbcommon-dev libxkbcommon0 libffi-dev libffi8 \
-    libegl-dev libegl1 \
-    libasound2-dev libasound2 libpulse-dev libpulse0 libpipewire-0.3-dev libpipewire-0.3-0 libspa-0.2-dev
+    libasound2-dev libasound2 libpipewire-0.3-dev libpipewire-0.3-0 libspa-0.2-dev
 cp -a "$tmp/bookworm/usr" "$SYS/"
 
 ln -s libSDL2-2.0.so.0       "$SYS/lib/libSDL2.so"

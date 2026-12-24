@@ -1000,6 +1000,13 @@ static int open_window(dxl_window *w, dxl_run *r) {
          * signals are the launcher's own (dxl_window_wake). */
         SDL_SetHint(SDL_HINT_VIDEO_ALLOW_SCREENSAVER, "1");
         SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");
+        /* A firmware's SDL_VIDEODRIVER and SDL_AUDIODRIVER (ROCKNIX's are
+         * wayland and pulseaudio) name drivers of its SDL2, which reads them
+         * from the environment itself, for this window and for the game. Out
+         * of SDL3's own copy of it: SDL3 reads them too, and gives up where
+         * it has no driver of the name. */
+        SDL_UnsetEnvironmentVariable(SDL_GetEnvironment(), "SDL_VIDEODRIVER");
+        SDL_UnsetEnvironmentVariable(SDL_GetEnvironment(), "SDL_AUDIODRIVER");
         if (!SDL_Init(SDL_INIT_VIDEO)) return no_window(w, "has no window");
         if (!TTF_Init()) {
             no_window(w, "has no fonts");
@@ -1071,8 +1078,8 @@ static int open_window(dxl_window *w, dxl_run *r) {
     }
     w->kit = 1;
     w->failed[0] = '\0';
-    dxl_log("window: the %s renderer%s, %dx%d px at %.2f px a dp", SDL_GetRendererName(w->renderer),
-            w->vsync ? ", VSync" : "", s->ui.w_px, s->ui.h_px, s->ui.scale);
+    dxl_log("window: on %s, the %s renderer%s, %dx%d px at %.2f px a dp", SDL_GetCurrentVideoDriver(),
+            SDL_GetRendererName(w->renderer), w->vsync ? ", VSync" : "", s->ui.w_px, s->ui.h_px, s->ui.scale);
     SDL_ShowWindow(w->window);
     if (w->big && !full_screen(w)) {
         dxl_log("the big screen: off, the desktop kept the window as it was");

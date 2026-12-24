@@ -22,9 +22,10 @@ Where the system has them they are its own; where it has not they are built into
 from the sources `cmake/deps.lock` pins, and with them [FreeType](https://freetype.org), under
 the FreeType License: portions of this software are copyright © 2026 The FreeType Project
 (www.freetype.org). All rights reserved. In the PortMaster package they are always built in,
-and SDL3 carries a video driver of this port's own, `ports/portmaster/sdl3/SDL_fbvideo.c`,
-under the zlib licence as SDL is. The package also carries each part's licence as a file of
-its own, `deusex/licenses/LICENSE.<part>.txt`, as PortMaster asks.
+and SDL3 carries a video and a joystick driver of this port's own,
+`ports/portmaster/sdl3/SDL_sdl2.c`, under the zlib licence as SDL is. The package also carries
+each part's licence as a file of its own, `deusex/licenses/LICENSE.<part>.txt`, as PortMaster
+asks.
 
 The finder reads Lutris' games database with [SQLite](https://sqlite.org), which its authors
 have dedicated to the public domain, built into the programs from the amalgamation

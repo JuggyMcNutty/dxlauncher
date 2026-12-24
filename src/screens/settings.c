@@ -120,9 +120,9 @@ void dxl_settings_defaults(dxl_shell *s, const char *page) {
     if (modded) dxl_mod_free(&mod);
     char *def = dxl_path_join(ss->data_dir, "engine-settings.json.default");
     fresh.engine = dxl_es_open("", def);
-    /* The renderer a profile made here begins on (dxl_shell_no_gpu), or where
-     * the launcher draws by KMSDRM OpenGL ES (dxl_renderer_for_display); its
-     * render scale the panel's (dxl_es_default_render_scale). */
+    /* The renderer a profile made here begins on (dxl_shell_no_gpu, else
+     * dxl_renderer_for_display); its render scale the panel's
+     * (dxl_es_default_render_scale). */
     if (fresh.engine && dxl_shell_no_gpu(s)) dxl_es_set_choice(fresh.engine, DXL_ES_RENDER_TYPE, "Software");
     else if (fresh.engine && s->probe_state == 2) {
         const char *type = dxl_renderer_for_display(SDL_GetCurrentVideoDriver(), &s->probe);

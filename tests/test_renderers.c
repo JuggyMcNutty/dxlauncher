@@ -181,17 +181,24 @@ static void test_msaa_broken_on_powervr_only(void) {
     CHECK_INT(dxl_gpu_msaa_broken(&p), 0);
 }
 
-/* Where the launcher draws by KMSDRM the engine's SDL2 does too, and there
- * its Vulkan made no surface (the R36H's Mali-G31): a profile begins on
- * OpenGL ES when the probe found it. Elsewhere, or without it, the packaged
- * defaults stand. */
-static void test_gles_first_on_kmsdrm(void) {
+/* A profile begins on OpenGL ES, when the probe found it, where Vulkan would
+ * not do: on KMSDRM, where the engine's made no surface (the R36H's
+ * Mali-G31), and where there is none (muOS on the H700). Elsewhere, or
+ * without it, the packaged defaults stand. */
+static void test_gles_first_where_vulkan_would_not_do(void) {
     dxl_gpu_probe p = smart_pro();
     CHECK_STR(dxl_renderer_for_display("kmsdrm", &p), "GLES");
     CHECK_STR(dxl_renderer_for_display("KMSDRM", &p), "GLES");
-    CHECK(dxl_renderer_for_display("fbdev", &p) == NULL);     /* the TrimUI handhelds': Vulkan presents */
+    CHECK(dxl_renderer_for_display("mali", &p) == NULL);      /* the TrimUI handhelds': Vulkan presents */
     CHECK(dxl_renderer_for_display("wayland", &p) == NULL);
     CHECK(dxl_renderer_for_display(NULL, &p) == NULL);
+    p.vulkan = 0;
+    CHECK_STR(dxl_renderer_for_display("mali", &p), "GLES");  /* muOS's H700: a Mali-G31 and no Vulkan loader */
+    CHECK_STR(dxl_renderer_for_display("kmsdrm", &p), "GLES");
+    CHECK_STR(dxl_renderer_for_display(NULL, &p), "GLES");
+    p.gles = 0;
+    CHECK(dxl_renderer_for_display("mali", &p) == NULL);      /* neither: Software (dxl_shell_no_gpu) */
+    p = smart_pro();
     p.gles = 0;
     CHECK(dxl_renderer_for_display("kmsdrm", &p) == NULL);    /* no OpenGL ES: the defaults, Recovery after */
     p = smart_pro();
@@ -234,5 +241,5 @@ TEST_MAIN_BEGIN
     RUN(test_missing_file_is_empty);
     RUN(test_software_where_no_gpu);
     RUN(test_msaa_broken_on_powervr_only);
-    RUN(test_gles_first_on_kmsdrm);
+    RUN(test_gles_first_where_vulkan_would_not_do);
 TEST_MAIN_END

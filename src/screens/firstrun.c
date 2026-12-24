@@ -467,9 +467,8 @@ static int begin_on_software(dxl_shell *s) {
     return done;
 }
 
-/* A profile begun where the launcher draws by KMSDRM, the probe having found
- * OpenGL ES: on it (dxl_renderer_for_display), the engine's SDL2 drawing by
- * KMSDRM too, where its Vulkan made no surface. */
+/* A profile begun where the packaged defaults' Vulkan would not do, the probe
+ * having found OpenGL ES: on it (dxl_renderer_for_display). */
 static void begin_on_display(dxl_shell *s) {
     const char *driver = SDL_GetCurrentVideoDriver();
     const char *type = s->probe_state == 2 ? dxl_renderer_for_display(driver, &s->probe) : NULL;
@@ -479,7 +478,8 @@ static void begin_on_display(dxl_shell *s) {
     dxl_engine_settings *es = dxl_es_open(path, def);
     dxl_err e;
     if (es && dxl_es_set_choice(es, DXL_ES_RENDER_TYPE, type) == 0 && dxl_es_save(es, &e) == 0)
-        dxl_log("renderer: %s, the display being %s's", type, driver);
+        dxl_log(s->probe.vulkan ? "renderer: %s, the display being %s's" : "renderer: %s, the probe having found no Vulkan", type,
+                driver);
     dxl_es_free(es);
     free(def);
     free(path);

@@ -3,10 +3,10 @@
 DXLauncher and DXEngine as one PortMaster package, `deusex`, for PortMaster's aarch64
 handhelds, cross-built from a PC and laid out as PortMaster's own packages are. The branch
 began from the TrimUI Smart Pro's spruceOS app (`trimui-smartpro`, a branch since deleted:
-[what differs](#what-differs-from-linux-aarch64)) and keeps its tailoring:
-the big screen alone, driven by the pad, and a video driver of its own for the TrimUI
-handhelds' framebuffer. The performance work is measured on the Smart Pro, an Allwinner A133
-handheld (4× Cortex-A53, PowerVR GE8300).
+[what differs](#what-differs-from-linux-aarch64)) and keeps its tailoring: the big screen
+alone, driven by the pad. The launcher takes its window and its pads from the firmware's own
+SDL2, as the engine does ([how](#the-window-and-the-pads)). The performance work is measured on
+the Smart Pro, an Allwinner A133 handheld (4× Cortex-A53, PowerVR GE8300).
 
 ## Status
 
@@ -16,10 +16,10 @@ played there by hand ([the devices](#the-devices), [every map](#every-map-on-the
 The game plays on Vulkan or OpenGL ES (the
 Graphics page's choice; Software draws it on the CPU, at half their frame rate or less), at
 853x480 on the Smart Pro by default: [Performance](#performance) has the numbers, and
-[where a frame goes](#where-a-frame-goes) the work left. The launcher's SDL3 draws by KMSDRM
-or Wayland too, for the firmwares whose display is DRM's or a compositor's: dArkOS by KMSDRM
-on the R36H; ArkOS, AmberELEC and ROCKNIX not yet run ([the video driver](#the-video-driver)).
-Known defects: LPORT.36, LPORT.37, LPORT.38, LPORT.39, LUI.26 and WIN.65 in Port Ex Machina's
+[where a frame goes](#where-a-frame-goes) the work left. The launcher has a window wherever the
+firmware's SDL2 gives the engine one; PortMaster's other firmwares are not yet run
+([muOS, read](#muos-on-an-h700-read-not-run)).
+Known defects: LPORT.36, LPORT.37, LPORT.38, LPORT.40, LUI.26 and WIN.65 in Port Ex Machina's
 [`bugs.md`](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md).
 
 ## Build and run
@@ -74,7 +74,10 @@ window's log page shows them.
 tests, among them `test_pmscript`: `Deus Ex.sh` run with bash as PortMaster runs it, against a
 stand-in PortMaster folder (`control.txt`'s helpers, gptokeyb2) and launcher, with the game
 missing, found, and found in lower case, and the file's own rules
-([`docs/LAUNCHER.md`](../../docs/LAUNCHER.md)).
+([`docs/LAUNCHER.md`](../../docs/LAUNCHER.md)). They draw by the PC's SDL3;
+[`tools/driver-test.sh`](tools/driver-test.sh) runs the UI's by this port's own drivers
+([the window and the pads](#the-window-and-the-pads)), with the PC's SDL2 or another release's,
+on a display of its own at the size it is given: what a firmware not here can be tried with.
 
 ## The package
 
@@ -131,7 +134,8 @@ shared files each edit touches are where a cherry-pick from linux-aarch64 may me
 | Edit | Its own files | Shared files touched |
 |---|---|---|
 | The port: the SDK's toolchain for both, SDL3 without what the devices cannot use | `ports/portmaster/*` | `CMakePresets.json` (the preset swapped); `ports/linux-aarch64/` removed (the host build's `ports/linux-x86_64` kept); `cmake/deps.cmake` (`DXL_PORT_SDL3_ARGS`); `cmake/deps.lock` (no SDL2: the engine's is the firmware's own) |
-| [The video driver](#the-video-driver) | `ports/portmaster/sdl3/` | `cmake/deps.cmake` (`DXL_PORT_SDL3_DRIVER`); `THIRD-PARTY.md` |
+| [The window and the pads](#the-window-and-the-pads), the firmware's SDL2's | `ports/portmaster/sdl3/` | `cmake/deps.cmake` (`DXL_PORT_SDL3_DRIVER`); `src/screens/window.c` (the firmware's `SDL_VIDEODRIVER` and `SDL_AUDIODRIVER` kept from SDL3); `THIRD-PARTY.md` |
+| A new profile on OpenGL ES where Vulkan would not do: none found, or a display drawn by KMSDRM | | `src/core/renderers.{c,h}` (`dxl_renderer_for_display`), `src/screens/{firstrun,settings}.c`; `tests/test_renderers.c` |
 | [PortMaster's package](#the-package): its entry, `port.json`, `gameinfo.xml`, the players' README, the screenshot | `ports/portmaster/package/`, `tests/test_pmscript.c` | `tests/CMakeLists.txt` |
 | The big screen alone, the pad's hints from the first frame | | `src/screens/window.c` (no launcher size, no window size kept, no switch), `src/app/session.h` (no `[Window]`), `src/ui/kit.{c,h}` (no F11), `src/screens/{shell,settings}.c` and `shell.h` (no offer of it, no `dxl_shell_big`), `src/core/settings_table.c` (Big screen and the launcher's size gone), `tools/shots.c` (no offer's scene); `src/core/bigscreen.{c,h}` and `test_bigscreen` gone, with `--big-screen` (`src/main.c`, `src/app/run.{c,h}`, `tests/test_play.c`), the UI scripts' `big` (`src/screens/uiscript.{c,h}`), `CMakeLists.txt`, `tests/CMakeLists.txt`; the `big_screen*` UI scripts gone, with their checks and the environment they cleared in `tests/test_ui_scripts.c` |
 | No desktop: no app menu, `xdg-open` or folder dialog | | `src/platform/desktop.h`, `src/platform/posix/desktop.c`, `test_desktop` and the `.desktop.in` gone; `src/main.c`, `src/screens/{window,about,log,shots,mods,firstrun,shell}.c`, `shell.h`, `window.h`, `src/platform/process.h`, `src/platform/posix/process.c`, `src/ui/icon.{c,h}` (no `dxl_icon_save`), `CMakeLists.txt` |
@@ -157,9 +161,9 @@ by one toolchain, linux-aarch64's: Godot's Buildroot SDK
 5.15 ([the glibc ABI](#verified)).
 
 The launcher links none of the firmware's libraries: SDL3, FreeType, SDL3_ttf and libxmp-lite
-are built into it from `cmake/deps.lock`'s sources, SDL3 opening at run time ALSA and PipeWire,
-and DRM, GBM, Wayland and xkbcommon for its KMSDRM and Wayland drivers; it needs only libc,
-libm, libdl, libpthread and librt. The engine links the firmware's
+are built into it from `cmake/deps.lock`'s sources, SDL3 opening at run time the firmware's
+SDL2 ([the window and the pads](#the-window-and-the-pads)), and ALSA and PipeWire for its
+sound; it needs only libc, libm, libdl, libpthread and librt. The engine links the firmware's
 SDL2 and OpenAL by their sonames, and opens EGL, GLESv2 and the Vulkan loader at run time
 (through SDL2 and volk). It links `libstdc++` and `libgcc` statically (~1 MB): the SDK's
 `libstdc++` is 6.0.32 (`GLIBCXX_3.4.32`), newer than some firmwares' (the Smart Pro's 6.0.28).
@@ -175,42 +179,45 @@ Smart Pro (TG5040), pinned by its SHA256, SDL2 2.26.1 -- the oldest SDL2 a firmw
 the engine calling nothing it lacks -- EGL, GLESv2 and ALSA under their sonames; and OpenAL
 Soft, which the SDK lacks, Debian buster's. The headers are pinned: SDL2 from its 2.30.8
 release; Vulkan, EGL/GLES/KHR and OpenAL from exact Arch Linux packages; Mesa's two EGL
-extension headers; and Debian bookworm's packages, in the sysroot's usr folder, the headers SDL3's KMSDRM
-and Wayland drivers and OpenAL Soft's backends are built against and the sonames they open
-(`libegl-dev`'s `egl.pc` among them, without which SDL3's configure drops Wayland unasked). `toolchain-cxx.cmake` keeps pkg-config on that sysroot alone, never the
-host's or the toolchain's own. No device is needed to build.
+extension headers; and Debian bookworm's packages, in the sysroot's usr folder, the headers
+SDL3's ALSA and PipeWire sound is built against and the sonames it opens. `toolchain-cxx.cmake`
+keeps pkg-config on that sysroot alone, never the host's or the toolchain's own. No device is
+needed to build.
 
-### The video driver
+### The window and the pads
 
-The TrimUI handhelds have no X11 or Wayland and show nothing through DRM (the Smart Pro's
-`/dev/dri` card is its GPU's alone, `pvrsrvkm`): their display is `/dev/fb0` and the PowerVR
-stack's EGL, which only the vendor's SDL2 (`/usr/trimui/lib`, its `mali` driver, the engine's)
-draws on. SDL3 has no driver for it, so the launcher's SDL3 carries one of this port's own,
-[`sdl3/SDL_fbvideo.c`](sdl3/SDL_fbvideo.c), SDL's private driver: `SDL_VIDEO_DRIVER_PRIVATE`
-puts it first, and [`sdl3/sdl3.cmake`](sdl3/sdl3.cmake), SDL3's project include, adds it to the
-library, with no patch to SDL's sources.
+PortMaster's firmwares each put a picture on the panel in their own way -- KMSDRM, a Wayland
+compositor, `/dev/fb0` under a Mali's or a PowerVR's EGL, a panel lying on its side -- and each
+patches its SDL2 for it: the library PortMaster has every port use, and the one the engine
+links. SDL3, which no firmware has, draws by the first two alone. So the launcher's SDL3 has no
+display of its own: [`sdl3/SDL_sdl2.c`](sdl3/SDL_sdl2.c), SDL3's private video and joystick
+drivers, opens the firmware's `libSDL2-2.0.so.0` as the window opens and takes from it the
+window, its OpenGL ES and the pads. Where the game has a window, the launcher has one.
+`SDL_VIDEO_DRIVER_PRIVATE` and `SDL_JOYSTICK_PRIVATE` put them in SDL3's lists, alone there, and
+[`sdl3/sdl3.cmake`](sdl3/sdl3.cmake), SDL3's project include, adds them to the library, with no
+patch to SDL's sources.
 
-- One display, fb0's mode (the Smart Pro's 1280x720, the Brick's 1024x768); every window that
-  size and full screen (`VIDEO_DEVICE_CAPS_FULLSCREEN_ONLY`). The launcher makes its window at
-  1280x720, hidden; shown, it takes the panel's size (LPORT.39: its log names the first).
-- OpenGL ES through SDL's EGL code on the default display with a **NULL native window**, the
-  only one the PowerVR EGL takes; its swaps flip fb0 between its first two pages at 60 Hz, at
-  any swap interval. The launcher draws with SDL's `opengles2` renderer, VSync on.
-- A framebuffer path for SDL's software renderer, copied into the page fb0 shows.
-- No ShowWindow: SDL then gives the window the keyboard focus, without which it drops the pads'
-  events. The pads are SDL's own joystick driver's, found by an inotify scan; the driver reads
-  no input.
-- The console's cursor hidden through `/dev/tty0` while the video is up; fb0's mode and page
-  put back as it goes, the menu's.
+- **The window** is the display's size from the first and borderless, not switched to full
+  screen, which the TrimUI handhelds' SDL2 deadlocks doing (the engine's
+  `DXE_SDL2_BORDERLESS_FULLSCREEN`); a Wayland compositor is asked for full screen. It is drawn
+  with SDL3's `opengles2` renderer, VSync on.
+- **SDL2's video is up while the window is**, no longer: it goes with the window before the game
+  starts, whose own opens the display, and comes back for a screen after the game.
+- **The pads** are SDL2's: its GUIDs, its numbers, read as its state. A firmware's SDL2 may
+  number a pad's buttons its own way ([muOS's](#muos-on-an-h700-read-not-run)), and PortMaster's
+  mapping, `SDL_GAMECONTROLLERCONFIG`, is by those numbers, as is one the launcher makes for the
+  engine. A pad SDL3 knows no mapping of has SDL2's own. SDL3's joystick driver is left out
+  (`HAVE_LINUX_INPUT_H` off): it would find each pad a second time.
+- **The keys** are a keyboard's; the volume and power keys a handheld has as one are not taken.
+- **`SDL_VIDEODRIVER` and `SDL_AUDIODRIVER`**, which a firmware may set (ROCKNIX: `wayland`,
+  `pulseaudio`), are for its SDL2, the launcher's and the engine's: kept from SDL3, which would
+  look for drivers of those names among its own (`src/screens/window.c`).
 
-SDL tries this driver first (`PRIVATE_bootstrap`), and it declines where PowerVR's NULL window
-system (`/usr/lib/libpvrNULL_WSEGL.so`) is not, or a Wayland display is: a firmware drawn by
-KMSDRM may have a DRM card and fb0 as the TrimUI handhelds do (the R36H has both). There
-SDL3's own Wayland and KMSDRM drivers take the display, built in and opened at run time
-(`port.cmake`). SDL3 has no X11, desktop GL, Vulkan, udev, D-Bus or HIDAPI: a driver that
-fails shows as no window. The launcher's EGL is gone before the game starts: its
-window closes, SDL unloads EGL with the last GL window, and the engine's vendor SDL2 opens its
-own; it draws again after.
+SDL2's types and values are written out in the driver, its ABI being fixed; it asks for 37
+functions, each in SDL2 2.0.9 and since. sdl2-compat, SDL2's names on an SDL3 of its own, serves
+as SDL2 does: the launcher exports none of its SDL3's names. The log's `window:` line names the
+SDL2 driver the window is on (`mali`, `KMSDRM`, `wayland`), and one that cannot open says why,
+in SDL2's words; an SDL2 that finds no display and takes its `offscreen` driver opens none.
 
 ### Engine settings
 
@@ -239,11 +246,11 @@ says so, with the spruceOS app this branch began from: the same launcher and eng
 
 ## The devices
 
-| Device | Firmware | SoC, GPU | Panel | The launcher draws by | The engine | Result |
+| Device | Firmware | SoC, GPU | Panel | Its SDL2 draws by | The engine | Result |
 |---|---|---|---|---|---|---|
-| TrimUI Smart Pro | spruceOS 4.4.2, its PortMaster | Allwinner A133, PowerVR GE8300 | 1280x720 | fb0, [the port's driver](#the-video-driver) | Vulkan, full screen, 853x480 scaled up | plays ([verified](#verified)) |
-| TrimUI Brick | spruceOS 4.2.0 | Allwinner A133, PowerVR GE8300 | 1024x768 | fb0, the port's driver | Vulkan, full screen | starts and draws, with sound, the launcher whole on the panel; every map drawn under each of Graphics' presets, each at 30 frames a second or more with the defaults ([every map](#every-map-on-the-brick)); the layout for no sticks; not yet played by hand |
-| R36H (an R36S-class handheld) | dArkOS4Clone 20261126 (Debian 13), its PortMaster 2026.09.13 | Rockchip RK3326, Mali-G31 | 640x480 | KMSDRM, SDL3's own | OpenGL ES 3.2, full screen, 640x480: its Vulkan made no surface there, and a new profile begins on OpenGL ES where the launcher draws by KMSDRM | plays: the first run and Home with the pad, a new game drawn with sound, the pad moving and looking, its quit back to Home; save and load not run. The game's UI runs past the screen's edges (WIN.65), the launcher's text is small (LUI.26) |
+| TrimUI Smart Pro | spruceOS 4.4.2, its PortMaster | Allwinner A133, PowerVR GE8300 | 1280x720 | fb0 | Vulkan, full screen, 853x480 scaled up | plays ([verified](#verified)) |
+| TrimUI Brick | spruceOS 4.2.0 | Allwinner A133, PowerVR GE8300 | 1024x768 | fb0 | Vulkan, full screen | starts and draws, with sound, the launcher whole on the panel; every map drawn under each of Graphics' presets, each at 30 frames a second or more with the defaults ([every map](#every-map-on-the-brick)); the layout for no sticks; not yet played by hand |
+| R36H (an R36S-class handheld) | dArkOS4Clone 20261126 (Debian 13), its PortMaster 2026.09.13 | Rockchip RK3326, Mali-G31 | 640x480 | KMSDRM | OpenGL ES 3.2, full screen, 640x480: its Vulkan made no surface there, and a new profile begins on OpenGL ES under KMSDRM | plays: the first run and Home with the pad, a new game drawn with sound, the pad moving and looking, its quit back to Home; save and load not run. The game's UI runs past the screen's edges (WIN.65), the launcher's text is small (LUI.26) |
 
 ### The Smart Pro, as measured
 
@@ -270,6 +277,22 @@ and `dxl-cli --probe` reproduce it.
 | Storage | SD is **exFAT**: case-insensitive, no links, no meaningful permission bits. The spruceOS app's game folder, `Roms/PORTS/DeusEx`, is the port's `deusex` (LPORT.38) |
 | Profiling | no `perf` (`CONFIG_PERF_EVENTS` off); CPU-time timers fire only on the scheduler tick, every 4 ms |
 | Pipelines | the engine's 37 Vulkan scene pipelines, at `b26be5f`: ~2.8 s to build, at start and on each change of resolution or anti-aliasing (a desktop's Radeon: under 2 ms) |
+
+### muOS on an H700, read, not run
+
+A tester's RG40XX-H under muOS 2601.1, "Funky Jacaranda", gave the launcher of
+2026.12.21-00a18add no window (`No available video device`, 2026-12-24): fb0 with neither the
+PowerVR stack its driver was for nor KMSDRM. Read since in muOS's image for that handheld; what
+the package does there is to be run.
+
+| Fact | As read |
+|---|---|
+| SoC | Allwinner H616 (`sun50iw9`), Mali-G31; kernel 4.9.170, glibc 2.38 |
+| Display | `/dev/fb0`, 640x480 (1280x720 over HDMI), by libmali's EGL; its SDL2, 2.28.5, has the driver, `mali`, which gives any window the whole panel (`SDL_BLITTER_DISABLED=1`, set by muOS) |
+| GPU APIs | OpenGL ES; no Vulkan loader, so a new profile begins on OpenGL ES |
+| Pad | `Deeplay-keys`, GUID `19000000010000000100000000010000`, two sticks that click, a hat; PortMaster gives its mapping |
+| Its buttons' numbers | its SDL2 counts the key codes upwards, the volume keys first (`b1`, `b2`): code 304 is `b3`, where SDL's own order has it `b0` |
+| Libraries | every library and symbol the launcher, `dxl-cli` and the engine ask for is in the image, SDL2's 37 for the launcher's driver among them; no SDL3 |
 
 ### What is not available
 
@@ -305,16 +328,19 @@ Ports list; then installed again from `DX-portmaster.zip` as a player installs i
 | Select+Start | PortMaster's exit combo: the engine ended at once, Recovery saying how (LPORT.36) |
 | The CPU | spruceOS's Ports mode, Performance: cores 0–3, `performance`, 1.8 GHz throughout the engine's run |
 | The engine | Vulkan on the GE8300, full screen at 1280x720; `Settings.json` with Antialias Off, RenderScale 0.6666667 |
-| The Brick | the launcher full screen and whole at 1024x768, the d-pad driving it; the engine full screen at 1024x768 on Vulkan, Liberty Island drawn, with sound (the owner's look); every map loaded and drawn under each of Graphics' presets, 352 runs, none without frames ([every map](#every-map-on-the-brick)) |
+| The Brick | the engine full screen at 1024x768 on Vulkan, Liberty Island drawn, with sound (the owner's look); every map loaded and drawn under each of Graphics' presets, 352 runs, none without frames ([every map](#every-map-on-the-brick)) |
 | GOG's offline installer alone in `gamedata`, on the R36H and the Brick, by UI scripts | The game's focus on the installer, `gamedata` above it in red, no game there; Unpack the game putting its 290 files in `gamedata`, each the same bytes as linux-x86_64's unpack of it, no staging folder left; the profile made from them, the engine up and its end clean; the next start on Home |
+| The launcher's window and pad by the firmware's SDL2, on the R36H | KMSDRM, 640x480: the first run's pages, Home, Saves and Recovery whole on the display, by its own pad's A, B, d-pad and left stick; the display and the pad let go for the game and taken back for Recovery after Select+Start; the game's own end and Quit both back to EmulationStation; idle on Home, 15% of a core at 0.6 GHz, over half of it the music |
 | `scripts/dx.sh deploy` | sends only the changed files, keeps the previous copies; every file's checksum matches |
+
+The launcher's window and pad by the firmware's SDL2 are yet to be run on the Smart Pro and the
+Brick, whose launcher drew by a driver of its own for fb0 in the runs above.
 
 With the spruceOS app this branch began from, its launcher and engine these, but for the CPU
 modes, started through the app's `launch.sh` on a fresh `DXL_HOME`:
 
 | Check | Result |
 |---|---|
-| The window | the big screen through the driver, `opengles2` with VSync, the pad's hints from the first frame; its EGL gone before the game, back for Recovery; fb0 at page 0 as it quits |
 | Vulkan and OpenGL ES | Liberty Island drawn on both, through the launcher |
 | Full screen alone | a fresh `DXL_HOME`'s profile whose `DeusEx.ini` asks for a window, played by `dxl-cli --play`: full screen at 1280x720 on Vulkan, the launcher's log saying it set it |
 | Descriptors | the engine holds none of the launcher's: its fonts not among them |

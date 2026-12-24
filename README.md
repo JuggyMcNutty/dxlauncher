@@ -152,9 +152,9 @@ scripts/ci.sh package portmaster      # DX-portmaster.zip, checked against PortM
 
 `portmaster` began from `trimui-smartpro`, linux-aarch64's launcher with
 the Smart Pro's tailoring, a branch deleted on 2026-12-20 whose commits its
-release tags keep: it keeps that tailoring and its SDL3 video driver
-for the TrimUI handhelds' framebuffer, and has PortMaster's package where the
-spruceOS app, its CPU modes and its game hook were
+release tags keep: it keeps that tailoring, takes its window and its pads from
+each firmware's own SDL2, and has PortMaster's package where the spruceOS app,
+its CPU modes and its game hook were
 ([what differs](ports/portmaster/README.md#what-differs-from-linux-aarch64)).
 Cross-built it makes `deusex-launcher` (`deusex.aarch64` in the package),
 `dxl-cli` and `dxl-shots`; its host build, `ports/linux-x86_64/port.cmake`

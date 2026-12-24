@@ -162,8 +162,9 @@ int dxl_gpu_msaa_broken(const dxl_gpu_probe *g) {
 }
 
 const char *dxl_renderer_for_display(const char *video_driver, const dxl_gpu_probe *p) {
-    if (!video_driver || dxl_stricmp(video_driver, "kmsdrm") != 0) return NULL;
-    return p && p->probed && p->gles ? "GLES" : NULL;
+    if (!p || !p->probed || !p->gles) return NULL;
+    if (!p->vulkan) return "GLES";
+    return video_driver && dxl_stricmp(video_driver, "kmsdrm") == 0 ? "GLES" : NULL;
 }
 
 #define PROBE "Probe"

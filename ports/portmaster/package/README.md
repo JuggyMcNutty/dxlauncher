@@ -85,8 +85,8 @@ is [DXLauncher](https://github.com/JuggyMcNutty/dxlauncher), a recreation of the
 with [DXController](https://github.com/JuggyMcNutty/DXController) (GPLv3, dsgls's controller
 mod) played unless a profile's option says no. The engine draws through the firmware's own
 SDL2 on OpenGL ES 3.1 or Vulkan, and plays its sound through the firmware's OpenAL. The
-launcher's SDL3, which no firmware has, is built into `deusex.aarch64`. Each part's licence
-is in `licenses/`.
+launcher's SDL3, which no firmware has, is built into `deusex.aarch64`, and takes its window
+and its controller from that same SDL2. Each part's licence is in `licenses/`.
 
 ### Source and build
 
