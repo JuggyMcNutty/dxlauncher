@@ -252,7 +252,7 @@ says so, with the spruceOS app this branch began from: the same launcher and eng
 
 | Device | Firmware | SoC, GPU | Panel | Its SDL2 draws by | The engine | Result |
 |---|---|---|---|---|---|---|
-| TrimUI Smart Pro | spruceOS 4.4.2, its PortMaster | Allwinner A133, PowerVR GE8300 | 1280x720 | fb0 | Vulkan, full screen, 853x480 scaled up | plays ([verified](#verified)) |
+| TrimUI Smart Pro | spruceOS 4.4.2, its PortMaster | Allwinner A133, PowerVR GE8300 | 1280x720 | fb0, by its `mali` driver | Vulkan, full screen, 853x480 scaled up | plays ([verified](#verified)) |
 | TrimUI Brick | spruceOS 4.2.0 | Allwinner A133, PowerVR GE8300 | 1024x768 | fb0 | Vulkan, full screen | starts and draws, with sound, the launcher whole on the panel; every map drawn under each of Graphics' presets, each at 30 frames a second or more with the defaults ([every map](#every-map-on-the-brick)); the layout for no sticks; not yet played by hand |
 | R36H (an R36S-class handheld) | dArkOS4Clone 20261126 (Debian 13), its PortMaster 2026.09.13 | Rockchip RK3326, Mali-G31 | 640x480 | KMSDRM | OpenGL ES 3.2, full screen, 640x480: its Vulkan made no surface there, and a new profile begins on OpenGL ES under KMSDRM | plays: the first run and Home with the pad, a new game drawn with sound, the pad moving and looking, its quit back to Home; save and load not run. The game's UI runs past the screen's edges (WIN.65), the launcher's text is small (LUI.26) |
 
@@ -273,7 +273,7 @@ and `dxl-cli --probe` reproduce it.
 | DRM | `/dev/dri`'s `card0` and `renderD128`, the GPU's (`pvrsrvkm`): no display |
 | EGL | 1.4, Imagination's `1.19@6345021`, OpenGL ES alone; `libEGL.so.1`, `libEGL.so`, `libGLESv2.so.2` and `libGLESv2.so` all load. Window surfaces: a NULL native window only (`{ushort w,h}` and `{int w,h}` refused, `EGL_BAD_NATIVE_WINDOW`); the surface's height not given by `eglQuerySurface`; swaps flip fb0 between pages 0 and 1, 16.6 ms apart at interval 0 and 1. Five create-draw-terminate cycles in one process draw, ~170 ms each; `dxl-cli --probe` beside a live surface works; a process killed mid-draw leaves the next drawing; the vendor SDL2 draws after all of it |
 | Consoles | `/dev/tty0`, `/dev/tty1` in text mode; no fbcon cursor control in sysfs |
-| SDL (the engine's) | vendor 2.30.8 in `/usr/trimui/lib`; video driver **`mali`**; 1280x720 @60Hz, `opengles2`; a window not full screen drawn at its size in the screen's bottom left corner, the rest black (the engine at 640x480 with `-nohard -noddraw`, read from the framebuffer) |
+| SDL2 (the engine's, and the launcher's window and pads) | vendor 2.30.8 in `/usr/trimui/lib`; video driver **`mali`**; 1280x720 @60Hz, `opengles2`; a window not full screen drawn at its size in the screen's bottom left corner, the rest black (the engine at 640x480 with `-nohard -noddraw`, read from the framebuffer) |
 | GPU APIs | Vulkan **1.3.225** on the PowerVR Rogue GE8300; **OpenGL ES 3.2** (`build 1.19@6345021`) through EGL; no desktop OpenGL. Detection takes ~0.5 s. Vulkan: no `VK_EXT_descriptor_indexing`; BC1–5, RGB8 and RGBA32F not sampled or filtered as the engine needs (`probe-vulkan-caps.c`, `probe-texture-formats.c`). OpenGL ES: no S3TC, float-linear filtering or anisotropy; `GL_EXT_buffer_storage`, its persistent coherent mapping working, which the engine does not use; `GL_MIRROR_CLAMP_TO_EDGE` rejected (`probe-gles-sampler.c`); no `EXT_clip_cull_distance`; RGB10_A2 drawn, resolved, sampled and read with its ten bits, multisampled up to 4x (`probe-gles-scene.c`) |
 | Input | one pad, `event3` `"TRIMUI Player1"`, USB ids `045e:028e` (an Xbox 360 pad's), 11 keys, both sticks ±32767, triggers 0–255, a hat; besides it the power key, the audio jack and two keys (`sunxi-keyboard`). `libudev.so.1` loads |
 | Pad | to SDL `"Xbox 360 Controller"`, GUID `0300a3845e0400008e02000014010000`, with SDL's built-in mapping |
@@ -292,7 +292,7 @@ the package does there is to be run.
 | Fact | As read |
 |---|---|
 | SoC | Allwinner H616 (`sun50iw9`), Mali-G31; kernel 4.9.170, glibc 2.38 |
-| Display | `/dev/fb0`, 640x480 (1280x720 over HDMI), by libmali's EGL; its SDL2, 2.28.5, has the driver, `mali`, which gives any window the whole panel (`SDL_BLITTER_DISABLED=1`, set by muOS) |
+| Display | `/dev/fb0`, 640x480 (1280x720 over HDMI), by libmali's EGL; its SDL2, 2.28.5, has the driver, `mali`, as the Smart Pro's is named, which gives any window the whole panel (`SDL_BLITTER_DISABLED=1`, set by muOS) |
 | GPU APIs | OpenGL ES; no Vulkan loader, so a new profile begins on OpenGL ES |
 | Pad | `Deeplay-keys`, GUID `19000000010000000100000000010000`, two sticks that click, a hat; PortMaster gives its mapping |
 | Its buttons' numbers | its SDL2 counts the key codes upwards, the volume keys first (`b1`, `b2`): code 304 is `b3`, where SDL's own order has it `b0` |
@@ -334,11 +334,12 @@ Ports list; then installed again from `DX-portmaster.zip` as a player installs i
 | The engine | Vulkan on the GE8300, full screen at 1280x720; `Settings.json` with Antialias Off, RenderScale 0.6666667 |
 | The Brick | the engine full screen at 1024x768 on Vulkan, Liberty Island drawn, with sound (the owner's look); every map loaded and drawn under each of Graphics' presets, 352 runs, none without frames ([every map](#every-map-on-the-brick)) |
 | GOG's offline installer alone in `gamedata`, on the R36H and the Brick, by UI scripts | The game's focus on the installer, `gamedata` above it in red, no game there; Unpack the game putting its 290 files in `gamedata`, each the same bytes as linux-x86_64's unpack of it, no staging folder left; the profile made from them, the engine up and its end clean; the next start on Home |
-| The launcher's window and pad by the firmware's SDL2, on the R36H | KMSDRM, 640x480: the first run's pages, Home, Saves and Recovery whole on the display, by its own pad's A, B, d-pad and left stick; the display and the pad let go for the game and taken back for Recovery after Select+Start; the game's own end and Quit both back to EmulationStation; idle on Home, 15% of a core at 0.6 GHz, over half of it the music |
+| The launcher's window and pad by the firmware's SDL2, on the Smart Pro and the R36H | `mali` on fb0 at 1280x720 and KMSDRM at 640x480: the first run's pages, Home, Saves and Recovery whole on the display, by the handheld's own pad's A, B, d-pad and left stick; the display and the pad let go for the game and taken back for Recovery after Select+Start; the game's own end and Quit both back to the firmware's menu; idle on Home, 19% of a core at 2.0 GHz on the Smart Pro and 15% at 0.6 GHz on the R36H, 8% of a core of each the music's |
+| The same over the package before, on the Smart Pro | a copy of the profile it had made: Home at once, Continue loading its latest save at Liberty Island on Vulkan, the game's end clean; while it runs the launcher takes no CPU and 18 MB |
 | `scripts/dx.sh deploy` | sends only the changed files, keeps the previous copies; every file's checksum matches |
 
-The launcher's window and pad by the firmware's SDL2 are yet to be run on the Smart Pro and the
-Brick, whose launcher drew by a driver of its own for fb0 in the runs above.
+The launcher's window and pad by the firmware's SDL2 are yet to be run on the Brick, whose
+launcher drew by a driver of its own for fb0 in the runs above.
 
 With the spruceOS app this branch began from, its launcher and engine these, but for the CPU
 modes, started through the app's `launch.sh` on a fresh `DXL_HOME`:
@@ -349,7 +350,6 @@ modes, started through the app's `launch.sh` on a fresh `DXL_HOME`:
 | Full screen alone | a fresh `DXL_HOME`'s profile whose `DeusEx.ini` asks for a window, played by `dxl-cli --play`: full screen at 1280x720 on Vulkan, the launcher's log saying it set it |
 | Descriptors | the engine holds none of the launcher's: its fonts not among them |
 | A second start | handed to the running launcher, which takes its line |
-| The launcher while a game runs | 17 MB resident, no CPU; up in ~1 s |
 | `dxl-cli --probe` | the GPU [as measured](#the-smart-pro-as-measured), in 0.5 s |
 | [A profile](#measuring) | the engine as the launcher starts it, on Vulkan, OpenGL ES and Software ([performance](#performance)) |
 | Face buttons by place | the pad's bottom one `Joy1`, its right one `Joy2`, in the engine's key log, as the engine before the SDL2 window took them by place; a Nintendo Switch Pro Controller made by `uinput` (`057e:2009`, version `0x8111`, the kernel driver's codes), the pad its own (`SDL_GAMECONTROLLER_IGNORE_DEVICES`): bottom `Joy1`, right `Joy2`, left `Joy3`, top `Joy4` |
