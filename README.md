@@ -170,7 +170,7 @@ deliberate cherry-pick
 - [`ports/portmaster/README.md`](ports/portmaster/README.md): the port, the
   package, the devices as measured, the Smart Pro's performance.
 - [`ports/portmaster/package/README.md`](ports/portmaster/package/README.md):
-  the package's README for players, `deusex.md` in the package.
+  the package's README for players, in its `deusex` folder.
 - The other platforms, each a branch of its own:
   [Port Ex Machina's ports](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/README.md#engine-ports).
 - How ports work:

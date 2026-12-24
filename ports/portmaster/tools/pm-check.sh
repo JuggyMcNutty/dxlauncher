@@ -41,8 +41,13 @@ else
     fail "no licenses/"
 fi
 
-# The players' README: its sources' commits filled in (pm_tree)
-! grep -q '{{' "$d/deusex.md" || fail "deusex.md has a {{...}} pm_tree did not fill"
+# The players' README, by the name PortMaster's checker looks for in a testing
+# zip, its sources' commits filled in (pm_tree)
+if [ -f "$d/README.md" ]; then
+    ! grep -q '{{' "$d/README.md" || fail "README.md has a {{...}} pm_tree did not fill"
+else
+    fail "no README.md in deusex/"
+fi
 
 # gameinfo.xml's path and image: real files, from ./
 for tag in path image; do
@@ -53,14 +58,15 @@ for tag in path image; do
     esac
 done
 
-# The screenshot: 640x480, under 100 KB
-shot="$d/screenshot.jpg"
-if [ -f "$shot" ]; then
-    grep -Eq '(^|[ ,])640 ?x ?480([ ,]|$)' <<< "$(file -b "$shot")" || fail "screenshot.jpg is not 640x480: $(file -b "$shot")"
-    [ "$(stat -c %s "$shot")" -lt 102400 ] || fail "screenshot.jpg is 100 KB or more"
-else
-    fail "no screenshot.jpg (one captured on a device: ports/portmaster/README.md)"
-fi
+# The screenshot and the cover: 640x480, under 100 KB
+for f in screenshot.jpg cover.jpg; do
+    if [ -f "$d/$f" ]; then
+        grep -Eq '(^|[ ,])640 ?x ?480([ ,]|$)' <<< "$(file -b "$d/$f")" || fail "$f is not 640x480: $(file -b "$d/$f")"
+        [ "$(stat -c %s "$d/$f")" -lt 102400 ] || fail "$f is 100 KB or more"
+    else
+        fail "no $f (how each is made: ports/portmaster/README.md)"
+    fi
+done
 
 # port.json as PortMaster-GUI reads it, and its min_glibc the highest GLIBC_2.x
 # the programs and libraries need
@@ -72,6 +78,9 @@ problems = []
 if j.get("version") != 4: problems.append("version is not 4")
 if j.get("name") != "deusex.zip": problems.append("name is not deusex.zip")
 if j.get("items") != ["Deus Ex.sh", "deusex"]: problems.append("items are not Deus Ex.sh and deusex")
+# Empty as PortMaster's JSON generator leaves them: its build fills image in
+if j.get("items_opt") != []: problems.append("items_opt is not []")
+if a.get("image", 0) is not None: problems.append("image is not null")
 st = a.get("store")
 if not (isinstance(st, list) and len(st) == 1 and set(st[0]) == {"name", "gameurl", "developerurl"}):
     problems.append("store is not one object of name, gameurl and developerurl")

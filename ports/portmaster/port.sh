@@ -30,8 +30,8 @@ port_deps() {
 # ($APP): <out>/Deus Ex.sh, and <out>/deusex/ with the launcher as
 # deusex.aarch64 (PortMaster's name for a port's program), the engine and
 # dxl-cli under their own (the launcher starts them by name), package/'s
-# port.json, gameinfo.xml and screenshot, its README.md as deusex.md (as
-# PortMaster's published packages have it), and licenses/.
+# port.json, gameinfo.xml, screenshot and README.md (its name in a testing zip:
+# PortMaster-New's own build renames it deusex.md), and licenses/.
 pm_tree() {
     local out="$1" d="$1/deusex" pkg="$PORT_DIR/package" f
     rm -rf "$out"
@@ -39,8 +39,7 @@ pm_tree() {
     cp -a "$APP/." "$d/"
     mv "$d/deusex-launcher" "$d/deusex.aarch64"
     cp "$pkg/Deus Ex.sh" "$out/"
-    cp "$pkg/port.json" "$pkg/gameinfo.xml" "$d/"
-    cp "$pkg/README.md" "$d/deusex.md"
+    cp "$pkg/port.json" "$pkg/gameinfo.xml" "$pkg/README.md" "$d/"
     # Its sources by commit: the trees built, the mod's release (deps.lock)
     local launcher engine dxc
     launcher="$(git -C "$SRC" rev-parse --short=8 HEAD)"
@@ -48,7 +47,7 @@ pm_tree() {
     engine="$(git -C "$DX_ENGINE" rev-parse --short=8 HEAD)"
     [ -z "$(git -C "$DX_ENGINE" status --porcelain --untracked-files=no)" ] || engine="$engine-dirty"
     dxc="v$(awk '$1 == "dxcontroller" { print $2 }' "$SRC/cmake/deps.lock")"
-    sed -i -e "s/{{LAUNCHER}}/$launcher/g" -e "s/{{ENGINE}}/$engine/g" -e "s/{{DXCONTROLLER}}/$dxc/g" "$d/deusex.md"
+    sed -i -e "s/{{LAUNCHER}}/$launcher/g" -e "s/{{ENGINE}}/$engine/g" -e "s/{{DXCONTROLLER}}/$dxc/g" "$d/README.md"
     for f in screenshot.jpg cover.jpg; do
         [ ! -f "$pkg/$f" ] || cp "$pkg/$f" "$d/"
     done

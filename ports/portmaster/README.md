@@ -92,21 +92,25 @@ DX-portmaster.zip
     ├── licenses/               LICENSE.<part>.txt, each from its part's source (DXEngine's
     │                           LICENSE.md split by part, the fonts' among them), and
     │                           THIRD-PARTY.DXLauncher.md, what the launcher builds in
-    ├── port.json, gameinfo.xml, screenshot.jpg
-    └── deusex.md               the players' README (package/README.md)
+    ├── port.json, gameinfo.xml, screenshot.jpg, cover.jpg
+    └── README.md               the players' README (package/README.md)
 ```
 
 The player adds `deusex/gamedata`; the first start makes `deusex/conf`. `pm_tree` (`port.sh`)
 lays the package out from the staged app; [`tools/pm-check.sh`](tools/pm-check.sh) `<tree>`
 checks it against PortMaster-New's list: the three programs; `shellcheck -S error` and LF
 endings on the script; real files only, none over 90 MB, no nested `deusex/deusex` and no
-`.gitkeep`; a licence for each part, none empty; the players' README with its sources' commits
-filled in (`pm_tree` writes them for its `{{LAUNCHER}}`, `{{ENGINE}}` and `{{DXCONTROLLER}}`);
-`gameinfo.xml`'s paths; the screenshot at
-640x480 under 100 KB; and `port.json` as PortMaster-GUI reads it, its `min_glibc` the highest
-`GLIBC_2.x` the programs need. `scripts/ci.sh package portmaster` runs both on the staged build
-and zips the tree as `build/portmaster/DX-portmaster.zip`. The screenshot is the Brick's screen
-at Liberty Island's dock, its 1024x768 (4:3, as 640x480 is) scaled down.
+`.gitkeep`; a licence for each part, none empty; the players' README, under the name a testing
+zip has it by (PortMaster-New's own build renames it `deusex.md`), its sources' commits filled
+in (`pm_tree` writes them for its `{{LAUNCHER}}`, `{{ENGINE}}` and `{{DXCONTROLLER}}`);
+`gameinfo.xml`'s paths; the screenshot and the cover at 640x480 under 100 KB; and `port.json`
+as PortMaster's JSON generator writes it, its `min_glibc` the highest `GLIBC_2.x` the programs
+need. PortMaster checks a testing zip with its own
+[pmcheck](https://github.com/PortsMaster/pmcheck), which finds no error in it. `scripts/ci.sh
+package portmaster` lays the staged build out so, runs our check and zips the tree as
+`build/portmaster/DX-portmaster.zip`. The screenshot is the Brick's screen at Liberty Island's
+dock, its 1024x768 (4:3, as 640x480 is) scaled down; the cover, which the firmware's game list
+shows, is Port Ex Machina's own cover (its docs/quiver) over that screenshot.
 
 `Deus Ex.sh` keeps the shape of PortMaster-New's ports: the control folder, `control.txt`, the
 firmware's `mod_` file and `get_controls`; its log, `log.txt`; the game looked for case-blind

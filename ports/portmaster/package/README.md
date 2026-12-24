@@ -1,3 +1,9 @@
+## Notes
+
+Thanks to Ion Storm and Eidos Interactive for Deus Ex; to Surreal Engine's authors (Magnus
+Norddahl and its contributors), whose engine DXEngine is forked from; to dsgls for DXController;
+and to the PortMaster crew and the testers.
+
 ### Installation
 
 You need Deus Ex: Game of the Year Edition from [GOG](https://www.gog.com/en/game/deus_ex),
@@ -28,7 +34,7 @@ its `gamedata`, and what is in `Saves/DXLauncher` into its `conf`, before the fi
 your profiles and saves come along. Uninstalling Deus Ex in PortMaster deletes that whole
 folder, with the game and saves in it.
 
-### Controls
+## Controls
 
 DXLauncher's screens: the d-pad or the left stick moves, A chooses, B goes back. To leave
 DXLauncher, choose Quit on Home: Select+Start ends only the game.
@@ -70,11 +76,14 @@ Select+Start ends the game at once, as a crash would: DXLauncher's Recovery scre
 and settings changed since the game started are not kept. To keep them, quit from the
 game's menu.
 
-### Thanks
+## Compile
 
-Ion Storm and Eidos Interactive for Deus Ex; Surreal Engine's authors (Magnus Norddahl and its
-contributors), whose engine DXEngine is forked from; dsgls for DXController; the PortMaster
-crew and the testers.
+These files are built from DXLauncher's `portmaster` branch at `{{LAUNCHER}}`, DXEngine at
+`{{ENGINE}}`, and DXController's release
+[`{{DXCONTROLLER}}`](https://github.com/JuggyMcNutty/DXController/releases/tag/{{DXCONTROLLER}})
+(GPLv3; its source is there). [Port Ex Machina](https://github.com/JuggyMcNutty/port-ex-machina)
+builds them: `scripts/dx.sh deps portmaster`, `build`, `stage`, then
+`scripts/ci.sh package portmaster`.
 
 ### Port details
 
@@ -87,15 +96,6 @@ mod) played unless a profile's option says no. The engine draws through the firm
 SDL2 on OpenGL ES 3.1 or Vulkan, and plays its sound through the firmware's OpenAL. The
 launcher's SDL3, which no firmware has, is built into `deusex.aarch64`, and takes its window
 and its controller from that same SDL2. Each part's licence is in `licenses/`.
-
-### Source and build
-
-These files are built from DXLauncher's `portmaster` branch at `{{LAUNCHER}}`, DXEngine at
-`{{ENGINE}}`, and DXController's release
-[`{{DXCONTROLLER}}`](https://github.com/JuggyMcNutty/DXController/releases/tag/{{DXCONTROLLER}})
-(GPLv3; its source is there). [Port Ex Machina](https://github.com/JuggyMcNutty/port-ex-machina)
-builds them: `scripts/dx.sh deps portmaster`, `build`, `stage`, then
-`scripts/ci.sh package portmaster`.
 
 ### Testing
 
