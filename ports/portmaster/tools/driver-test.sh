@@ -8,8 +8,7 @@
 #
 # SDL2=<folder> takes the libSDL2-2.0.so.0 in it, another release's, for the
 # PC's. SDL3 has HIDAPI here, which the package leaves out: the scripts'
-# virtual pads are built with it. On a display of 480 lines or fewer
-# test_ui_scripts_first fails: its defaults are a taller panel's.
+# virtual pads are built with it.
 set -euo pipefail
 
 src="$(cd "$(dirname "$0")/../../.." && pwd)"

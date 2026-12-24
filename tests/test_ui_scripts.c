@@ -994,6 +994,20 @@ static void test_defaults_wait(void) {
     free(log);
 }
 
+/* The preset a profile made with the engine's own graphics is: none of ours,
+ * its render scale 480 lines of the display's; but As in 2000 on a display of
+ * 480 lines or fewer, which it fills, its scale 1 as that preset's. The
+ * display's lines are the last first run's, by its log. */
+static const char *own_graphics(void) {
+    static const char said[] = "lines of the panel's ";
+    char *log = read_home("state/dxlauncher/launcher.log");
+    const char *at = strstr(log, said);
+    int lines = at ? atoi(at + strlen(said)) : 0;
+    free(log);
+    CHECK(lines > 0);
+    return lines > DXL_ES_MIN_RENDER_LINES ? "" : "as-in-2000";
+}
+
 /* Make the profile pressed before the GPU probe has answered, then Back:
  * the press goes with the page, so Your profile, shown again once the
  * probe has answered, makes nothing until Make is pressed again. The
@@ -1012,20 +1026,19 @@ static void test_make_waits(void) {
     CHECK_INT(count(log, "] profile default made from "), 1);
     free(log);
     CHECK_INT(sh("test \"$(ls '%s/config/dxlauncher/profiles' | wc -l)\" = 1", home), 0);
-    CHECK_STR(looks, "");
+    CHECK_STR(looks, own_graphics());
     CHECK_STR(layout, "classic");
 }
 
 /* Your profile's quick setup: as chosen; and as it comes, the engine's own
- * graphics -- a preset of none of ours -- and Modern over the game's three
- * buttons. */
+ * graphics (own_graphics) and Modern over the game's three buttons. */
 static void test_first_run(void) {
     char looks[32], layout[32];
     first_run("first_run.script", looks, layout);
     CHECK_STR(looks, "enhanced");
     CHECK_STR(layout, "southpaw");
     first_run("first_run_defaults.script", looks, layout);
-    CHECK_STR(looks, "");
+    CHECK_STR(looks, own_graphics());
     CHECK_STR(layout, "modern");
 }
 
