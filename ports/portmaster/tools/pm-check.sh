@@ -33,6 +33,11 @@ big="$(find "$t" -type f -size +90M)"
 [ ! -e "$d/deusex" ] || fail "a nested deusex/deusex"
 [ -z "$(find "$t" -name .gitkeep)" ] || fail "a .gitkeep"
 
+# gamedata/: the folder the player copies the game into, there with its note
+# and nothing else, none of the game's files ever
+[ -s "$d/gamedata/PUT_GAME_FILES_HERE.txt" ] || fail "no gamedata/PUT_GAME_FILES_HERE.txt, or an empty one"
+[ -z "$(find "$d/gamedata" -mindepth 1 ! -name PUT_GAME_FILES_HERE.txt 2>/dev/null)" ] || fail "gamedata/ holds more than its note"
+
 # licenses/: a LICENSE.<part>.txt for each part, none empty
 if [ -d "$d/licenses" ]; then
     empty="$(find "$d/licenses" -type f -empty)"

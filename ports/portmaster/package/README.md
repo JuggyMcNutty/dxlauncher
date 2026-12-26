@@ -17,8 +17,10 @@ installed on a PC or as GOG's offline installer. Copy these folders of the insta
 - `Textures`
 - `Help`
 
-At the first start DXLauncher finds the game there: choose it, then the defaults, and play.
-DXLauncher keeps its profiles, saves, screenshots and logs in `ports/deusex/conf`.
+`gamedata` comes with the package, with a note of this that may stay there; `data`, beside it,
+is DXLauncher's own. At the first start DXLauncher finds the game there: choose it, then the
+defaults, and play. DXLauncher keeps its profiles, saves, screenshots and logs in
+`ports/deusex/conf`.
 
 Or copy GOG's offline installer of the game, `setup_deus_ex_*.exe`, into
 `ports/deusex/gamedata/` alone: at the first start DXLauncher lists it, and its page unpacks
@@ -26,7 +28,9 @@ the game there, once it has checked the card has room for its 760 MB. The instal
 there, to delete.
 
 On spruceOS a missing game shows no message: Deus Ex just does not start. Its speed is
-spruceOS's own CPU Mode for Ports (Performance unless you change it; Overclock is faster).
+spruceOS's own CPU Mode for Ports (Performance unless you change it; Overclock is faster); on
+dArkOS, EmulationStation's governor for the game or for Ports (performance unless you change
+it; on demand is a quarter slower).
 
 Coming from the spruceOS app (`App/DeusEx`): on the card, which ignores letter case, the app's
 game folder `Roms/PORTS/DeusEx` is this port's own folder. Copy or move its six folders into
@@ -53,6 +57,10 @@ DXLauncher's own layouts in Settings, Controls):
 | Start | Menu (save, load, quit) |
 | Left stick click | Crouch |
 | D-pad | Belt slots 1 to 4 |
+
+How fast the right stick turns the view is DXController's setting, in the game: Settings,
+Controller, which has each stick's dead zone too. The game's Mouse Sensitivity is the mouse's
+alone.
 
 On a device with one stick or none, such as the TrimUI Brick, L2 is a shift and the d-pad
 moves and turns. A tap of the d-pad turns the view a little, a hold faster.
@@ -102,4 +110,5 @@ and its controller from that same SDL2. Each part's licence is in `licenses/`.
 Run on: the TrimUI Smart Pro (spruceOS 4.4.2's PortMaster, 1280x720), the R36H (dArkOS4Clone
 20261126's PortMaster, 640x480; the game's interface runs past the screen's edges there, and
 DXLauncher's text is small) and the TrimUI Brick (spruceOS 4.2.0, 1024x768; every map drawn at
-30 frames a second or more, not yet played by hand).
+30 frames a second or more, not yet played by hand). By a tester, on an Anbernic RG40XX-H
+(muOS 2601.1, 640x480): it plays, at 8 to 15 frames a second as the tester saw it.

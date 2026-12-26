@@ -51,6 +51,13 @@ pm_tree() {
     for f in screenshot.jpg cover.jpg; do
         [ ! -f "$pkg/$f" ] || cp "$pkg/$f" "$d/"
     done
+    # The folder the player copies the game into, with a note of what goes in
+    # it, port.json's inst: PortMaster-New's repository, git's, keeps no empty
+    # folder, and PortMaster's checker names the note so (pmcheck,
+    # files.data-folder). Without it a player takes data/, DXLauncher's, for it
+    mkdir -p "$d/gamedata"
+    python3 -c 'import json, sys, textwrap; print(textwrap.fill(json.load(open(sys.argv[1]))["attr"]["inst"], 78))' \
+        "$pkg/port.json" > "$d/gamedata/PUT_GAME_FILES_HERE.txt"
     pm_licenses "$d/licenses"
     # Every notice in licenses/, as PortMaster-New asks: the engine's, split
     # there by part, and the launcher's list of what it builds in

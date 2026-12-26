@@ -12,15 +12,15 @@ the Smart Pro, an Allwinner A133 handheld (4× Cortex-A53, PowerVR GE8300).
 
 The package plays on the Smart Pro under spruceOS's PortMaster and on the R36H under
 dArkOS4Clone's, and draws every map at 30 frames a second or more on the TrimUI Brick, not yet
-played there by hand ([the devices](#the-devices), [every map](#every-map-on-the-brick)).
-The game plays on Vulkan or OpenGL ES (the
-Graphics page's choice; Software draws it on the CPU, at half their frame rate or less), at
-853x480 on the Smart Pro by default: [Performance](#performance) has the numbers, and
-[where a frame goes](#where-a-frame-goes) the work left. The launcher has a window wherever the
-firmware's SDL2 gives the engine one; PortMaster's other firmwares are not yet run
-([muOS, read](#muos-on-an-h700-read-not-run)).
-Known defects: LPORT.36, LPORT.37, LPORT.38, LPORT.40, LUI.26 and WIN.65 in Port Ex Machina's
-[`bugs.md`](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md).
+played there by hand ([the devices](#the-devices), [every map](#every-map-on-the-brick)). The
+game plays on Vulkan or OpenGL ES (the Graphics page's choice; Software draws it on the CPU, at
+half their frame rate or less), at 853x480 on the Smart Pro by default:
+[Performance](#performance) has the numbers, and [where a frame goes](#where-a-frame-goes) the
+work left. The launcher has a window wherever the firmware's SDL2 gives the engine one: a
+tester's RG40XX-H under muOS plays the game, at 8 to 15 frames a second by the tester's eye
+([muOS](#muos-on-an-h700)); PortMaster's other firmwares are not yet run. Known defects:
+LPORT.36, LPORT.37, LPORT.38, LPORT.40, LPORT.41, LPORT.42, LUI.26 and WIN.65 in Port Ex
+Machina's [`bugs.md`](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md).
 
 ## Build and run
 
@@ -89,6 +89,7 @@ DX-portmaster.zip
     ├── dxl-cli                 its helper (the GPU probe), started by name
     ├── DXEngine, DXEngine.pk3  the engine, which gptokeyb2 watches by that name
     ├── data/                   fonts, renderers.ini, engine-settings.json.default, dxcontroller/
+    ├── gamedata/               where the player copies the game: PUT_GAME_FILES_HERE.txt alone
     ├── licenses/               LICENSE.<part>.txt, each from its part's source (DXEngine's
     │                           LICENSE.md split by part, the fonts' among them), and
     │                           THIRD-PARTY.DXLauncher.md, what the launcher builds in
@@ -96,13 +97,16 @@ DX-portmaster.zip
     └── README.md               the players' README (package/README.md)
 ```
 
-The player adds `deusex/gamedata`; the first start makes `deusex/conf`. `pm_tree` (`port.sh`)
-lays the package out from the staged app; [`tools/pm-check.sh`](tools/pm-check.sh) `<tree>`
-checks it against PortMaster-New's list: the three programs; `shellcheck -S error` and LF
-endings on the script; real files only, none over 90 MB, no nested `deusex/deusex` and no
-`.gitkeep`; a licence for each part, none empty; the players' README, under the name a testing
-zip has it by (PortMaster-New's own build renames it `deusex.md`), its sources' commits filled
-in (`pm_tree` writes them for its `{{LAUNCHER}}`, `{{ENGINE}}` and `{{DXCONTROLLER}}`);
+The player copies the game into `deusex/gamedata`, there with a note of what goes in it, which
+`pm_tree` writes from `port.json`'s `inst` (PortMaster-New's repository, git's, keeps no empty
+folder, and pmcheck's `files.data-folder` names the note so); the first start makes
+`deusex/conf`. `pm_tree` (`port.sh`) lays the package out from the staged app;
+[`tools/pm-check.sh`](tools/pm-check.sh) `<tree>` checks it against PortMaster-New's list: the
+three programs; `shellcheck -S error` and LF endings on the script; real files only, none over
+90 MB, no nested `deusex/deusex` and no `.gitkeep`; `gamedata` holding its note alone, none of
+the game's files; a licence for each part, none empty; the players' README, under the name a
+testing zip has it by (PortMaster-New's own build renames it `deusex.md`), its sources' commits
+filled in (`pm_tree` writes them for its `{{LAUNCHER}}`, `{{ENGINE}}` and `{{DXCONTROLLER}}`);
 `gameinfo.xml`'s paths; the screenshot and the cover at 640x480 under 100 KB; and `port.json`
 as PortMaster's JSON generator writes it, its `min_glibc` the highest `GLIBC_2.x` the programs
 need. PortMaster checks a testing zip with its own
@@ -208,7 +212,7 @@ patch to SDL's sources.
 - **SDL2's video is up while the window is**, no longer: it goes with the window before the game
   starts, whose own opens the display, and comes back for a screen after the game.
 - **The pads** are SDL2's: its GUIDs, its numbers, read as its state. A firmware's SDL2 may
-  number a pad's buttons its own way ([muOS's](#muos-on-an-h700-read-not-run)), and PortMaster's
+  number a pad's buttons its own way ([muOS's](#muos-on-an-h700)), and PortMaster's
   mapping, `SDL_GAMECONTROLLERCONFIG`, is by those numbers, as is one the launcher makes for the
   engine. A pad SDL3 knows no mapping of has SDL2's own. SDL3's joystick driver is left out
   (`HAVE_LINUX_INPUT_H` off): it would find each pad a second time.
@@ -254,7 +258,8 @@ says so, with the spruceOS app this branch began from: the same launcher and eng
 |---|---|---|---|---|---|---|
 | TrimUI Smart Pro | spruceOS 4.4.2, its PortMaster | Allwinner A133, PowerVR GE8300 | 1280x720 | fb0, by its `mali` driver | Vulkan, full screen, 853x480 scaled up | plays ([verified](#verified)) |
 | TrimUI Brick | spruceOS 4.2.0 | Allwinner A133, PowerVR GE8300 | 1024x768 | fb0 | Vulkan, full screen | starts and draws, with sound, the launcher whole on the panel; every map drawn under each of Graphics' presets, each at 30 frames a second or more with the defaults ([every map](#every-map-on-the-brick)); the layout for no sticks; not yet played by hand |
-| R36H (an R36S-class handheld) | dArkOS4Clone 20261126 (Debian 13), its PortMaster 2026.09.13 | Rockchip RK3326, Mali-G31 | 640x480 | KMSDRM | OpenGL ES 3.2, full screen, 640x480: its Vulkan made no surface there, and a new profile begins on OpenGL ES under KMSDRM | plays: the first run and Home with the pad, a new game drawn with sound, the pad moving and looking, its quit back to Home; save and load not run. The game's UI runs past the screen's edges (WIN.65), the launcher's text is small (LUI.26) |
+| R36H (an R36S-class handheld) | dArkOS4Clone 20261126 (Debian 13), its PortMaster 2026.09.13 | Rockchip RK3326, Mali-G31 | 640x480 | KMSDRM | OpenGL ES 3.2, full screen, 640x480: its Vulkan made no surface there, and a new profile begins on OpenGL ES under KMSDRM | plays: the first run and Home with the pad, a new game drawn with sound, the pad moving and looking, its quit back to Home; save and load not run. Liberty Island's start at 24.6 frames a second ([measured](#the-r36h-on-opengl-es)). The game's UI runs past the screen's edges (WIN.65), the launcher's text is small (LUI.26) |
+| Anbernic RG40XX-H, a tester's | muOS 2601.1, its PortMaster | Allwinner H700, Mali-G31 | 640x480 | fb0, by its `mali` driver ([read](#muos-on-an-h700)) | not known: OpenGL ES where the launcher's probe finds it, the firmware having no Vulkan | plays, by the tester's run of 2026-12-26: the launcher's pages and the game, its buttons found easy to use; 8 to 15 frames a second by the tester's eye (LPORT.41), the right stick too quick for the tester (LPORT.42) |
 
 ### The Smart Pro, as measured
 
@@ -282,18 +287,21 @@ and `dxl-cli --probe` reproduce it.
 | Profiling | no `perf` (`CONFIG_PERF_EVENTS` off); CPU-time timers fire only on the scheduler tick, every 4 ms |
 | Pipelines | the engine's 37 Vulkan scene pipelines, at `b26be5f`: ~2.8 s to build, at start and on each change of resolution or anti-aliasing (a desktop's Radeon: under 2 ms) |
 
-### muOS on an H700, read, not run
+### muOS on an H700
 
-A tester's RG40XX-H under muOS 2601.1, "Funky Jacaranda", gave the launcher of
-2026.12.21-00a18add no window (`No available video device`, 2026-12-24): fb0 with neither the
-PowerVR stack its driver was for nor KMSDRM. Read since in muOS's image for that handheld; what
-the package does there is to be run.
+A tester's RG40XX-H under muOS 2601.1, "Funky Jacaranda", plays the package (PortMaster's
+Discord, 2026-12-26): the launcher's pages and the game, its window and pads the firmware's
+SDL2's, the buttons found easy to use; the game at 8 to 15 frames a second by the tester's eye,
+the renderer that drew and the CPU's and GPU's clocks not known (LPORT.41; the same GPU on the
+R36H, [measured](#the-r36h-on-opengl-es)), and the right stick too quick for the tester, the
+game's Mouse Sensitivity changing nothing (LPORT.42). What follows is read in muOS's image for
+that handheld, none of it measured there:
 
 | Fact | As read |
 |---|---|
 | SoC | Allwinner H616 (`sun50iw9`), Mali-G31; kernel 4.9.170, glibc 2.38 |
 | Display | `/dev/fb0`, 640x480 (1280x720 over HDMI), by libmali's EGL; its SDL2, 2.28.5, has the driver, `mali`, as the Smart Pro's is named, which gives any window the whole panel (`SDL_BLITTER_DISABLED=1`, set by muOS) |
-| GPU APIs | OpenGL ES; no Vulkan loader, so a new profile begins on OpenGL ES |
+| GPU APIs | OpenGL ES; no Vulkan loader, so a new profile begins on OpenGL ES where the launcher's probe finds it; which renderer drew the tester's run is not known |
 | Pad | `Deeplay-keys`, GUID `19000000010000000100000000010000`, two sticks that click, a hat; PortMaster gives its mapping |
 | Its buttons' numbers | its SDL2 counts the key codes upwards, the volume keys first (`b1`, `b2`): code 304 is `b3`, where SDL's own order has it `b0` |
 | Libraries | every library and symbol the launcher, `dxl-cli` and the engine ask for is in the image, SDL2's 37 for the launcher's driver among them; no SDL3 |
@@ -436,6 +444,38 @@ So the package's defaults stay: the original's look at 480 lines (a new profile'
 0.625 on the Brick; the measured profile's 0.667), every map at 30 frames a second or more. No
 run passes 60.2 with VSync off, the presents keeping to the panel's 60 Hz yet tearing
 (LPORT.40).
+
+### The R36H on OpenGL ES
+
+Liberty Island's start on the R36H (RK3326, four Cortex-A35 at 1,248 MHz; a Mali-G31, the
+RG40XX-H's GPU), 2026-12-26: DXEngine `b0943054` with the profiling hooks, OpenGL ES by KMSDRM
+at 640x480, under the profile it had and four sets written into it; VSync and anti-aliasing
+off; 60 s a run, its loading in it, the player turning on the spot (3000); frames a second, the
+median of each run's windows of 60 frames past its first two, and in brackets the frame in
+milliseconds: its tick, its render and, of the render, the buffers' swap, where the GL driver
+waits for the GPU. Each under the governors dArkOS's EmulationStation gives a port unless the
+player chooses others, `performance` for the CPU, the GPU and the memory (1,248, 520 and 666
+MHz; `sudo perfmax performance`, read from its process as it started the port), and under
+`ondemand`, where the CPU kept its top clock, the GPU ran at 200 or 300 MHz and the memory
+mostly at 328 or 450.
+
+| Set | `performance`, the default | `ondemand` |
+|---|---|---|
+| The profile: as in 2000, the render scale 1 | 24.6 (40.6: 9.7, 29.9, 10.5) | 17.6 (56.7: 12.0, 42.9, 18.0) |
+| Performance: no detail textures or volumetric lighting, the render scale 0.75 | 26.7 (37.5: 9.6, 26.8, 7.7) | 16.8 (59.7: 12.6, 45.8, 18.9) |
+| The render scale 0.667, 427x320 | 27.4 (36.5: 9.7, 25.7, 7.0) | 18.7 (53.4: 11.9, 39.0, 16.6) |
+| The render scale 0.5, 320x240 | 28.8 (34.8: 9.7, 23.9, 5.6) | 20.5 (48.8: 11.4, 35.8, 13.3) |
+| The software renderer, 640x480 | 8.7 (114.6: 10.5, 103.0) | 8.0 (125.3: 13.1, 110.4) |
+
+No set reaches 30 there: the engine's thread holds the island, one of the game's slowest maps
+([every map on the Brick](#every-map-on-the-brick)), its tick and the render's own work some 28
+of the 34.8 ms left at a quarter of the pixels. On demand the lighter sets gain little or
+nothing, the GPU's governor lowering its clock as its load falls: 200 MHz through Performance's
+run, where the profile's ran mostly at 300. So no default changes: a new profile there begins as
+measured, OpenGL ES at a render scale of 1. EmulationStation was stopped for each run and
+started again, `tools/profile-map.sh` played each set; the logs, the clocks sampled each second
+and the scripts that ran them are `build/portmaster/profile/r36h-20261226/` on the development
+machine.
 
 ### Where a frame goes
 

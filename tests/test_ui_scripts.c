@@ -1065,13 +1065,16 @@ static void test_unpack(void) {
     free(ini);
 }
 
-/* The installer alone in --game's folder, a PortMaster port's gamedata: the
+/* The installer in --game's folder, a PortMaster port's gamedata, beside the
+ * note the package ships there (ports/portmaster/port.sh, pm_tree): the
  * finder lists the folder first, after the page has drawn the installer, and
- * the focus stays on the installer; the game unpacked into that folder. */
+ * the focus stays on the installer; the game unpacked into that folder, the
+ * note no reason to unpack it elsewhere. */
 static void test_unpack_given(void) {
     char data[600], exe[700], inis[700];
     sh("rm -rf '%s' && mkdir -p '%s/gamedata'", home, home);
     snprintf(data, sizeof data, "%s/gamedata", home);
+    CHECK_INT(sh("echo 'Copy the game here.' > '%s/PUT_GAME_FILES_HERE.txt'", data), 0);
     snprintf(exe, sizeof exe, "%s/setup_deus_ex_goty_stand_in.exe", data);
     snprintf(inis, sizeof inis, "%s/install/System", DXL_FIXTURES);
     CHECK_INT(iw_deus_ex(exe, 1, inis), 0);

@@ -1473,6 +1473,12 @@ The package's, open in Port Ex Machina's
   Deus Ex in PortMaster deletes it whole.
 - **LPORT.40**: the game's picture tears, VSync being off by default; Display's Vertical sync
   on gives a whole picture, the game then held to 30 or 20 frames a second.
+- **LPORT.41**: on a tester's RG40XX-H under muOS the game runs at 8 to 15 frames a second by
+  the tester's eye; which renderer drew there, and at what clocks, is not known. The R36H, the
+  same GPU, draws Liberty Island's start at 24.6 on OpenGL ES, 17.6 with its governors on
+  demand, 8.7 on the software renderer, and no setting brings it to 30.
+- **LPORT.42**: on that handheld the right stick turns the view too fast for the tester; its
+  speed is DXController's, in the game's Settings, Controller, the mod's default as it comes.
 - **LUI.26**: on a 640x480 panel (the R36H's) the big screen's pages, laid out in 960x640
   units, draw at two thirds of a pixel a unit, their text small; drawing them bigger wants
   the pages reflowed for 640x480.
