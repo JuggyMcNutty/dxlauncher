@@ -146,9 +146,10 @@ an on-screen keyboard.
   unpacked elsewhere, About's **Update it in the app menu** points the menu at the new copy.
 - **Choose the renderer your GPU has.** A new profile begins on Vulkan, the engine's default,
   or on Software where the probe finds no GPU driver at all. On a GPU whose driver has OpenGL
-  ES 3.1 or OpenGL 4.2 but no Vulkan, the game falls back to the slower Software renderer, and
-  Home says so: choose OpenGL ES or OpenGL on Settings' Graphics page, which lists only the
-  renderers your drivers can run. `~/DXLauncher/dxl-cli --probe` prints what they offer.
+  ES 3.1 but no Vulkan, the engine draws with OpenGL ES in Vulkan's place; choosing it on
+  Settings' Graphics page, which lists only the renderers your drivers can run, spares each
+  start the attempt. Where neither starts the game falls back to the slower Software renderer,
+  and Home says so. `~/DXLauncher/dxl-cli --probe` prints what your drivers offer.
   Mesa's lavapipe and llvmpipe, listed where they are installed, are slower than Software.
 - **A small GPU.** The engine's defaults draw with 4x multisampling and vertical sync. On a
   board's GPU take the Performance preset, on Your profile or on Graphics: no anti-aliasing,
