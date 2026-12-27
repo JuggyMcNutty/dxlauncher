@@ -44,6 +44,8 @@ Those a player can meet on the console are under
 
 ## Requirements
 
+What you need to play:
+
 - **The console**: an Xbox 360 with the RGH or JTAG hack, on its retail kernel. The port is
   developed on a JTAG with the last kernel update
   ([the console, as measured](ports/xbox360/README.md#the-device-as-measured)).
@@ -59,14 +61,17 @@ Those a player can meet on the console are under
 
 ## Download
 
-The app, DXLauncher and DXEngine together with dsgls's DXController, is
-[`DX-xbox360.zip`](https://github.com/JuggyMcNutty/port-ex-machina/releases/latest/download/DX-xbox360.zip)
-in Port Ex Machina's latest release
-([every release](https://github.com/JuggyMcNutty/port-ex-machina/releases)). The launcher alone,
-`DXLauncher-xbox360.zip`, is in
-[this repository's releases](https://github.com/JuggyMcNutty/dxlauncher/releases), and the engine
-alone, `DXEngine-xbox360.zip`, in [DXEngine's](https://github.com/JuggyMcNutty/DXEngine/releases),
-each tagged `xbox360-<date>-<sha8>`.
+To play, take the app. The launcher and the engine are also released each alone:
+
+- **The app**, DXLauncher and DXEngine together with dsgls's DXController:
+  [`DX-xbox360.zip`](https://github.com/JuggyMcNutty/port-ex-machina/releases/latest/download/DX-xbox360.zip)
+  in Port Ex Machina's latest release
+  ([every release](https://github.com/JuggyMcNutty/port-ex-machina/releases)).
+- **The launcher alone**, `DXLauncher-xbox360.zip`, in
+  [this repository's releases](https://github.com/JuggyMcNutty/dxlauncher/releases), tagged
+  `xbox360-<date>-<sha8>`.
+- **The engine alone**, `DXEngine-xbox360.zip`, in
+  [DXEngine's](https://github.com/JuggyMcNutty/DXEngine/releases), tagged the same way.
 
 ### Installing it
 
@@ -75,15 +80,16 @@ each tagged `xbox360-<date>-<sha8>`.
 2. Copy the `DeusEx` folder to the console's hard drive, over FTP or from a USB drive with a file
    manager. These steps use `Hdd:\Apps\DeusEx`, where the project's own tools put it; the titles
    call their folder `game:\`.
-3. Make a `Game` folder in it and copy the game into it: the `Help`, `Maps`, `Music`, `Sounds`,
-   `System` and `Textures` folders of a GOG or Steam install, some 750 MB, so that
-   `Hdd:\Apps\DeusEx\Game\System\DeusEx.exe` is there. To bring your PC's saves, copy the game's
-   `Save` folder too: the first start copies its saves into your profile.
-   Or put GOG's offline installer of the game in that `Game` folder in place of the game,
-   renamed `setup_deus_ex_goty.exe`: the console's hard drive takes names of 42 characters at
-   most, and GOG's has 56. The first start's page offers **Unpack the game**, which unpacks the
-   game there, once it has checked the drive has room for its 760 MB; the installer stays, to
-   delete.
+3. Make a `Game` folder in it and put the game there, one of two ways:
+   - **From a GOG or Steam install**: copy its `Help`, `Maps`, `Music`, `Sounds`, `System` and
+     `Textures` folders, some 750 MB, so that `Hdd:\Apps\DeusEx\Game\System\DeusEx.exe` is there.
+     To bring your PC's saves, copy the game's `Save` folder too: the first start copies its saves
+     into your profile.
+   - **From GOG's offline installer**: put it in `Game` in place of the game, renamed
+     `setup_deus_ex_goty.exe`. The console's hard drive takes names of 42 characters at most, and
+     GOG's has 56; any name that begins `setup_deus_ex` and ends `.exe` is found. The first
+     start's page offers **Unpack the game**, which unpacks the game there once it has checked the
+     drive has room for its 760 MB. The installer stays, for you to delete.
 4. Mods, if you want them: each in a folder of its own in a `Mods` folder beside `Game`
    ([mods](#platform-notes-and-gotchas)).
 5. Set the console's video output to 720p or 1080p, then start `DXLauncher.xex` from your
@@ -100,11 +106,12 @@ bindings imported and its saves copied, and opens Home with no setup pages
 on Vulkan.
 
 **Play**, or **Continue** on your latest save, hands the game to the engine: DXLauncher's title
-ends and `DXEngine.xex` starts, the TV showing "DEUS EX" and "Loading" (or "Joining" and the
-server) while it loads. When you quit the game, the engine starts DXLauncher again, which records
-how the game ended and opens Home; with **Back here after playing** off (Settings, Launcher), it
-goes to the dashboard instead
-([the game and the launcher](docs/LAUNCHER.md#the-game-and-the-launcher)).
+ends and `DXEngine.xex` starts. The TV shows "DEUS EX" and "Loading" (or "Joining" and the server)
+while it loads.
+
+When you quit the game, the engine starts DXLauncher again, which records how the game ended and
+opens Home. With **Back here after playing** off (Settings, Launcher), it goes to the dashboard
+instead ([the game and the launcher](docs/LAUNCHER.md#the-game-and-the-launcher)).
 
 ### Controls
 
@@ -142,9 +149,10 @@ little ([DXController online](docs/LAUNCHER.md#dxcontroller)).
 | Logs | `game:\DXLauncher\state\launcher.log`; the last game's, `game:\DXLauncher\state\profiles\<profile>\logs\last-run.log` |
 
 `<profile>` is the profile's folder, `default` for the first. Copy the `DXLauncher` folder to back
-up everything of yours; nothing is written to `Game`
-([where everything lives](docs/LAUNCHER.md#where-everything-lives)). For a bug report, copy
-`last-run.log` off the console; Recovery's log page shows it on the TV.
+up everything of yours. Nothing is written to `Game` but the game DXLauncher unpacks there from
+GOG's installer ([where everything lives](docs/LAUNCHER.md#where-everything-lives)).
+
+For a bug report, copy `last-run.log` off the console; Recovery's log page shows it on the TV.
 
 ### Saves and a PC
 
@@ -155,6 +163,8 @@ console into a PC's save folder, it loads there, and a PC's loads on the console
 ([on Linux](https://github.com/JuggyMcNutty/dxlauncher/blob/linux-x86_64/docs/LAUNCHER.md#where-everything-lives)).
 
 ## Platform notes and gotchas
+
+What differs on the console, and what can go wrong there:
 
 - **Retail kernel only.** The titles are developed and verified on an RGH or JTAG console's
   retail kernel. A devkit kernel shadowbooted with RGLoader is never used here and is untried.
@@ -173,12 +183,10 @@ console into a PC's save folder, it loads there, and a PC's loads on the console
   ends the game within seconds and the dashboard comes back, and a stack overflow hangs the
   console until it is restarted. Start DXLauncher again: Recovery shows how the game ended and
   the end of its log.
-- **Memory is the console's limit.** Before the fixes of
-  [ENG.62 and ENG.69](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md#eng-the-engine-its-input-and-its-config)
-  the game ran out of memory on Liberty Island and, after half an hour of play, in UNATCO HQ;
-  scripted runs now keep a new game through the intro, the island and HQ within it. Running out
-  ends the game, losing what was not saved, and DXLauncher opens on Recovery with the engine's
-  error, `std::bad_alloc`.
+- **Memory is the console's limit.** Running out ends the game, losing what was not saved, and
+  DXLauncher opens on Recovery with the engine's error, `std::bad_alloc`. Scripted runs stay
+  within it ([Status](#status)); a long session played by hand is due
+  ([ENG.62, ENG.69](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md#eng-the-engine-its-input-and-its-config)).
 - **Starting the game takes some 13 seconds**, where a PC takes under one: the engine reads its
   packages from the hard drive ([the start](ports/xbox360/README.md#the-start)).
 - **The CPU sets the frame rate.** Turning off detail textures, volumetric lighting, decals,
@@ -195,8 +203,8 @@ console into a PC's save folder, it loads there, and a PC's loads on the console
   Controller page says why.
 - **Online games run without DXController**, as a server refuses a client whose `DeusEx.u`
   differs. A join from the game's own Multiplayer menu comes back to DXLauncher, which starts the
-  game again on that server without the mod. On one public server the game stalled about once a
-  minute
+  game again on that server without the mod. On one public server's map the game stalls about once
+  a minute
   ([ENG.76](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md#eng-the-engine-its-input-and-its-config)).
 - **Mods** go in `Mods`, each in a folder whose name is 42 characters or fewer, the most the
   console's FATX drive takes. One plays at a time, switched on Home's Mods, each through a
@@ -219,12 +227,14 @@ or the saves, off the console first. DXLauncher keeps all its files in that fold
 
 ## Features
 
+What DXLauncher does on the console:
+
 - **Made for the console**: full screen on the TV at 720p, driven by its pad from the first
   frame, with an on-screen keyboard for the launcher's text.
 - **No setup**: the game in its `Game` folder becomes your first profile at the first start, its
   settings and keys imported.
 - **GOG's installer**: given GOG's offline installer in the `Game` folder, it unpacks the game
-  there itself, with no PC.
+  there itself, with no Windows PC to run the installer on.
 - **Profiles**: one for each way of playing, each with its own settings, keys, saves and
   screenshots.
 - **Settings**: those the engine really reads that the console can use, on seven pages: display,
@@ -274,8 +284,8 @@ or the saves, off the console first. DXLauncher keeps all its files in that fold
   </tr>
 </table>
 
-The shots are the console's own, of this branch's title on the console,
-driven by a UI script ([how it is tested](docs/LAUNCHER.md#how-it-is-tested)).
+The shots are taken on the console, of this branch's title driven by a UI script
+([how it is tested](docs/LAUNCHER.md#how-it-is-tested)).
 
 ## Building
 
@@ -299,19 +309,28 @@ needs and makes, and how the console is reached:
 ## The branch
 
 `xbox360` is linux-x86_64's launcher with the Xbox 360's port (`ports/xbox360`, its preset in
-`CMakePresets.json`) and the console's tailoring on top, each a commit of its own: the console's
-platform code, the game handed to the engine's title and back, the big screen alone, no desktop,
-deleting for good, the game full screen alone, the settings cut to what the console can use, the
-game and the mods in fixed folders, DXController always on. Some of it was first made for the
-TrimUI Smart Pro and cherry-picked from that device's branch, since folded into `portmaster`
-([what differs](ports/xbox360/README.md#what-differs-from-linux-x86_64)). Cross-built, it makes
-`DXLauncher.xex`, beside the engine's title, which DXEngine's `xbox360` branch builds; its host
-build, `ports/linux-x86_64/port.cmake` and its preset, makes `deusex-launcher`, `dxl-cli` and
-`dxl-shots` for the PC and runs the tests. Nothing merges into it, `main` included: a change from
-linux-x86_64 comes over by a deliberate cherry-pick
+`CMakePresets.json`) and the console's tailoring on top, each a commit of its own
+([what differs](ports/xbox360/README.md#what-differs-from-linux-x86_64)):
+
+- the console's platform code, and the game handed to the engine's title and back;
+- the big screen alone, no desktop, deleting for good, the game full screen alone;
+- the settings cut to what the console can use;
+- the game and the mods in fixed folders, DXController always on.
+
+It builds two ways:
+
+- **Cross-built**, it makes `DXLauncher.xex`, beside the engine's title, which DXEngine's
+  `xbox360` branch builds.
+- **Its host build**, `ports/linux-x86_64/port.cmake` and its preset, makes `deusex-launcher`,
+  `dxl-cli` and `dxl-shots` for the PC and runs the tests.
+
+Nothing merges into it, `main` included: a change from linux-x86_64 comes over by a deliberate
+cherry-pick
 ([the branches](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/PORTING.md#the-branches)).
 
 ## Documentation
+
+Where to read more:
 
 - [`docs/LAUNCHER.md`](docs/LAUNCHER.md): the launcher in depth, from the files it writes to its
   known defects.
@@ -326,9 +345,10 @@ linux-x86_64 comes over by a deliberate cherry-pick
 
 ## License
 
-[zlib](LICENSE); what the app carries of others', under their own terms
-([`THIRD-PARTY.md`](THIRD-PARTY.md)): the engine's `DXEngine-LICENSE.md`, and in its `licenses/`,
-xsdk's, vulkan4xenon's, SDL-xenon's and newlib's notices; DXController, under the GNU GPL,
-version 3 or later. Deus Ex belongs to its owners; this project is not affiliated with or
-endorsed by them. Xbox and Xbox 360 are trademarks of Microsoft; this project is not affiliated
-with or endorsed by it.
+[zlib](LICENSE). What the app carries of others' is under their own terms
+([`THIRD-PARTY.md`](THIRD-PARTY.md)): the engine's `DXEngine-LICENSE.md`; in its `licenses/`,
+xsdk's, vulkan4xenon's, SDL-xenon's and newlib's notices; and DXController, under the GNU GPL,
+version 3 or later.
+
+Deus Ex belongs to its owners; this project is not affiliated with or endorsed by them. Xbox and
+Xbox 360 are trademarks of Microsoft; this project is not affiliated with or endorsed by it.
