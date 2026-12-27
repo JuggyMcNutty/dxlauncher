@@ -20,6 +20,7 @@ This is its branch for desktop Linux on x86_64, the repository's default. Window
 PortMaster's handhelds (the TrimUI Smart Pro among them), the Xbox 360 and Linux on aarch64 each
 have a branch of their own
 ([the ports](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/README.md#engine-ports)).
+
 Made with AI assistance.
 
 ## Status
@@ -37,10 +38,11 @@ on. Verified:
 Details: [the port's README](ports/linux-x86_64/README.md#verified). NVIDIA and Intel GPUs,
 GNOME, an X11 session and the Steam Deck are not on that list: a report from one helps.
 
-Known defects: none open in the launcher ([its list](docs/LAUNCHER.md#known-defects)). Where the
-engine differs from the original:
-[`NATIVES.md`](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/NATIVES.md).
-[Where to report a bug](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/README.md#reporting-bugs).
+- Known defects: one open in the launcher, LCORE.46, which no ini of the game's or a player's
+  meets ([its list](docs/LAUNCHER.md#known-defects)).
+- Where the engine differs from the original:
+  [`NATIVES.md`](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/NATIVES.md).
+- [Where to report a bug](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/README.md#reporting-bugs).
 
 ## Requirements
 
@@ -105,11 +107,14 @@ For a copy it misses, press **Browse...** or **The system's dialog...** on The g
 game's own start.
 
 **GOG's installer instead of the game.** With no Windows to run it on, give DXLauncher GOG's
-offline installer itself, `setup_deus_ex_*.exe`: The game lists it when it is in `~/Downloads`,
-`~/Download` or your home folder, and **Browse...** or **The system's dialog...** to its folder
-offers it too. Its page unpacks the game into `Deus Ex` beside it, or **Another folder...**,
-once it has checked there is room, and leaves the installer as it is; no Wine or innoextract is
-needed ([GOG's installer](docs/LAUNCHER.md#the-first-run)).
+offline installer itself, `setup_deus_ex_*.exe`
+([GOG's installer](docs/LAUNCHER.md#gogs-installer)):
+
+- The game lists it when it is in `~/Downloads`, `~/Download` or your home folder. **Browse...**
+  or **The system's dialog...** to its folder offers it too.
+- Its page unpacks the game into `Deus Ex` beside it, or **Another folder...**, once it has
+  checked there is room. It leaves the installer as it is.
+- No Wine or innoextract is needed.
 
 **Controls in the launcher** ([the window](docs/LAUNCHER.md#the-window)):
 
@@ -332,11 +337,16 @@ What the build needs and makes, and how it runs on glibc 2.28 whatever the build
 ## The branch
 
 `linux-x86_64` is the repository's default branch, the one for desktop Linux on x86_64, where
-the project is developed: DXLauncher's source (`src/`), and the port (`ports/linux-x86_64`, its
-preset in `CMakePresets.json`, its block in `CMakeLists.txt`). It builds `deusex-launcher`,
-`dxl-cli`, `dxl-shots` and the tests. Each platform is a branch of its own; `main`, the original
-`DeusEx.exe` recreated, is the branch DXLauncher began from. None merges another: a change
-crosses by a deliberate cherry-pick
+the project is developed. It holds:
+
+- DXLauncher's source (`src/`);
+- the port: `ports/linux-x86_64`, its preset in `CMakePresets.json`, its block in
+  `CMakeLists.txt`.
+
+It builds `deusex-launcher`, `dxl-cli`, `dxl-shots` and the tests.
+
+Each platform is a branch of its own; `main`, the original `DeusEx.exe` recreated, is the branch
+DXLauncher began from. None merges another: a change crosses by a deliberate cherry-pick
 ([the branches](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/PORTING.md#the-branches)).
 
 ## Documentation
