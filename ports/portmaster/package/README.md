@@ -44,7 +44,7 @@ DXLauncher's screens: the d-pad or the left stick moves, A chooses, B goes back.
 DXLauncher, choose Quit on Home: Select+Start ends only the game.
 
 In the game, DXController's layout (a profile's Controller page can turn it off, for
-DXLauncher's own layouts in Settings, Controls):
+DXLauncher's own layouts in Settings, Controller):
 
 | Button | Action |
 | :-- | :-- |
