@@ -289,9 +289,13 @@ static void test_import_begins(void) {
  * profile begins with being no reason to refuse the start. The beginning is
  * made to fail by the process's limit on a file's size, set one byte under
  * what the begun DeusEx.ini takes: the making's own write of it, shorter by
- * the stick's lines, passes, and the beginning's does not. The game's ini is
- * padded first, so that nothing else an import writes comes near the limit,
- * the log least of all. */
+ * the stick's lines, passes, and the beginning's does not. The stand-in game
+ * has no DeusEx.ini of its own: it is given one of padding alone, which the
+ * import takes for a stub and lays over Default.ini (src/core/profile.c), so
+ * that nothing else an import writes comes near the limit, the log least of
+ * all. The limit is the whole process's while it is set: this test's own
+ * output, sent to a file that long already, loses the limited start's lines
+ * (ctest's is a pipe, which no such limit reaches). */
 static void test_import_begin_fails(void) {
     char dir[512], exe[600], from[700], game[700], home[600], ini[800];
     snprintf(dir, sizeof dir, "%s/dxl-test-cli-beginfails-%ld", dxl_test_tmp(), dxl_os_pid());
