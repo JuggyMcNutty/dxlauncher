@@ -9,6 +9,7 @@
 #include "core/paths.h"
 #include "core/sha1.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -564,4 +565,22 @@ int dxl_dxc_multiplayer(const char *url, const char *words) {
     if (memchr(w, ':', n)) return 1;
     if (n > 3 && !dxl_strnicmp(w + n - 3, ".dx", 3)) return 0;
     return memchr(w, '.', n) != NULL;
+}
+
+int dxl_dxc_begin_stick(dxl_ini *system) {
+    if (!system) return 0;
+    const char *own = dxl_ini_get(system, DXL_DXC_SETTINGS, DXL_DXC_STICK_SCALE);
+    if (own) {
+        /* A number the engine reads is the player's: its reader's test
+         * (DXEngine's DXControllerPad.cpp, SettingsReader::Float), strtod
+         * taking something of it and finite, in the C locale the engine
+         * sets for itself, whatever this process's. With none -- no value,
+         * blanks, words, a number too large -- the engine turns at the
+         * mod's own. */
+        char *end;
+        double number = dxl_strtod_c(own, &end);
+        if (end != own && isfinite(number)) return 0;
+    }
+    dxl_ini_set(system, DXL_DXC_SETTINGS, DXL_DXC_STICK_SCALE, DXL_DXC_STICK_BEGINS);
+    return 1;
 }

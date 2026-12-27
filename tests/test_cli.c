@@ -9,8 +9,12 @@
 #undef main
 
 #include "test.h"
+#include "scratch.h"
+#include "core/dxcontroller.h"
+#include "core/ini.h"
 #include "core/log.h"
 #include "core/paths.h"
+#include "core/profile.h"
 #include "inno_writer.h"
 #include "platform/os.h"
 
@@ -18,7 +22,10 @@
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <pthread.h>
+#include <signal.h>
+#include <sys/resource.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #endif
 
@@ -208,12 +215,174 @@ static void test_unpack(void) {
     dxl_fs_remove_tree(dir);
 }
 
+/* --import: a profile made with no window is begun too
+ * (dxl_session_begin_with, as the window's first run calls it):
+ * DXController's right stick at the port's own speed in its DeusEx.ini and
+ * launcher.log saying so; a mod's profile, which plays the mod alone,
+ * without it (bugs.md LPORT.42). */
+static void test_import_begins(void) {
+    char dir[512], exe[600], from[700], game[700], home[600], at[700], mod[800];
+    snprintf(dir, sizeof dir, "%s/dxl-test-cli-import-%ld", dxl_test_tmp(), dxl_os_pid());
+    dxl_fs_remove_tree(dir);
+    dxl_path_mkdirs(dir);
+    snprintf(exe, sizeof exe, "%s/setup_deus_ex_goty.exe", dir);
+    CHECK_INT(iw_deus_ex(exe, 1, NULL), 0);
+    snprintf(from, sizeof from, "--unpack=%s", exe);
+    snprintf(game, sizeof game, "--game=%s/Deus Ex", dir);
+    char *unpacked[] = { "dxl-cli", from, game, NULL };
+    CHECK_INT(dxl_cli_main(3, unpacked), 0);
+    snprintf(home, sizeof home, "%s/home", dir);
+    dxl_env_set("DXL_HOME", home);
+
+    char *made[] = { "dxl-cli", "--import", game, NULL };
+    CHECK_INT(dxl_cli_main(3, made), 0);
+    dxl_xdg x;
+    dxl_xdg_open(&x, NULL);
+    dxl_profile p;
+    dxl_profile_open(&p, &x, "default", NULL);
+    CHECK_INT(dxl_profile_exists(&p), 1);
+    dxl_ini *sys = dxl_ini_load(p.system_ini, NULL);
+    CHECK(sys != NULL);
+    if (sys) CHECK_STR(dxl_ini_get(sys, DXL_DXC_SETTINGS, DXL_DXC_STICK_SCALE), DXL_DXC_STICK_BEGINS);
+    dxl_ini_free(sys);
+    /* And no Settings.json: with no preset taken and no window, the
+     * launcher writes none, and the engine's own choices play, the ini's
+     * renderer among them. */
+    char *json = dxl_path_join(p.engine_dir, "Settings.json");
+    CHECK(!dxl_path_exists(json));
+    free(json);
+    dxl_profile_free(&p);
+    char *log = dxl_path_join(x.state, "launcher.log");
+    char *said = slurp(log, NULL);
+    CHECK(said != NULL &&
+          strstr(said, "profile default begun with DXController's right stick at " DXL_DXC_STICK_BEGINS) != NULL);
+    free(said);
+    free(log);
+
+    /* A mod in the game's folder, as tests/test_mods.c's GameMod. */
+    snprintf(at, sizeof at, "%s/Deus Ex", dir);
+    scratch_write(at, "GameMod/System/GameMod.u", "pkg");
+    scratch_write(at, "GameMod/System/GameMod.ini",
+                  "[URL]\r\nClass=GameMod.ModPlayer\r\n\r\n[Core.System]\r\nSavePath=..\\GameMod\\Save\r\n"
+                  "Paths=..\\GameMod\\System\\*.u\r\nPaths=..\\System\\*.u\r\n");
+    scratch_write(at, "GameMod/System/GameModUser.ini", "[Engine.Input]\r\nF1=TheMods\r\n");
+    snprintf(mod, sizeof mod, "--mod=%s/Deus Ex/GameMod", dir);
+    char *mods[] = { "dxl-cli", "--import", game, mod, "--profile=gamemod", NULL };
+    CHECK_INT(dxl_cli_main(5, mods), 0);
+    dxl_profile_open(&p, &x, "gamemod", NULL);
+    CHECK_INT(dxl_profile_exists(&p), 1);
+    CHECK_STR(dxl_profile_get(&p, "Mod"), mod + strlen("--mod="));
+    sys = dxl_ini_load(p.system_ini, NULL);
+    CHECK(sys != NULL);
+    if (sys) CHECK(dxl_ini_get(sys, DXL_DXC_SETTINGS, DXL_DXC_STICK_SCALE) == NULL);
+    dxl_ini_free(sys);
+    dxl_profile_free(&p);
+
+    dxl_xdg_free(&x);
+    dxl_env_set("DXL_HOME", NULL);
+    dxl_fs_remove_tree(dir);
+}
+
+#ifndef _WIN32
+/* --import whose beginning fails still ends well: the profile is made, and
+ * the failure is a warning in launcher.log (first_run's, app/run.c), what a
+ * profile begins with being no reason to refuse the start. The beginning is
+ * made to fail by the process's limit on a file's size, set one byte under
+ * what the begun DeusEx.ini takes: the making's own write of it, shorter by
+ * the stick's lines, passes, and the beginning's does not. The game's ini is
+ * padded first, so that nothing else an import writes comes near the limit,
+ * the log least of all. */
+static void test_import_begin_fails(void) {
+    char dir[512], exe[600], from[700], game[700], home[600], ini[800];
+    snprintf(dir, sizeof dir, "%s/dxl-test-cli-beginfails-%ld", dxl_test_tmp(), dxl_os_pid());
+    dxl_fs_remove_tree(dir);
+    dxl_path_mkdirs(dir);
+    snprintf(exe, sizeof exe, "%s/setup_deus_ex_goty.exe", dir);
+    CHECK_INT(iw_deus_ex(exe, 1, NULL), 0);
+    snprintf(from, sizeof from, "--unpack=%s", exe);
+    snprintf(game, sizeof game, "--game=%s/Deus Ex", dir);
+    char *unpacked[] = { "dxl-cli", from, game, NULL };
+    CHECK_INT(dxl_cli_main(3, unpacked), 0);
+    snprintf(ini, sizeof ini, "%s/Deus Ex/System/DeusEx.ini", dir);
+    FILE *f = fopen(ini, "ab");
+    CHECK(f != NULL);
+    if (f) {
+        fputs("\r\n[DXL.TestPadding]\r\n", f);
+        for (int i = 0; i < 1000; i++)
+            fprintf(f, "Pad%04d=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\n", i);
+        fclose(f);
+    }
+    snprintf(home, sizeof home, "%s/home", dir);
+    dxl_env_set("DXL_HOME", home);
+
+    /* What the begun ini takes: a profile made and begun with no limit. The
+     * two profiles' names are of one length: a profile's name is in its
+     * ini's paths, and a shorter one's ini would pass under the limit. */
+    char *measured[] = { "dxl-cli", "--import", game, "--profile=nolimit", NULL };
+    CHECK_INT(dxl_cli_main(4, measured), 0);
+    dxl_xdg x;
+    dxl_xdg_open(&x, NULL);
+    dxl_profile p;
+    dxl_profile_open(&p, &x, "nolimit", NULL);
+    struct stat begun, user, logged;
+    memset(&begun, 0, sizeof begun);
+    CHECK_INT(stat(p.system_ini, &begun), 0);
+    CHECK_INT(stat(p.user_ini, &user), 0);
+    dxl_ini *sys = dxl_ini_load(p.system_ini, NULL);
+    CHECK(sys != NULL);
+    if (sys) CHECK_STR(dxl_ini_get(sys, DXL_DXC_SETTINGS, DXL_DXC_STICK_SCALE), DXL_DXC_STICK_BEGINS);
+    dxl_ini_free(sys);
+    dxl_profile_free(&p);
+    char *log = dxl_path_join(x.state, "launcher.log");
+    CHECK_INT(stat(log, &logged), 0);
+    /* The limit stops the begun ini alone: every other file is far under it. */
+    CHECK(begun.st_size > 60000);
+    CHECK(user.st_size * 4 < begun.st_size && logged.st_size * 4 < begun.st_size);
+
+    struct rlimit was, under;
+    CHECK_INT(getrlimit(RLIMIT_FSIZE, &was), 0);
+    under = was;
+    under.rlim_cur = (rlim_t)begun.st_size - 1;
+    void (*signalled)(int) = signal(SIGXFSZ, SIG_IGN);
+    CHECK_INT(setrlimit(RLIMIT_FSIZE, &under), 0);
+    char *limited[] = { "dxl-cli", "--import", game, "--profile=limited", NULL };
+    int rc = dxl_cli_main(4, limited);
+    CHECK_INT(setrlimit(RLIMIT_FSIZE, &was), 0);
+    signal(SIGXFSZ, signalled);
+    CHECK_INT(rc, 0);
+
+    /* Made, and as made: the beginning's write did not go through. */
+    dxl_profile_open(&p, &x, "limited", NULL);
+    CHECK_INT(dxl_profile_exists(&p), 1);
+    sys = dxl_ini_load(p.system_ini, NULL);
+    CHECK(sys != NULL);
+    if (sys) {
+        CHECK(dxl_ini_get(sys, DXL_DXC_SETTINGS, DXL_DXC_STICK_SCALE) == NULL);
+        CHECK_STR(dxl_ini_get(sys, "DXL.TestPadding", "Pad0999"),
+                  "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx");
+    }
+    dxl_ini_free(sys);
+    dxl_profile_free(&p);
+    char *said = slurp(log, NULL);
+    CHECK(said != NULL && strstr(said, "warning: how the profile begins: ") != NULL);
+    CHECK(said != NULL && strstr(said, "profile limited begun with DXController's right stick") == NULL);
+    free(said);
+    free(log);
+
+    dxl_xdg_free(&x);
+    dxl_env_set("DXL_HOME", NULL);
+    dxl_fs_remove_tree(dir);
+}
+#endif
+
 TEST_MAIN_BEGIN
     RUN(test_no_controls);
     RUN(test_unpack);
+    RUN(test_import_begins);
     RUN(test_server_text);
     RUN(test_log);
 #ifndef _WIN32
+    RUN(test_import_begin_fails);
     RUN(test_printed_as_it_answers);
     RUN(test_master_refusal);
 #endif

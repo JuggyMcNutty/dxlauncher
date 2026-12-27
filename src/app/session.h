@@ -92,7 +92,13 @@ char **dxl_session_audit_argv(const dxl_session *s, const char *game_root, const
 int  dxl_session_audit_run(char *const *argv, const atomic_int *stop, dxl_mod_natives *n);
 /* And how it begins, as the first run's quick setup has it: a graphics
  * preset, NULL for the engine's defaults as made, and a pad layout, NULL
- * for the controls as imported; its files written. */
+ * for the controls as imported; and, a profile of the game itself,
+ * DXController's right stick at the port's own speed where its DeusEx.ini
+ * names none (dxl_dxc_begin_stick); its inis written, and with a preset or
+ * a layout the engine's Settings.json, which one begun with neither does
+ * not get. A mod's profile with neither is left as made. The window's
+ * first run and the one with no window (app/run.c, first_run) both begin
+ * the profile they make. */
 int  dxl_session_begin_with(dxl_session *s, const dxl_preset *graphics, const dxl_pad_preset *layout,
                             dxl_err *err);
 

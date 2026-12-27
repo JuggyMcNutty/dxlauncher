@@ -41,6 +41,7 @@ dxl_test(test_keys)
 dxl_test(test_engine_sections)
 dxl_test(test_settings)
 dxl_test(test_padcurve)
+dxl_test(test_governors)
 dxl_test(test_padmap)
 target_link_libraries(test_padmap PRIVATE dxl_ui)
 dxl_test(test_shell_pick)
@@ -176,7 +177,7 @@ set(DXL_UI_GROUPS
     "multiplayer:test_multiplayer"
     "settings:test_settings_roundtrip,test_settings_kept,test_defaults_wait,test_graphics_then_home"
     "first:test_first_run,test_make_waits,test_unpack,test_unpack_given"
-    "play:test_recovery,test_play_refused,test_engine_and_game,test_continue"
+    "play:test_recovery,test_play_refused,test_engine_and_game,test_continue,test_governors_logged"
     "pages:test_profiles,test_mods,test_saves_page,test_shots_page")
 set(dxl_ui_all "")
 foreach(group IN LISTS DXL_UI_GROUPS)

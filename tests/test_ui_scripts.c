@@ -878,6 +878,37 @@ static void test_continue(void) {
     started_with("--url=?loadgame=3");
 }
 
+/* A game's start says in launcher.log how the system holds its clocks
+ * (platform/governors.h), from the sysfs DXL_SYSFS names, a stand-in's
+ * here: a player's log then names the firmware's power mode for the port,
+ * which a report of a slow game cannot (bugs.md LPORT.41). */
+static void test_governors_logged(void) {
+    CHECK_INT(fresh_home(), 0);
+    write_saves(1);
+    CHECK_INT(sh("s='%s/sys'; c=$s/devices/system/cpu; p=$c/cpufreq/policy0; g=$s/class/devfreq/ff400000.gpu; "
+                 "mkdir -p $p $g && echo 0-3 > $c/online && echo 0-3 > $c/present && "
+                 "echo ondemand > $p/scaling_governor && echo 1008000 > $p/scaling_cur_freq && "
+                 "echo 408000 > $p/scaling_min_freq && echo 1248000 > $p/scaling_max_freq && "
+                 "echo 1296000 > $p/cpuinfo_max_freq && echo simple_ondemand > $g/governor && "
+                 "echo 200000000 > $g/cur_freq && echo 200000000 > $g/min_freq && echo 520000000 > $g/max_freq",
+                 home), 0);
+    char env[900];
+    snprintf(env, sizeof env, "%s DXL_SYSFS='%s/sys'", STARTS_ON_SAVES, home);
+    CHECK_INT(launch_with("continue.script", "ready", env), 0);
+    script_ok();
+    char *log = read_home("state/dxlauncher/launcher.log");
+    char line[2048];
+    line_with(log, "] governors: ", 0, line, sizeof line);
+    CHECK(strstr(line, "] governors: cores 0-3; cpu0 ondemand 1008 MHz, 408-1248 of 1296; "
+                       "ff400000.gpu simple_ondemand 200 MHz, 200-520") != NULL);
+    /* Once, between the start's own line and the game's end. */
+    CHECK_INT(count(log, "] governors: "), 1);
+    const char *started = strstr(log, "starting the game:"), *said = strstr(log, "] governors: ");
+    const char *ended = strstr(log, "the game ended");
+    CHECK(started && said && ended && started < said && said < ended);
+    free(log);
+}
+
 /* The Saves page: a save loaded by its row; then deleted, for good. */
 static void test_saves_page(void) {
     CHECK_INT(fresh_home(), 0);
@@ -1040,6 +1071,16 @@ static void test_first_run(void) {
     first_run("first_run_defaults.script", looks, layout);
     CHECK_STR(looks, own_graphics());
     CHECK_STR(layout, "modern");
+    /* And DXController's right stick at the port's own speed, half the
+     * mod's (dxl_dxc_begin_stick; bugs.md LPORT.42). */
+    profile_files b;
+    open_files(&b);
+    CHECK(b.sys != NULL);
+    if (b.sys) CHECK_STR(value(b.sys, "DXController.ControllerSettings", "StickScaleRight"), "0.200000");
+    close_files(&b);
+    char *log = read_home("state/dxlauncher/launcher.log");
+    CHECK(strstr(log, "] profile default begun with DXController's right stick at 0.200000, half the mod's own") != NULL);
+    free(log);
 }
 
 /* GOG's installer of a stand-in game (tests/inno_writer.h, the stand-in
@@ -1132,7 +1173,7 @@ static const struct { const char *name; void (*fn)(void); } tests[] = {
     T(test_settings_roundtrip), T(test_settings_kept), T(test_recovery), T(test_remap_pad),
     T(test_padwizard_pad_only), T(test_pad_test), T(test_engine_and_game), T(test_play_refused),
     T(test_graphics_then_home), T(test_profiles), T(test_mods),
-    T(test_multiplayer), T(test_continue), T(test_saves_page), T(test_shots_page),
+    T(test_multiplayer), T(test_continue), T(test_governors_logged), T(test_saves_page), T(test_shots_page),
     T(test_first_run), T(test_make_waits), T(test_defaults_wait), T(test_unpack), T(test_unpack_given),
 #undef T
 };

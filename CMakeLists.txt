@@ -112,6 +112,7 @@ add_library(dxl_core STATIC
     src/platform/posix/instance.c
     src/platform/posix/wait.c
     src/platform/posix/os.c
+    src/platform/posix/governors.c
 )
 target_include_directories(dxl_core PUBLIC src)
 # SQLite for Lutris' games database (cmake/sqlite.cmake); the LZMA SDK's and

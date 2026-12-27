@@ -11,6 +11,7 @@
 #include "core/servers.h"
 #include "core/paths.h"
 #include "platform/fs.h"
+#include "platform/governors.h"
 #include "platform/net.h"
 #include "platform/os.h"
 #include "platform/process.h"
@@ -689,6 +690,12 @@ static int first_run(dxl_run *r, const dxl_run_ui *ui, atomic_int *stop) {
         stop_with(r, "cannot make the profile: %s", dxl_err_msg(&e));
         return DXL_RUN_EXIT_NOGAME;
     }
+    /* Begun with what every profile of the game begins with
+     * (dxl_session_begin_with), no preset and the controls as imported: the
+     * session's part of what the window's first run does (screens/firstrun.c,
+     * begun), whose choices for a display need the window. */
+    if (dxl_session_begin_with(&r->session, NULL, NULL, &e) != 0)
+        dxl_log("warning: how the profile begins: %s", dxl_err_msg(&e));
     return 0;
 }
 
@@ -1044,6 +1051,12 @@ static int play(dxl_run *r, const dxl_run_ui *ui, atomic_int *stop, const dxl_en
         char *line = shown_line(argv);
         dxl_log("starting the game: %s", line);
         free(line);
+        /* How the system holds the CPU's and the GPU's clocks as the game
+         * starts: a game slow on a handheld is often the firmware's power
+         * mode for it, which a player's report cannot name (bugs.md
+         * LPORT.41). DXL_SYSFS is the tests' stand-in for /sys. */
+        char held[600];
+        if (*dxl_governors_line(getenv("DXL_SYSFS"), held, sizeof held)) dxl_log("governors: %s", held);
     }
     dxl_play_request req = {
         .argv = argv,

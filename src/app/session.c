@@ -2,6 +2,7 @@
 #include "app/session.h"
 #include "platform/fs.h"
 #include "core/config.h"
+#include "core/dxcontroller.h"
 #include "core/engine_settings.h"
 #include "core/log.h"
 #include "core/paths.h"
@@ -162,7 +163,11 @@ int dxl_session_made_profile(dxl_session *s, const dxl_install *in, const dxl_mo
 
 int dxl_session_begin_with(dxl_session *s, const dxl_preset *graphics, const dxl_pad_preset *layout,
                            dxl_err *err) {
-    if (!graphics && !layout) return 0;
+    /* A profile of the game itself may play with DXController: a mod's
+     * plays the mod alone (dxl_dxc_able). */
+    const char *mod = dxl_profile_get(&s->profile, "Mod");
+    int game = !(mod && *mod);
+    if (!graphics && !layout && !game) return 0;
     dxl_config *c = dxl_config_open_files(s->install.system_dir ? s->install.system_dir : ".", DXL_GAME_PACKAGE,
                                           s->profile.system_ini, s->profile.user_ini);
     char *json = dxl_path_join(s->profile.engine_dir, "Settings.json");
@@ -173,18 +178,26 @@ int dxl_session_begin_with(dxl_session *s, const dxl_preset *graphics, const dxl
     st.user = dxl_config_user_ini(c);
     st.launcher = s->ini;
     st.profile = s->profile.ini;
-    st.engine = dxl_es_open(json, def);
+    /* The engine's settings opened only where a preset or a layout is
+     * taken: with neither, no Settings.json is written here, and a profile
+     * made with no window has none, the engine's own choices playing, the
+     * ini's renderer among them. */
+    st.engine = graphics || layout ? dxl_es_open(json, def) : NULL;
     if (graphics) dxl_preset_apply(&st, graphics);
     if (layout && st.user) dxl_bindings_apply(st.user, layout);
+    int stick = game && dxl_dxc_begin_stick(st.system);
     int rc = dxl_config_save(c, err);
     if (rc == 0 && st.engine && dxl_es_dirty(st.engine)) rc = dxl_es_save(st.engine, err);
     dxl_es_free(st.engine);
     dxl_config_free(c);
     free(json);
     free(def);
-    if (rc == 0)
+    if (rc == 0 && (graphics || layout))
         dxl_log("profile %s begun with %s graphics and %s", s->profile.id, graphics ? graphics->label : "the engine's",
                 layout ? layout->label : "the controls as imported");
+    if (rc == 0 && stick)
+        dxl_log("profile %s begun with DXController's right stick at %s, half the mod's own", s->profile.id,
+                DXL_DXC_STICK_BEGINS);
     return rc;
 }
 

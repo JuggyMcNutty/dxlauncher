@@ -4,6 +4,7 @@
 #include "app/run.h"
 #include "core/bindings.h"
 #include "core/config.h"
+#include "core/dxcontroller.h"
 #include "core/ini.h"
 #include "core/install.h"
 #include "core/patch.h"
@@ -300,6 +301,12 @@ static void test_headless_run(void) {
     dxl_profile p;
     dxl_profile_open(&p, &x, "default", NULL);
     CHECK_INT(dxl_profile_exists(&p), 1);
+    /* Begun too (dxl_session_begin_with): the game's own ini names no speed
+     * for DXController's right stick, the profile's the port's. */
+    dxl_ini *begun = dxl_ini_load(p.system_ini, NULL);
+    CHECK(begun != NULL);
+    if (begun) CHECK_STR(dxl_ini_get(begun, DXL_DXC_SETTINGS, DXL_DXC_STICK_SCALE), DXL_DXC_STICK_BEGINS);
+    dxl_ini_free(begun);
     char *sentinel = dxl_path_join(p.state_dir, "Running.ini");
     CHECK_INT(dxl_path_exists(sentinel), 0);
     dxl_lastrun last;

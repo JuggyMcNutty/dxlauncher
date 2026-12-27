@@ -68,6 +68,14 @@ the launcher's log is `$DXL_HOME/state/dxlauncher/launcher.log`, a game's output
 `last-run.log` ([where everything lives](../../docs/LAUNCHER.md#where-everything-lives)); the
 window's log page shows them.
 
+A game that is slow: `launcher.log` says when a profile began on another renderer than the
+package's Vulkan, and why (`renderer:`), the governors and clocks the firmware held the CPU,
+the GPU and the memory to as the game started (`governors:`,
+[the game and the launcher](../../docs/LAUNCHER.md#the-game-and-the-launcher)), and, after a
+game whose renderer did not start, that the software device drew in its place; `last-run.log`
+names the device that drew (`Vulkan device:`, `GLDrv:`, `Software device:`), and where Vulkan did
+not start, that the OpenGL ES one drew in its place.
+
 ### Tests
 
 `scripts/dx.sh test portmaster` builds the branch for the PC (`ports/linux-x86_64`) and runs its
@@ -144,6 +152,8 @@ shared files each edit touches are where a cherry-pick from linux-aarch64 may me
 | The port: the SDK's toolchain for both, SDL3 without what the devices cannot use | `ports/portmaster/*` | `CMakePresets.json` (the preset swapped); `ports/linux-aarch64/` removed (the host build's `ports/linux-x86_64` kept); `cmake/deps.cmake` (`DXL_PORT_SDL3_ARGS`); `cmake/deps.lock` (no SDL2: the engine's is the firmware's own) |
 | [The window and the pads](#the-window-and-the-pads), the firmware's SDL2's | `ports/portmaster/sdl3/` | `cmake/deps.cmake` (`DXL_PORT_SDL3_DRIVER`); `src/screens/window.c` (the firmware's `SDL_VIDEODRIVER` and `SDL_AUDIODRIVER` kept from SDL3); `THIRD-PARTY.md` |
 | A new profile on OpenGL ES where Vulkan would not do: none found, or a display drawn by KMSDRM | | `src/core/renderers.{c,h}` (`dxl_renderer_for_display`), `src/screens/{firstrun,settings}.c`; `tests/test_renderers.c` |
+| A new profile's right stick at half DXController's own speed ([DXController](../../docs/LAUNCHER.md#dxcontroller)) | | `src/core/dxcontroller.{c,h}` (`dxl_dxc_begin_stick`), `src/app/session.{c,h}`, `src/app/run.c` (the first run with no window); `tests/test_dxcontroller.c`, `tests/test_shell_make.c`, `tests/test_cli.c`, `tests/test_gamefiles.c`, `tests/test_ui_scripts.c` |
+| The CPU's, the GPU's and the memory's governors and clocks in `launcher.log` at a game's start ([the game and the launcher](../../docs/LAUNCHER.md#the-game-and-the-launcher)) | `src/platform/governors.h`, `src/platform/posix/governors.c`, `tests/test_governors.c` | `src/app/run.c`; `CMakeLists.txt`, `tests/CMakeLists.txt`, `tests/test_ui_scripts.c` |
 | [PortMaster's package](#the-package): its entry, `port.json`, `gameinfo.xml`, the players' README, the screenshot | `ports/portmaster/package/`, `tests/test_pmscript.c` | `tests/CMakeLists.txt` |
 | The big screen alone, the pad's hints from the first frame | | `src/screens/window.c` (no launcher size, no window size kept, no switch), `src/app/session.h` (no `[Window]`), `src/ui/kit.{c,h}` (no F11), `src/screens/{shell,settings}.c` and `shell.h` (no offer of it, no `dxl_shell_big`), `src/core/settings_table.c` (Big screen and the launcher's size gone), `tools/shots.c` (no offer's scene); `src/core/bigscreen.{c,h}` and `test_bigscreen` gone, with `--big-screen` (`src/main.c`, `src/app/run.{c,h}`, `tests/test_play.c`), the UI scripts' `big` (`src/screens/uiscript.{c,h}`), `CMakeLists.txt`, `tests/CMakeLists.txt`; the `big_screen*` UI scripts gone, with their checks and the environment they cleared in `tests/test_ui_scripts.c` |
 | No desktop: no app menu, `xdg-open` or folder dialog | | `src/platform/desktop.h`, `src/platform/posix/desktop.c`, `test_desktop` and the `.desktop.in` gone; `src/main.c`, `src/screens/{window,about,log,shots,mods,firstrun,shell}.c`, `shell.h`, `window.h`, `src/platform/process.h`, `src/platform/posix/process.c`, `src/ui/icon.{c,h}` (no `dxl_icon_save`), `CMakeLists.txt` |
@@ -258,8 +268,8 @@ says so, with the spruceOS app this branch began from: the same launcher and eng
 |---|---|---|---|---|---|---|
 | TrimUI Smart Pro | spruceOS 4.4.2, its PortMaster | Allwinner A133, PowerVR GE8300 | 1280x720 | fb0, by its `mali` driver | Vulkan, full screen, 853x480 scaled up | plays ([verified](#verified)) |
 | TrimUI Brick | spruceOS 4.2.0 | Allwinner A133, PowerVR GE8300 | 1024x768 | fb0 | Vulkan, full screen | starts and draws, with sound, the launcher whole on the panel; every map drawn under each of Graphics' presets, each at 30 frames a second or more with the defaults ([every map](#every-map-on-the-brick)); the layout for no sticks; not yet played by hand |
-| R36H (an R36S-class handheld) | dArkOS4Clone 20261126 (Debian 13), its PortMaster 2026.09.13 | Rockchip RK3326, Mali-G31 | 640x480 | KMSDRM | OpenGL ES 3.2, full screen, 640x480: its Vulkan made no surface there, and a new profile begins on OpenGL ES under KMSDRM | plays: the first run and Home with the pad, a new game drawn with sound, the pad moving and looking, its quit back to Home; save and load not run. Liberty Island's start at 24.6 frames a second ([measured](#the-r36h-on-opengl-es)). The game's UI runs past the screen's edges (WIN.65), the launcher's text is small (LUI.26) |
-| Anbernic RG40XX-H, a tester's | muOS 2601.1, its PortMaster | Allwinner H700, Mali-G31 | 640x480 | fb0, by its `mali` driver ([read](#muos-on-an-h700)) | not known: OpenGL ES where the launcher's probe finds it, the firmware having no Vulkan | plays, by the tester's run of 2026-12-26: the launcher's pages and the game, its buttons found easy to use; 8 to 15 frames a second by the tester's eye (LPORT.41), the right stick too quick for the tester (LPORT.42) |
+| R36H (an R36S-class handheld) | dArkOS4Clone 20261126 (Debian 13), its PortMaster 2026.09.13 | Rockchip RK3326, Mali-G31 | 640x480 | KMSDRM | OpenGL ES 3.2, full screen, 640x480: its Vulkan makes no surface there, so a new profile begins on OpenGL ES under KMSDRM, and the engine draws one on Vulkan by OpenGL ES ([verified](#verified)) | plays: the first run and Home with the pad, a new game drawn with sound, the pad moving and looking, its quit back to Home; save and load not run. Liberty Island's start at 19.6 frames a second ([measured](#the-r36h-on-opengl-es)). The game's UI runs past the screen's edges (WIN.65), the launcher's text is small (LUI.26) |
+| Anbernic RG40XX-H, a tester's | muOS 2601.1, its PortMaster | Allwinner H700, Mali-G31 | 640x480 | fb0, by its `mali` driver ([read](#muos-on-an-h700)) | not known: the firmware has no Vulkan, so a new profile begins on OpenGL ES where the launcher's probe finds it, and the engine draws one on Vulkan by OpenGL ES (read, not run there) | plays, by the tester's run of 2026-12-26: the launcher's pages and the game, its buttons found easy to use; 8 to 15 frames a second by the tester's eye (LPORT.41), the right stick too quick for the tester (LPORT.42) |
 
 ### The Smart Pro, as measured
 
@@ -301,7 +311,7 @@ that handheld, none of it measured there:
 |---|---|
 | SoC | Allwinner H616 (`sun50iw9`), Mali-G31; kernel 4.9.170, glibc 2.38 |
 | Display | `/dev/fb0`, 640x480 (1280x720 over HDMI), by libmali's EGL; its SDL2, 2.28.5, has the driver, `mali`, as the Smart Pro's is named, which gives any window the whole panel (`SDL_BLITTER_DISABLED=1`, set by muOS) |
-| GPU APIs | OpenGL ES; no Vulkan loader, so a new profile begins on OpenGL ES where the launcher's probe finds it; which renderer drew the tester's run is not known |
+| GPU APIs | OpenGL ES; no Vulkan loader, so a new profile begins on OpenGL ES where the launcher's probe finds it, and the engine draws one on Vulkan by its OpenGL ES device, where the tester's package's engine, DXEngine `b0943054`, drew it on the software renderer; which renderer drew the tester's run is not known |
 | Pad | `Deeplay-keys`, GUID `19000000010000000100000000010000`, two sticks that click, a hat; PortMaster gives its mapping |
 | Its buttons' numbers | its SDL2 counts the key codes upwards, the volume keys first (`b1`, `b2`): code 304 is `b3`, where SDL's own order has it `b0` |
 | Libraries | every library and symbol the launcher, `dxl-cli` and the engine ask for is in the image, SDL2's 37 for the launcher's driver among them; no SDL3 |
@@ -345,6 +355,8 @@ Ports list; then installed again from `DX-portmaster.zip` as a player installs i
 | The launcher's window and pad by the firmware's SDL2, on the Smart Pro and the R36H | `mali` on fb0 at 1280x720 and KMSDRM at 640x480: the first run's pages, Home, Saves and Recovery whole on the display, by the handheld's own pad's A, B, d-pad and left stick; the display and the pad let go for the game and taken back for Recovery after Select+Start; the game's own end and Quit both back to the firmware's menu; idle on Home, 19% of a core at 2.0 GHz on the Smart Pro and 15% at 0.6 GHz on the R36H, 8% of a core of each the music's |
 | The same over the package before, on the Smart Pro | a copy of the profile it had made: Home at once, Continue loading its latest save at Liberty Island on Vulkan, the game's end clean; while it runs the launcher takes no CPU and 18 MB |
 | `scripts/dx.sh deploy` | sends only the changed files, keeps the previous copies; every file's checksum matches |
+| A profile on Vulkan, on the R36H, where the engine's Vulkan makes no surface | the engine started as the launcher starts it, on a scratch copy of the profile set to Vulkan, the pad not read. The package's, DXEngine `b0943054`: `The Vulkan device did not start (Could not create vulkan renderer: Could not create vulkan surface): the software device draws in its place`, on four threads, 77 s of the CPU in a run's first 30. The engine with the render devices' chain: `... the GL ES device is tried in its place`, `GLDrv: Mali-G31`, `The GL ES device draws in the Vulkan device's place`; its frame at 30 s 0.4 % from an OpenGL ES profile's (RMSE), 39 s of the CPU as that profile's, its window 0.07 s later (4.51 s into the start where 4.44), and 19.6 frames a second as that profile's ([measured](#the-r36h-on-opengl-es)). Not yet through the launcher there, nor on a firmware with no Vulkan loader |
+| `launcher.log`'s governors, on the R36H | the line's function alone, built for the handheld and run on its sysfs: `cores 0-3; cpu0 performance 816 MHz, 408-816 of 1296; ff400000.gpu performance 520 MHz, 200-520 of 520; dmc performance 666 MHz, 194-666 of 666`, each value its file's; not yet by the launcher at a game's start there |
 
 The launcher's window and pad by the firmware's SDL2 are yet to be run on the Brick, whose
 launcher drew by a driver of its own for fb0 in the runs above.
@@ -448,34 +460,39 @@ run passes 60.2 with VSync off, the presents keeping to the panel's 60 Hz yet te
 ### The R36H on OpenGL ES
 
 Liberty Island's start on the R36H (RK3326, four Cortex-A35 at 1,248 MHz; a Mali-G31, the
-RG40XX-H's GPU), 2026-12-26: DXEngine `b0943054` with the profiling hooks, OpenGL ES by KMSDRM
-at 640x480, under the profile it had and four sets written into it; VSync and anti-aliasing
-off; 60 s a run, its loading in it, the player turning on the spot (3000); frames a second, the
+RG40XX-H's GPU), 2026-12-26: DXEngine `b0943054` with the render devices' chain and the
+profiling hooks, OpenGL ES by KMSDRM at 640x480, under the profile it had and four sets written
+from it; VSync and anti-aliasing off; the pad not read, nobody being at the sticks; 60 s a run,
+its loading in it, the player turning on the spot (3000); frames a second, the
 median of each run's windows of 60 frames past its first two, and in brackets the frame in
 milliseconds: its tick, its render and, of the render, the buffers' swap, where the GL driver
 waits for the GPU. Each under the governors dArkOS's EmulationStation gives a port unless the
 player chooses others, `performance` for the CPU, the GPU and the memory (1,248, 520 and 666
 MHz; `sudo perfmax performance`, read from its process as it started the port), and under
-`ondemand`, where the CPU kept its top clock, the GPU ran at 200 or 300 MHz and the memory
-mostly at 328 or 450.
+`ondemand`, where the CPU kept its top clock, the GPU ran at 200 or 300 MHz for the most part
+and the memory at 450, at 328 under the software renderer.
 
 | Set | `performance`, the default | `ondemand` |
 |---|---|---|
-| The profile: as in 2000, the render scale 1 | 24.6 (40.6: 9.7, 29.9, 10.5) | 17.6 (56.7: 12.0, 42.9, 18.0) |
-| Performance: no detail textures or volumetric lighting, the render scale 0.75 | 26.7 (37.5: 9.6, 26.8, 7.7) | 16.8 (59.7: 12.6, 45.8, 18.9) |
-| The render scale 0.667, 427x320 | 27.4 (36.5: 9.7, 25.7, 7.0) | 18.7 (53.4: 11.9, 39.0, 16.6) |
-| The render scale 0.5, 320x240 | 28.8 (34.8: 9.7, 23.9, 5.6) | 20.5 (48.8: 11.4, 35.8, 13.3) |
-| The software renderer, 640x480 | 8.7 (114.6: 10.5, 103.0) | 8.0 (125.3: 13.1, 110.4) |
+| The profile: as in 2000, the render scale 1 | 19.6 (51.0: 11.2, 39.3, 7.2) | 15.5 (64.4: 12.7, 50.3, 11.7) |
+| Performance: no detail textures or volumetric lighting, the render scale 0.75 | 20.3 (49.2: 11.1, 37.8, 6.0) | 15.1 (66.5: 13.1, 52.3, 13.4) |
+| The render scale 0.667, 427x320 | 20.5 (48.8: 11.3, 37.0, 5.7) | 15.3 (65.2: 13.2, 51.0, 12.8) |
+| The render scale 0.5, 320x240 | 20.9 (47.8: 11.1, 35.8, 5.0) | 16.0 (62.3: 13.0, 48.4, 11.2) |
+| The software renderer, 640x480 | 8.1 (123.2: 12.0, 110.5) | 7.0 (141.9: 16.4, 124.4) |
 
-No set reaches 30 there: the engine's thread holds the island, one of the game's slowest maps
-([every map on the Brick](#every-map-on-the-brick)), its tick and the render's own work some 28
-of the 34.8 ms left at a quarter of the pixels. On demand the lighter sets gain little or
-nothing, the GPU's governor lowering its clock as its load falls: 200 MHz through Performance's
-run, where the profile's ran mostly at 300. So no default changes: a new profile there begins as
-measured, OpenGL ES at a render scale of 1. EmulationStation was stopped for each run and
-started again, `tools/profile-map.sh` played each set; the logs, the clocks sampled each second
-and the scripts that ran them are `build/portmaster/profile/r36h-20261226/` on the development
-machine.
+No set reaches 30 there, nor comes near it: the engine's thread holds the island, one of the
+game's slowest maps ([every map on the Brick](#every-map-on-the-brick)), its tick and the
+render's own work some 42 of the 47.8 ms left at a quarter of the pixels, which gain 1.3 frames
+a second. On demand the lighter sets gain little or nothing, the GPU's governor lowering its
+clock as its load falls: 200 MHz through Performance's run, where the profile's ran at 300 or
+more for most of its own. So no default changes: a new profile there begins as measured, OpenGL
+ES at a render scale of 1. A profile on Vulkan measures as that one, 19.6 (51.1: 11.2, 39.2),
+the engine's OpenGL ES device drawing in its Vulkan's place ([verified](#verified)), where the
+software renderer, which drew it before, measures 8.1 as a profile of its own. EmulationStation
+was stopped for each run and started again; each set's files went into a scratch copy of the
+profile, the engine a hooks build beside it, away from the install; the logs, the clocks sampled
+each second, a shot of each run and the scripts that ran them are
+`build/portmaster/profile/r36h-20261226-padoff/` on the development machine.
 
 ### Where a frame goes
 
@@ -561,7 +578,12 @@ anti-aliasing, render scale) before taking a run as native (one at 0.6666667 is 
 whatever its label). For another renderer or resolution, set it there for the run and put the
 owner's value back after. It leaves the CPU as it finds it, the log's `cpu:` line saying what
 the run had: over SSH that is the spruceOS menu's power-save, two cores, not the Ports' mode a
-game started from the list gets. For a run as the game plays, pause the menu (`kill -STOP`
+game started from the list gets. It reads the pad as the profile has it, and sticks that rest
+off their middle walk the player and turn the view: look at a run's shot (`SHOT`) before
+reading its numbers, or switch the pad off for the run (`"Enabled": false` in the
+`Settings.json`'s `Gamepad`). The R36H's read pinned at a corner on 2026-12-26, and Liberty
+Island's start measured 24.6 frames a second with the view up at the sky where it gives 19.6
+([the R36H on OpenGL ES](#the-r36h-on-opengl-es)). For a run as the game plays, pause the menu (`kill -STOP`
 `principal.sh` and `MainUI`, which put power-save back) and set the four cores, the governor
 and the clock as the Ports' mode does, then put both back.
 

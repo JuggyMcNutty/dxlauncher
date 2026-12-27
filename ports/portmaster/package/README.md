@@ -59,8 +59,8 @@ DXLauncher's own layouts in Settings, Controls):
 | D-pad | Belt slots 1 to 4 |
 
 How fast the right stick turns the view is DXController's setting, in the game: Settings,
-Controller, which has each stick's dead zone too. The game's Mouse Sensitivity is the mouse's
-alone.
+Controller, which has each stick's dead zone too. A new profile begins at half the mod's own
+speed, 0.2 where the mod has 0.4. The game's Mouse Sensitivity is the mouse's alone.
 
 On a device with one stick or none, such as the TrimUI Brick, L2 is a shift and the d-pad
 moves and turns. A tap of the d-pad turns the view a little, a hold faster.

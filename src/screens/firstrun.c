@@ -516,7 +516,7 @@ static void begun(dxl_shell *s, const dxl_import *made) {
     const dxl_preset *looks_with = s->begin_graphics > 0 ? dxl_preset_at((size_t)s->begin_graphics - 1) : NULL;
     const dxl_pad_preset *layout = pad && s->begin_layout > 0 ? dxl_pad_preset_at((size_t)s->begin_layout - 1) : NULL;
     if (dxl_session_begin_with(&s->run->session, looks_with, layout, &e) != 0)
-        dxl_log("warning: the profile's graphics and layout: %s", dxl_err_msg(&e));
+        dxl_log("warning: how the profile begins: %s", dxl_err_msg(&e));
     int software = begin_on_software(s);
     if (!software) begin_on_display(s);
     if (!looks_with) begin_render_scale(s);

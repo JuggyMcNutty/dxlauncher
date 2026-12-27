@@ -775,8 +775,14 @@ where it finds none begins on Software. One made where it finds OpenGL ES
 begins on that where Vulkan would not do (`dxl_renderer_for_display`): where it
 finds no Vulkan (muOS on the H700 handhelds has none), and where the firmware's
 SDL2 draws by KMSDRM (ArkOS, dArkOS, AmberELEC), on which the engine's Vulkan
-made no surface on the R36H's Mali-G31 and the software renderer drew in its
-place. A profile's renderer that does not
+makes no surface on the R36H's Mali-G31. A profile on Vulkan where it does
+not start -- one made before, or where the probe gave no answer -- is drawn
+by the engine's OpenGL ES device in its place, and by the software renderer
+only where that does not start either
+([which device draws](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/ENGINE.md#rendering)):
+on the R36H the picture and the frame rate of a profile on OpenGL ES, its
+start under a tenth of a second longer (the port's README, Verified). A
+profile's renderer that does not
 run here shows as it is, "(not on this machine)" after it. The row is
 `Settings.json`'s
 `Type`, written only as a renderer is chosen; where none is, it shows the
@@ -1017,6 +1023,22 @@ under it, no room) turns it off for that start, said in `launcher.log` and
 on the Controller page, as `[Profile]` `DXControllerProblem` keeps it until
 a start that makes it.
 
+**The right stick** of a new profile of the game begins at half the mod's
+own speed: `StickScaleRight=0.200000` in its `DeusEx.ini`'s
+`[DXController.ControllerSettings]`, written as the profile is made, by the
+first run's pages or with no window (`dxl-cli --import`), where the game's
+own ini names no number for it that the engine reads (`dxl_dxc_begin_stick`;
+`launcher.log` says so). The mod's is 0.4, at which the stick held at its end turns the view
+five and a half times round a second
+([the pad](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/NATIVES.md#the-pad)),
+and DXEngine turns it half as fast at 0.2, measured (bugs.md LPORT.42): a
+handheld's sticks are short and its frames few, and a tester's first word of
+the right stick was that it turns too fast to aim, at the mod's speed if
+DXController played that run, which is not known. The engine's pad reads the
+key there in the mod's mode, and the game's Settings, Controller shows and
+changes it. A profile made before has the mod's, or the player's; a mod's
+profile, which plays without the mod, none.
+
 **On the Smart Pro** its sticks do not click, so the two controls the mod
 gives the stick clicks -- crouch, and dropping an item in the inventory --
 have none; the page's help line says so. A device with fewer sticks has
@@ -1119,6 +1141,24 @@ The launcher waits on the line and its own socket, waking once a second
 besides. Stopped (SIGINT, SIGTERM, SIGHUP), it passes SIGTERM on, and
 SIGKILL 5 s later to an engine still running: DXEngine quits on
 SIGTERM at its next frame, so only a stuck one is killed.
+
+As a game starts, `launcher.log` says how the system holds its clocks
+(`governors:`, read from sysfs by `src/platform/posix/governors.c`;
+`DXL_SYSFS` names a stand-in of it, the tests'): the
+cores online, of those there when some are off; the cpufreq policies by
+their first cores, each with its governor, its clock, the range the governor
+may use and the CPU's top; then the devfreq devices, the GPU's first, the
+same; of each the first four, the rest counted. A firmware's
+power mode for a port is in it by the governor's name (dArkOS) or by the
+range alone (muOS's scripts, as read, hold the GPU's floor at its top),
+which a player's report of a slow game cannot name (bugs.md LPORT.41). The
+clocks are read before the engine is started, so under a governor on demand
+they are an idle system's: its name and its range are what tell. The
+R36H's files as a port plays there:
+
+```
+governors: cores 0-3; cpu0 performance 1248 MHz, 408-1248 of 1296; ff400000.gpu performance 520 MHz, 200-520 of 520; dmc performance 666 MHz, 194-666 of 666
+```
 
 ## Recovery
 
@@ -1227,7 +1267,11 @@ sentinel, the state folder, every launcher's mark of running, and each
 client's channel of its own, a line going to the newest;
 `test_renderers` the renderers the probe and
 the engine's build offer, the probe's answer through its ini and back, and
-the PowerVR's anti-aliasing lock; `test_xdg`
+the PowerVR's anti-aliasing lock; `test_governors` the line of a
+game's start that names the system's governors and clocks, from stand-ins
+of sysfs: the R36H's files, cores switched off, a kernel with no policy
+folders, clusters, limits a kernel leaves unset, more policies or devices
+than it says, and none; `test_xdg`
 the XDG folders, the spec's defaults where none is set. `test_settings`
 takes the registry's rows through each codec, both generations of the system
 ini, the next run's words, `Settings.json` and the renderer where it names
@@ -1248,7 +1292,8 @@ stand-in engine, a mod lacking some made no profile, each asked once for an
 engine and a game, an engine that fails, answers in part or lacks the
 feature marking nothing, and the window's worker handed the engine's words;
 `test_shell_make` the worker's
-import handed to Your profile, made, cancelled and failed;
+import handed to Your profile, made, cancelled and failed, and the profile
+begun with the right stick's speed in its ini, a mod's without;
 `test_shell_unpack` Another folder... taking the game into an empty folder
 or into a `Deus Ex` in a full one, the installer in `--game`'s folder
 unpacked there and no other, and Back to the page that offered it;
@@ -1286,7 +1331,10 @@ natives read;
 against the original's own; `test_servers` a server's answer, the sort, the
 filters (on this network among them), the join URL and the favourites;
 `test_cli` `dxl-cli`'s look, each server printed as it answers, and others'
-text, there and in the log, with no control character a terminal acts on;
+text, there and in the log, with no control character a terminal acts on,
+and a profile `--import` makes: begun with the right stick's half and no
+`Settings.json`, and made all the same where its beginning fails, a warning
+in the log;
 `test_browser` a look at a master and servers of its own on this machine,
 one of them silent, one losing a packet of its first answer, and at beacons
 of its own (`DXL_LAN`): the game's, its server asked and handed over as LAN,
@@ -1315,7 +1363,8 @@ file refused, a write that fails leaving what was there or nothing) and its star
 scratch profile (every key set, a second start changing nothing, every key put back, a
 multiplayer start, a start cut short, an app moved, each reason it cannot be on, a patched
 file that cannot be made, the pad's mode only after the inis' save, a binding the game wrote
-said as it is dropped); `test_gamefiles`, on a real install in `gamefiles/`, applies
+said as it is dropped) and the right stick's beginning (written where the
+ini names none, a player's kept); `test_gamefiles`, on a real install in `gamefiles/`, applies
 DXController's patch to its `DeusEx.u` where that is the stock one, reads every asset the
 window takes from it -- the menu themes, the art, the menu sounds, the title
 music (`test_gamefiles_saves` its saves' infos and snapshots, skipped where
@@ -1403,7 +1452,8 @@ from there, its Done, not Play, which that Graphics alone has, and
 makes a profile, duplicates one, renames and deletes the copy, and uses the
 first again; `mods` makes a made-up mod's profile from Mods, and finds its
 paths, its settings and its save in it; `continue` starts the game on the
-latest save from Home, `saves_load` on a save from Saves, `saves_delete`
+latest save from Home, and once more for the governors' line of its start in
+`launcher.log`, read from a stand-in of sysfs, `saves_load` on a save from Saves, `saves_delete`
 deletes one, of the saves the test writes alone, none of the install's, and
 `shots` shows a shot whole and deletes it, each finding the
 save's URL on the engine's command line or what was deleted gone;
@@ -1418,7 +1468,8 @@ asks
 for a password, the engine's and not the log's, each finding it in the
 engine's `--url`; `first_run` and `first_run_defaults` make a profile from
 nothing, a controller connected, with Your profile's choices made and as
-they come, and `make_waits` with Make the profile pressed before the GPU's
+they come, DXController's right stick at the port's speed in its ini,
+and `make_waits` with Make the profile pressed before the GPU's
 probe answered, then Back, which leaves the press behind: one profile
 made, as it comes, the game's own buttons with no controller connected;
 `unpack` finds GOG's installer of a stand-in game in `~/Downloads`, unpacks
@@ -1475,10 +1526,15 @@ The package's, open in Port Ex Machina's
   on gives a whole picture, the game then held to 30 or 20 frames a second.
 - **LPORT.41**: on a tester's RG40XX-H under muOS the game runs at 8 to 15 frames a second by
   the tester's eye; which renderer drew there, and at what clocks, is not known. The R36H, the
-  same GPU, draws Liberty Island's start at 24.6 on OpenGL ES, 17.6 with its governors on
-  demand, 8.7 on the software renderer, and no setting brings it to 30.
-- **LPORT.42**: on that handheld the right stick turns the view too fast for the tester; its
-  speed is DXController's, in the game's Settings, Controller, the mod's default as it comes.
+  same GPU, draws Liberty Island's start at 19.6 on OpenGL ES, 15.5 with its governors on
+  demand, 8.1 and 7.0 on the software renderer, and no setting brings it to 30. A profile on
+  Vulkan there, which the engine drew on the software renderer, it draws on OpenGL ES now
+  (above), and `launcher.log` names the governors and the clocks at a game's start, for the
+  tester's next run.
+- **LPORT.42**: on that handheld the right stick turned the view too fast for the tester: at
+  the mod's own speed if DXController played that run, which is not known. A new profile
+  begins at half the mod's, and the game's Settings, Controller changes it. Not yet judged by
+  the tester, nor at 30 frames a second.
 - **LUI.26**: on a 640x480 panel (the R36H's) the big screen's pages, laid out in 960x640
   units, draw at two thirds of a pixel a unit, their text small; drawing them bigger wants
   the pages reflowed for 640x480.

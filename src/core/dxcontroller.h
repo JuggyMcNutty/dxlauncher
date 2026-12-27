@@ -108,4 +108,24 @@ const char *dxl_dxc_stickless_binding(int sticks, size_t i);
 #define DXL_DXC_STICKS_ENV "DXL_PAD_STICKS"
 int dxl_dxc_sticks(void);
 
+/* The mod's settings, in the profile's DeusEx.ini as its config class and
+ * the engine's pad in its mode keep them; and of them the right stick's
+ * sensitivity, by which the stick's look is scaled (0.1 to 1; the mod's
+ * own 0.4, at which the stick held at its end turns the view five and a
+ * half times round a second: DXEngine's NATIVES.md, The pad). A profile
+ * here begins with half that, which DXEngine turns half as fast, measured
+ * (bugs.md LPORT.42): a handheld's sticks are short and its frames few, and
+ * a tester's first word of the right stick was that it turns too fast to
+ * aim (whether the mod played that run is not known). */
+#define DXL_DXC_SETTINGS     "DXController.ControllerSettings"
+#define DXL_DXC_STICK_SCALE  "StickScaleRight"
+#define DXL_DXC_STICK_BEGINS "0.200000"
+
+/* A profile begun: the right stick's sensitivity written into its
+ * DeusEx.ini, system, where that names no number the engine reads (no
+ * value, blanks, words, one too large to be finite) -- a number the game's
+ * own ini brought is the player's, and kept as written. 1 when written,
+ * else 0. */
+int dxl_dxc_begin_stick(dxl_ini *system);
+
 #endif

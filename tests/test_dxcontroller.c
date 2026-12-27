@@ -15,6 +15,8 @@
 #include "core/profile.h"
 #include "core/sha1.h"
 
+#include <locale.h>
+#include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <sys/stat.h>
@@ -648,6 +650,114 @@ static void test_sticks_env(void) {
     unsetenv(DXL_DXC_STICKS_ENV);
 }
 
+/* A profile begins with the mod's right stick at half the mod's own speed
+ * (bugs.md LPORT.42), written into its DeusEx.ini where that names none: the
+ * engine's pad reads it there in the mod's mode, within 0.1 to 1, and the
+ * mod's Settings, Controller shows and changes it. One the game's own ini
+ * brought, a player's, is kept; the section's other keys are not touched. */
+static void test_stick_begins(void) {
+    CHECK(fabs(atof(DXL_DXC_STICK_BEGINS) - 0.4 / 2) < 1e-9);
+    static const char own[] = "[Core.System]\r\nSavePath=..\\Save\r\n";
+    dxl_ini *sys = dxl_ini_parse(own, sizeof own - 1);
+    CHECK_INT(dxl_dxc_begin_stick(sys), 1);
+    CHECK_STR(dxl_ini_get(sys, DXL_DXC_SETTINGS, DXL_DXC_STICK_SCALE), DXL_DXC_STICK_BEGINS);
+    CHECK_STR(dxl_ini_get(sys, "DXController.ControllerSettings", "StickScaleRight"), "0.200000");
+    CHECK_INT((int)dxl_ini_pairs(sys, DXL_DXC_SETTINGS, NULL, NULL, 0), 1);
+    CHECK_INT(dxl_dxc_begin_stick(sys), 0);   /* again: as it is */
+    CHECK_STR(dxl_ini_get(sys, "Core.System", "SavePath"), "..\\Save");
+    dxl_ini_free(sys);
+
+    static const char theirs[] = "[DXController.ControllerSettings]\r\nStickDeadzoneRight=5000\r\n"
+                                 "StickScaleRight=0.650000\r\n";
+    sys = dxl_ini_parse(theirs, sizeof theirs - 1);
+    CHECK_INT(dxl_dxc_begin_stick(sys), 0);
+    CHECK_STR(dxl_ini_get(sys, DXL_DXC_SETTINGS, DXL_DXC_STICK_SCALE), "0.650000");
+    CHECK_STR(dxl_ini_get(sys, DXL_DXC_SETTINGS, "StickDeadzoneRight"), "5000");
+    dxl_ini_free(sys);
+
+    /* The section there without it, as an edit by hand leaves one: ours
+     * beside what it holds. */
+    static const char part[] = "[DXController.ControllerSettings]\r\nStickDeadzoneRight=5000\r\n";
+    sys = dxl_ini_parse(part, sizeof part - 1);
+    CHECK_INT(dxl_dxc_begin_stick(sys), 1);
+    CHECK_STR(dxl_ini_get(sys, DXL_DXC_SETTINGS, DXL_DXC_STICK_SCALE), "0.200000");
+    CHECK_STR(dxl_ini_get(sys, DXL_DXC_SETTINGS, "StickDeadzoneRight"), "5000");
+    dxl_ini_free(sys);
+
+    /* The key there with no number the engine reads -- no value, blanks
+     * alone, words, a number too large -- names none: the engine's reader
+     * (DXEngine's DXControllerPad.cpp, SettingsReader::Float: strtod, and
+     * finite) keeps the mod's own for it, so ours is written. */
+    static const char empty[] = "[DXController.ControllerSettings]\r\nStickScaleRight=\r\n";
+    sys = dxl_ini_parse(empty, sizeof empty - 1);
+    CHECK_INT(dxl_dxc_begin_stick(sys), 1);
+    CHECK_STR(dxl_ini_get(sys, DXL_DXC_SETTINGS, DXL_DXC_STICK_SCALE), "0.200000");
+    dxl_ini_free(sys);
+    static const char blank[] = "[DXController.ControllerSettings]\r\nStickScaleRight= \t \r\n";
+    sys = dxl_ini_parse(blank, sizeof blank - 1);
+    CHECK_STR(dxl_ini_get(sys, DXL_DXC_SETTINGS, DXL_DXC_STICK_SCALE), " \t ");   /* as the file has it */
+    CHECK_INT(dxl_dxc_begin_stick(sys), 1);
+    CHECK_STR(dxl_ini_get(sys, DXL_DXC_SETTINGS, DXL_DXC_STICK_SCALE), "0.200000");
+    dxl_ini_free(sys);
+    static const char *const unread[] = { "fast", "-", ".", "nan", "inf", "-infinity", "1e999" };
+    for (size_t i = 0; i < sizeof unread / sizeof *unread; i++) {
+        sys = dxl_ini_parse(empty, sizeof empty - 1);
+        dxl_ini_set(sys, DXL_DXC_SETTINGS, DXL_DXC_STICK_SCALE, unread[i]);
+        if (dxl_dxc_begin_stick(sys) != 1) fprintf(stderr, "  kept, though the engine reads no number from it: \"%s\"\n", unread[i]);
+        CHECK_STR(dxl_ini_get(sys, DXL_DXC_SETTINGS, DXL_DXC_STICK_SCALE), "0.200000");
+        dxl_ini_free(sys);
+    }
+
+    /* A number the engine reads is the player's, and kept as written: one
+     * past the mod's menu's range, which the engine holds within 0.1 to 1
+     * as it reads it; one with blanks round it, or with words after it,
+     * which the reader passes over as strtod does. */
+    static const char *const read[] = { "2.500000", "0", " 0.3 ", "\t.5", "0.3 or so", "1e-3", "-1" };
+    for (size_t i = 0; i < sizeof read / sizeof *read; i++) {
+        sys = dxl_ini_parse(empty, sizeof empty - 1);
+        dxl_ini_set(sys, DXL_DXC_SETTINGS, DXL_DXC_STICK_SCALE, read[i]);
+        if (dxl_dxc_begin_stick(sys) != 0) fprintf(stderr, "  written over, though the engine reads a number from it: \"%s\"\n", read[i]);
+        CHECK_STR(dxl_ini_get(sys, DXL_DXC_SETTINGS, DXL_DXC_STICK_SCALE), read[i]);
+        dxl_ini_free(sys);
+    }
+    CHECK_INT(dxl_dxc_begin_stick(NULL), 0);
+}
+
+/* Under a locale whose decimal point is a comma, as a library in the
+ * process may set one: the stick's number is read as the engine reads it,
+ * in the C locale the engine sets for itself (DXEngine's GameApp.cpp), '.'
+ * its point whatever the process's. A player's ".5" is kept; ",5", no
+ * number to the engine, is written over. A machine with no such locale
+ * passes this over and says so in its output, as test_engine_sections.c's
+ * test_decimal_comma passes its own over: a skipped part (test.h) would end
+ * the whole program a skip, which a run refuses for a test it does not name
+ * (the workspace's scripts/ci.sh skips). */
+static void test_stick_begins_decimal_comma(void) {
+    if (!setlocale(LC_NUMERIC, "de_DE.UTF-8") && !setlocale(LC_NUMERIC, "de_DE.utf8") &&
+        !setlocale(LC_NUMERIC, "fr_FR.UTF-8")) {
+        printf("  passed over in %s: no locale with a decimal comma is installed\n", dxl_test_current);
+        return;
+    }
+    CHECK_STR(localeconv()->decimal_point, ",");
+    static const char empty[] = "[DXController.ControllerSettings]\r\nStickScaleRight=\r\n";
+    static const char *const read[] = { ".5", "-.5", "+.5", " .5" };
+    for (size_t i = 0; i < sizeof read / sizeof *read; i++) {
+        dxl_ini *sys = dxl_ini_parse(empty, sizeof empty - 1);
+        dxl_ini_set(sys, DXL_DXC_SETTINGS, DXL_DXC_STICK_SCALE, read[i]);
+        if (dxl_dxc_begin_stick(sys) != 0)
+            fprintf(stderr, "  written over under a decimal comma, though the engine reads a number from it: \"%s\"\n", read[i]);
+        CHECK_STR(dxl_ini_get(sys, DXL_DXC_SETTINGS, DXL_DXC_STICK_SCALE), read[i]);
+        dxl_ini_free(sys);
+    }
+    dxl_ini *sys = dxl_ini_parse(empty, sizeof empty - 1);
+    dxl_ini_set(sys, DXL_DXC_SETTINGS, DXL_DXC_STICK_SCALE, ",5");
+    if (dxl_dxc_begin_stick(sys) != 1)
+        fprintf(stderr, "  kept under a decimal comma, though the engine reads no number from it: \",5\"\n");
+    CHECK_STR(dxl_ini_get(sys, DXL_DXC_SETTINGS, DXL_DXC_STICK_SCALE), "0.200000");
+    dxl_ini_free(sys);
+    setlocale(LC_NUMERIC, "C");
+}
+
 static int pairs(world *x, const char *section) {
     dxl_ini *sys = dxl_ini_load(x->profile.system_ini, NULL);
     int n = (int)dxl_ini_pairs(sys, section, NULL, NULL, 0);
@@ -1005,6 +1115,8 @@ TEST_MAIN_BEGIN
     RUN(test_multiplayer);
     RUN(test_multiplayer_layout);
     RUN(test_sticks_env);
+    RUN(test_stick_begins);
+    RUN(test_stick_begins_decimal_comma);
     RUN(test_stickless);
     RUN(test_stickless_players_own);
     RUN(test_cut_short);
