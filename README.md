@@ -168,8 +168,9 @@ folders and opens the settings one
   display's work area.
 - **Graphics drivers.** Vulkan and OpenGL come with the GPU's driver. The launcher checks which
   of them run here, and Settings' Graphics page offers those alone; with neither, a new profile
-  begins on Software, which draws on the CPU. A renderer that does not start gives way to
-  Software for that run, and Home says so. There is no Direct3D renderer: the engine's D3D11
+  begins on Software, which draws on the CPU. Vulkan that does not start gives way to OpenGL
+  for that run, and a renderer with no other to try to Software, which Home says. There is no
+  Direct3D renderer: the engine's D3D11
   device is built but not offered until it draws as the Vulkan one does
   ([for advanced users](https://github.com/JuggyMcNutty/DXEngine/blob/main/README.md#for-advanced-users)).
 - **Two GPUs.** On a laptop with an integrated and a discrete GPU, Vulkan takes the discrete one,
