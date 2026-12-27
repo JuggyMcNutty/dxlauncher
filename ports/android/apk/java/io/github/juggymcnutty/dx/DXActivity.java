@@ -28,9 +28,9 @@ import org.libsdl.app.SDLActivity;
  * - "mode" capture: a short run of words ("--version", "--audit-natives=",
  *   or the launcher's GPU probe, libdxlcli.so's main, by "--probe"), no
  *   window of its own kept;
- * - HOME, XDG_CONFIG_HOME and XDG_DATA_HOME the app's files folder, where
- *   the engine keeps its own (config/DXEngine) and looks for DXEngine.pk3
- *   (share/dxengine);
+ * - HOME the app's files folder, XDG_CONFIG_HOME its "config" and
+ *   XDG_DATA_HOME its "share", where the engine keeps its own
+ *   (config/DXEngine) and looks for DXEngine.pk3 (share/dxengine);
  * - DXEngine.pk3 copied there from the APK's assets at the first start and
  *   at each new install of the app;
  * - Settings.json, where the engine has none, from the APK's

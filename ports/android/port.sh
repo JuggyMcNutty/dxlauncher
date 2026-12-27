@@ -15,9 +15,9 @@ PORT_ENGINE_FILES="libmain.so DXEngine.pk3"
 # whatever port Wireless debugging has (README.md, Build and run), or an
 # address:port.
 DEVICE=${DEVICE:-adb-MQ66142509142584-k4taB7._adb-tls-connect._tcp}
-# The app's id, permanent, as its release key is (phase 3's; a debug key's
-# until then). The engine-alone app's, io.github.juggymcnutty.dx.engine, is
-# gone with the launcher.
+# The app's id, permanent, as its release key is (CI signs with that one; a
+# build here signs with a debug key). The engine-alone app's,
+# io.github.juggymcnutty.dx.engine, is gone with the launcher.
 ANDROID_APP_ID=io.github.juggymcnutty.dx
 
 # What the build takes, each a zip or tarball pinned by our own SHA256
@@ -296,7 +296,7 @@ port_deploy() {
             *) die "deploy takes --game and --run, not '$a'" ;;
         esac
     done
-    # The engine-alone app of phase 1 gone, where it is still there
+    # The engine-alone app removed, where a device still has it
     and_adb uninstall "$ANDROID_APP_ID.engine" >/dev/null 2>&1 || true
     and_adb install -r "$APP/DeusEx.apk"
     and_adb shell appops set "$ANDROID_APP_ID" MANAGE_EXTERNAL_STORAGE allow

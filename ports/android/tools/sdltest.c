@@ -1,7 +1,7 @@
 /* The chain proven before the engine enters it: SDL3's window full screen,
  * a colour that each pad button changes, every pad event logged (logcat,
  * tag SDL/APP), and its end after <seconds> (the first word, 20 if none)
- * or at Back. Built by port.sh as libmain.so (scripts/dx.sh deploy android
+ * or at Back. Built by port.sh as libmain.so (scripts/dx.sh deps android
  * --sdltest). */
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
