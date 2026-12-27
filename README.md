@@ -9,10 +9,12 @@ DXLauncher, its launcher, finds your copy of the game on the device and starts t
        alt="Home: the game's logo and buttons, the profile, its game and engine">
 </p>
 
-**You need your own copy of Deus Ex, version 1112fm**, GOG's or Steam's (1002f, the first
+**You need your own copy of Deus Ex, version 1112fm**, GOG's or Steam's. 1002f, the first
 release, runs with a warning; a 1112fm copy whose `DeusEx.exe` another launcher or a patch
-replaced plays too, with a warning). None of the game's files are included: you copy your
-game's folder to the device. DXLauncher is part of
+replaced plays too, with a warning ([which copies play](docs/LAUNCHER.md#an-install)).
+
+None of the game's files are included: you copy your game's folder to the device, or GOG's
+offline installer of the game ([download](#download)). DXLauncher is part of
 [Port Ex Machina](https://github.com/JuggyMcNutty/port-ex-machina). Made with AI assistance.
 
 ## Status
@@ -38,13 +40,17 @@ On the Air X ([each check](ports/android/README.md#verified)):
 
 On the Pixel 6 Pro: the launcher by taps and drags, the game by its on-screen pad.
 
-Known defects: the launcher's are listed in
-[`docs/LAUNCHER.md`](docs/LAUNCHER.md#known-defects), and those a player meets on Android are
-among the [gotchas](#platform-notes-and-gotchas), each by its ID in Port Ex Machina's
-[`bugs.md`](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md).
+Known defects, each by its ID in Port Ex Machina's
+[`bugs.md`](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/bugs.md):
+
+- the launcher's are listed in [`docs/LAUNCHER.md`](docs/LAUNCHER.md#known-defects);
+- those a player meets on Android are among the [gotchas](#platform-notes-and-gotchas).
+
 [Where to report a bug](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/README.md#reporting-bugs).
 
 ## Requirements
+
+What the device needs:
 
 | What | Needs |
 |---|---|
@@ -62,15 +68,18 @@ The app is
 in Port Ex Machina's latest release
 ([every release](https://github.com/JuggyMcNutty/port-ex-machina/releases)). To install it:
 
-1. **Copy the game's folder to the device**, over USB or from a card: everything a GOG or Steam
-   install holds, its `System`, `Maps`, `Textures`, `Sounds`, `Music` and the rest, as the
-   folder Games/DeusEx at the top of the device's storage, so that
-   `/storage/emulated/0/Games/DeusEx/System/DeusEx.exe` is there. The launcher looks there
-   first, then at the top of each storage and card and up to three folders down; anywhere
-   else, show it the folder with **Browse...**.
-   Or put GOG's offline installer of the game, `setup_deus_ex_*.exe`, in the device's `Download`
-   folder, where its browser saves it: The game lists it, and its page unpacks the game into
-   Games/DeusEx, or **Another folder...**, once it has checked there is room.
+1. **Put the game on the device**, one of two ways:
+   - **Your game's folder**, copied over USB or from a card: everything a GOG or Steam install
+     holds, its `System`, `Maps`, `Textures`, `Sounds`, `Music` and the rest, as the folder
+     Games/DeusEx at the top of the device's storage, so that
+     `/storage/emulated/0/Games/DeusEx/System/DeusEx.exe` is there.
+   - **GOG's offline installer** of the game, `setup_deus_ex_*.exe`, in the device's `Download`
+     folder, where its browser saves it. The game, a page of the first run, lists it, and the
+     installer's own page unpacks the game into Games/DeusEx, or **Another folder...**, once it
+     has checked there is room.
+
+   The launcher looks in Games/DeusEx first, then at the top of each storage and card and up to
+   three folders down; anywhere else, show it the folder with **Browse...**.
 2. **Install the APK**: open `DX-android.apk` on the device. Android asks you to allow installs
    from the app you opened it with, your browser or file manager: allow it, then install.
 3. **Start Deus Ex** and press **Allow reading the game**. Android's *All files access* page
@@ -80,23 +89,29 @@ in Port Ex Machina's latest release
 
 ## First run and playing
 
-The first run makes your profile from the game's folder, writing nothing there: it imports the
+The first run makes your profile from the game's folder, writing nothing there. It imports the
 game's settings and keys, and copies in the saves of its `Save` folder, where the original game
-keeps them on a PC ([the first run](docs/LAUNCHER.md#the-first-run)). A new profile plays on
-Vulkan, with no anti-aliasing, vsync on and the scene drawn at two-thirds of the screen's
-resolution: this port's defaults, which Your profile can swap for one of Graphics' presets.
+keeps them on a PC ([the first run](docs/LAUNCHER.md#the-first-run)).
+
+A new profile plays on Vulkan, with no anti-aliasing, vsync on and the scene drawn at two-thirds
+of the screen's resolution. These are this port's defaults, which Your profile can swap for one
+of Graphics' presets.
 
 ### Controls
 
 **With a pad.** In the launcher the d-pad or the left stick moves, A chooses, B goes back, the
 shoulders change tabs and Start plays. In the game the pad plays through DXController
-([its buttons](docs/LAUNCHER.md#dxcontroller)); its settings, the sticks' dead zone among them,
+([its buttons](docs/LAUNCHER.md#dxcontroller)). Its settings, the sticks' dead zone among them,
 are in the game's own Settings, Controller.
 
 **By touch.** In the launcher a tap chooses and a drag scrolls. With no pad attached, the game
-draws an on-screen pad: a move stick where your thumb lands on the lower left, a drag on the
-right half to look, and A, B, X, Y, the triggers, the shoulders, Back, Start and the left
-stick's click where a phone shooter puts them, each doing what DXController gives that button.
+draws an on-screen pad:
+
+- a move stick where your thumb lands on the lower left;
+- a drag on the right half to look;
+- A, B, X, Y, the triggers, the shoulders, Back, Start and the left stick's click where a phone
+  shooter puts them, each doing what DXController gives that button.
+
 A finger anywhere else is the mouse: a tap clicks in the game's menus. A pad attached hides the
 on-screen pad. The launcher's Settings, Controller has **On-screen controls**, to hide it, and
 **Looking by touch**, the look's speed from 0.25x to 3x
@@ -120,6 +135,8 @@ logs are the launcher's `launcher.log` and, in each profile's `logs` folder, its
 
 ## Platform notes and gotchas
 
+What is particular to Android, and what to do about it:
+
 - **All files access is asked for once**, on the first run's Welcome page. Turned off in
   Android's settings, it leaves the launcher unable to see the game's folder: turn it on again
   there, for Deus Ex.
@@ -130,19 +147,20 @@ logs are the launcher's `launcher.log` and, in each profile's `logs` folder, its
   pauses, picture and sound, and goes on where it was when you come back.
 - **Quit from the game's menu.** The game runs in a second process of the app, the launcher
   waiting under it: a crash takes the game alone, and the launcher shows Recovery. When Android
-  ends the game instead (Force stop, or the system freeing memory), the settings changed in
-  that run and the game since your last save are lost, and Recovery opens, then or, where the
-  launcher was ended too, at the next start.
+  ends the game instead (Force stop, or the system freeing memory), the settings changed in that
+  run and the game since your last save are lost. Recovery opens then, or at the next start
+  where Android ended the launcher too.
 - **A crash as the game starts** keeps the launcher waiting up to a minute before Recovery
   (bugs.md LPORT.34).
 - **Your saves stay in the app.** A profile's saves and screenshots are in the app's own
   storage, which no file manager or PC can reach; the app opts out of Android's backup, and the
   launcher has no way to copy them out. Uninstalling the app deletes them.
-- **DXController is always on**, with no switch, but a mod's profile plays without it.
-  Android's own keyboard never comes up in the game: text is typed on DXController's.
+- **DXController is always on**, with no switch, but a mod's profile plays without it. Android's
+  own keyboard never comes up in the game: text is typed on DXController's.
 - **Online, the game plays without DXController**: a stock server refuses its changed
   `DeusEx.u`. A server joined from the launcher starts without it; one joined from the game's
-  own menu hands the join back, and the launcher starts the game again there without it.
+  own menu hands the join back, and the launcher starts the game again there without it. The pad
+  keeps the mod's layout there, the stock game's commands in place of its wheels and menu.
 - **A mouse on the Air X** holds DXController's cursor only a moment once the left stick has
   moved: the stick rests past the mod's dead zone (bugs.md ENG.77).
 - **Keep Vulkan.** On the Air X OpenGL ES plays far slower, the game's compressed textures
@@ -165,6 +183,8 @@ and saves are kept. About shows the launcher's version, the build's date and com
 its settings, saves and screenshots. The game's folder is yours, and stays where you copied it.
 
 ## Features
+
+What the app does:
 
 - **A pad or touch**: full screen, a pad's hints from the first frame; with no pad, the launcher
   by taps and drags and the game by an on-screen pad.
@@ -235,19 +255,29 @@ What the build needs and makes, and how the device is reached:
 
 ## The branch
 
-`android` is a branch of [dxlauncher](https://github.com/JuggyMcNutty/dxlauncher):
-linux-aarch64's launcher, the Xbox 360's tailoring for a pad-only device cherry-picked, and
-Android's own on top, each a commit of its own
-([what differs](ports/android/README.md#what-differs-from-the-branch-it-started-from)). The NDK
-cross-builds the launcher as `libdxlauncher.so` and `libdxlcli.so`, in one APK with the engine's
-`libmain.so` from DXEngine's `android` branch; the host build (`ports/linux-x86_64/port.cmake`)
-makes `deusex-launcher`, `dxl-cli` and `dxl-shots` for the PC and runs the tests. Nothing merges
-into it, `main` included: a change comes over by a deliberate cherry-pick
+`android` is a branch of [dxlauncher](https://github.com/JuggyMcNutty/dxlauncher), in three
+layers, each change a commit of its own
+([what differs](ports/android/README.md#what-differs-from-the-branch-it-started-from)):
+
+1. linux-aarch64's launcher;
+2. the Xbox 360's tailoring for a pad-only device, cherry-picked;
+3. Android's own on top.
+
+Two builds come from it:
+
+- The NDK cross-builds the launcher as `libdxlauncher.so` and `libdxlcli.so`, in one APK with
+  the engine's `libmain.so` from DXEngine's `android` branch.
+- The host build (`ports/linux-x86_64/port.cmake`) makes `deusex-launcher`, `dxl-cli` and
+  `dxl-shots` for the PC and runs the tests.
+
+Nothing merges into it, `main` included: a change comes over by a deliberate cherry-pick
 ([the branches](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/PORTING.md#the-branches)).
 `ports/linux-aarch64/` is left over from the branch it began from and is not built (bugs.md
 LPORT.35).
 
 ## Documentation
+
+Where to read more:
 
 - [`docs/LAUNCHER.md`](docs/LAUNCHER.md): the launcher, from the files it writes to its known
   defects.
