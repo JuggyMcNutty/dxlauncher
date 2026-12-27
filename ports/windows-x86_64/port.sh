@@ -95,9 +95,30 @@ port_run() {
 }
 
 # The branch's own tests, cross-built, under Wine (CMake's emulator, the
-# toolchain's): Wine's Recycle Bin is the desktop's own trash, so the tests'
-# goes to a scratch one.
-port_test() {
+# toolchain's), on an Xvfb of their own: Wine maps windows as they run, one
+# of them a window to see (test_trash_win32's, the owner of the Recycle
+# Bin's question), and none may open on the display the shell has, the
+# desktop's on the development machine. Wine's Recycle Bin is the desktop's
+# own trash, so the tests' goes to a scratch one. Its body is a subshell,
+# whose trap ends the Xvfb however the tests end.
+port_test() (
+    # Xvfb names a free display itself, on its output: a file. What it says
+    # of the displays it found taken goes to a log, out of the tests' output.
+    command -v Xvfb >/dev/null || die "no Xvfb, which Windows' tests under Wine draw on"
+    local xvfb tries=0
+    mkdir -p "$BUILD"
+    : > "$BUILD/wine-display"
+    Xvfb -displayfd 1 -screen 0 1280x720x24 -nolisten tcp > "$BUILD/wine-display" 2> "$BUILD/wine-xvfb.log" &
+    xvfb=$!
+    # Nothing in the trap may fail: under `set -e` its failure would be the
+    # exit in the place of the tests'.
+    trap 'kill "$xvfb" 2>/dev/null || true; wait "$xvfb" 2>/dev/null || true' EXIT
+    while [ ! -s "$BUILD/wine-display" ] && [ "$tries" -lt 50 ]; do
+        sleep 0.1
+        tries=$((tries + 1))
+    done
+    [ -s "$BUILD/wine-display" ] || die "Xvfb gave no display -- $BUILD/wine-xvfb.log"
+    export DISPLAY; DISPLAY=":$(< "$BUILD/wine-display")"
     (cd "$SRC" && cmake --preset windows-x86_64 >/dev/null && cmake --build --preset windows-x86_64 -j"$(nproc)")
     dx_wine_ready
     # Wine's server and the prefix's services up, and kept up, before the
@@ -109,8 +130,8 @@ port_test() {
     env WINEPREFIX="$(dx_wine_prefix)" "$server" -p 60 || [ $? = 2 ]
     dx_wine_run cmd /c exit
     # A test that crashes fails, its output with it: Wine's crash dialog,
-    # which would hold it on the desktop until someone closed it, off in
-    # the tests' prefix; and none runs past ten minutes.
+    # which would hold it where no one can close it, off in the tests'
+    # prefix; and none runs past ten minutes.
     dx_wine_run reg add 'HKCU\Software\Wine\WineDbg' /v ShowCrashDialog /t REG_DWORD /d 0 /f >/dev/null
     # The trash and the prefix the tests run in (DX_WINEPREFIX, which the
     # emulator takes over the path CMake was configured from) by one path: a
@@ -125,4 +146,4 @@ port_test() {
     # them for ever.
     env WINEPREFIX="$(dx_wine_prefix)" "$server" -k || true
     return "$rc"
-}
+)

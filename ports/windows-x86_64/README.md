@@ -98,7 +98,8 @@ container on Arch Linux, on the desktop's Xwayland (KDE Plasma on
 Wayland), AMD Radeon 780M under Mesa's RADV and radeonsi:
 
 - `scripts/dx.sh test windows-x86_64`: the tests under Wine, Windows' own
-  among them ([how it is tested](../../docs/LAUNCHER.md#how-it-is-tested)).
+  among them, on an Xvfb of their own
+  ([how it is tested](../../docs/LAUNCHER.md#how-it-is-tested)).
 - The window, driven by a UI script from a fresh home: the first run on
   `gamefiles/` to Home, and Play, the engine on Vulkan to a clean end.
 - `dxl-cli`:

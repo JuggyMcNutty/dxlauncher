@@ -44,9 +44,8 @@ run. Checked there:
 SmartScreen and Defender with the unsigned programs, and a real Steam's, GOG's or installer's
 registry keys. All of it: [Verified](ports/windows-x86_64/README.md#verified).
 
-Two known defects of this launcher are open, neither met by a player: LCORE.46, in a number no
-ini of the game's or of a player's holds, and LPORT.44, in where its tests under Wine draw
-([known defects](docs/LAUNCHER.md#known-defects)). Where the engine differs from
+One known defect of this launcher is open, LCORE.46, which no ini of the game's or of a
+player's meets ([known defects](docs/LAUNCHER.md#known-defects)). Where the engine differs from
 the original, on every port:
 [`NATIVES.md`](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/NATIVES.md).
 [Where to report a bug](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/README.md#reporting-bugs).
