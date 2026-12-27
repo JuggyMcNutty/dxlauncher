@@ -218,9 +218,7 @@ static int play(run *r, volatile int *stop) {
      * which the engine opens by that very name. */
     setenv("DXL_PACKAGE", r->package, 1);
     setenv("DXL_INI", dxl_config_path(r->cfg), 1);
-    /* None for an empty USERINI=, which the engine takes from the line. */
-    const char *user_path = dxl_config_user_path(r->cfg);
-    setenv("DXL_USERINI", user_path ? user_path : "", 1);
+    setenv("DXL_USERINI", dxl_config_user_path(r->cfg), 1);
     dxl_err e;
     dxl_game g;
     dxl_log("starting the game: %s %s", script, r->cmd);
@@ -346,11 +344,12 @@ void dxl_launch_run(int argc, char **argv, const char *exe_path, const dxl_launc
     dxl_log_open_new(r.log_path);
     dxl_log("Init: command line: %s", r.cmd);
     dxl_log("Init: base directory: %s", r.base);
-    /* appInit's INI= and USERINI=: the configuration from other files, one
-     * found empty the empty name (dxl_config_open_files). */
+    /* appInit's INI= and USERINI=: the configuration from other files. One
+     * found empty is none, the game's own file, by the owner's choice: the
+     * original's empty name ends in a critical error. */
     char ini[PATH_MAX], user_ini[PATH_MAX];
-    int has_ini = dxl_cmd_value(r.cmd, "INI", DXL_PARSE_INI, ini, sizeof ini);
-    int has_user_ini = dxl_cmd_value(r.cmd, "USERINI", DXL_PARSE_INI, user_ini, sizeof user_ini);
+    int has_ini = dxl_cmd_value(r.cmd, "INI", DXL_PARSE_INI, ini, sizeof ini) && *ini;
+    int has_user_ini = dxl_cmd_value(r.cmd, "USERINI", DXL_PARSE_INI, user_ini, sizeof user_ini) && *user_ini;
     r.cfg = dxl_config_open_files(r.base, r.package, has_ini ? ini : NULL,
                                   has_user_ini ? user_ini : NULL);
     if (dxl_config_seeded(r.cfg)) {

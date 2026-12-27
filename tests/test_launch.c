@@ -95,6 +95,7 @@ static const char *GAME =
     "#!/bin/sh\n"
     "here=$(dirname \"$0\")\n"
     "for a in \"$@\"; do printf '%s\\n' \"$a\"; done > \"$here/game-args.txt\"\n"
+    "printf '%s\\n%s\\n' \"$DXL_INI\" \"$DXL_USERINI\" > \"$here/game-inis.txt\"\n"
     "echo \"engine output line\"\n"
     "fd=$DXL_LAUNCHER_FD\n"
     "case \"$(cat \"$here/game-mode.txt\" 2>/dev/null)\" in\n"
@@ -558,6 +559,35 @@ static void test_other_inis(void) {
     scratch_remove(root);
 }
 
+/* An empty INI= is none, the game's own file (the owner's choice, bugs.md
+ * MAIN.16): the original's empty name ends in a critical error at start. */
+static void test_an_empty_ini_is_none(void) {
+    install("l-emptyini", NULL);
+    dxl_launch_result r;
+    launch((const char *[]){ "INI=", NULL }, &r);
+    CHECK_INT(S.wizards, 0);                    /* DeusEx.ini's FirstRun, a settled install's */
+    CHECK_STR(r.ended, "the game ran");
+    char *inis = read_file("System/game-inis.txt");
+    CHECK(strstr(inis, "/System/DeusEx.ini\n") != NULL);
+    free(inis);
+    dxl_launch_result_free(&r);
+    scratch_remove(root);
+}
+
+/* So is an empty USERINI=, the game's own User.ini: the original's plays
+ * with no key bindings and saves nothing. */
+static void test_an_empty_userini_is_none(void) {
+    install("l-emptyuser", NULL);
+    dxl_launch_result r;
+    launch((const char *[]){ "USERINI=", NULL }, &r);
+    CHECK_STR(r.ended, "the game ran");
+    char *inis = read_file("System/game-inis.txt");
+    CHECK(strstr(inis, "/System/User.ini\n") != NULL);
+    free(inis);
+    dxl_launch_result_free(&r);
+    scratch_remove(root);
+}
+
 /* Asked to stop, the launcher passes SIGTERM on; a game that takes no
  * notice of it is killed 5 s later, and Running.ini stays. */
 static void test_stop_kills_a_stubborn_game(void) {
@@ -726,6 +756,8 @@ TEST_MAIN_BEGIN
     RUN(test_run_game_without_an_engine);
     RUN(test_relaunch_line);
     RUN(test_other_inis);
+    RUN(test_an_empty_ini_is_none);
+    RUN(test_an_empty_userini_is_none);
     RUN(test_stop_kills_a_stubborn_game);
     RUN(test_settled_install_runs_the_game);
     RUN(test_a_crash_leaves_running_ini);
