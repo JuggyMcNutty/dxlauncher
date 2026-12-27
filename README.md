@@ -11,13 +11,13 @@ saves and screenshots, and starts the engine.
        alt="Home: the game's logo and buttons, the profile, its latest save">
 </p>
 
-**You need your own copy of Deus Ex, version 1112fm**, GOG's or Steam's
-(1002f, the first release, runs with a warning; a 1112fm copy whose
-`DeusEx.exe` another launcher or a patch replaced plays too, with a warning).
-None of the game's files are included.
-DXLauncher is part of
-[Port Ex Machina](https://github.com/JuggyMcNutty/port-ex-machina). Made with
-AI assistance.
+**You need your own copy of Deus Ex, version 1112fm**, GOG's or Steam's (1002f, the first
+release, runs with a warning; a 1112fm copy whose `DeusEx.exe` another launcher or a patch
+replaced plays too, with a warning). None of the game's files are included
+([which copies play](docs/LAUNCHER.md#an-install)).
+
+DXLauncher is part of [Port Ex Machina](https://github.com/JuggyMcNutty/port-ex-machina). Made
+with AI assistance.
 
 **On a handheld?** One whose firmware runs PortMaster takes the PortMaster package,
 `DX-portmaster.zip`, not this build:
@@ -28,15 +28,18 @@ The other platforms:
 ## Status
 
 **Builds; untried on an aarch64 device.** Port Ex Machina's CI cross-builds each release from
-a PC: the same launcher and engine as linux-x86_64's, built for aarch64, each program checked
+a PC: the same launcher and engine as linux-x86_64's, built for aarch64. Each program is checked
 as it is built against glibc 2.28 and the page sizes of aarch64 kernels
-(`scripts/check-abi.sh`; [the port](ports/linux-aarch64/README.md)). Reports from a device are
-wanted:
-[where to report a bug](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/README.md#reporting-bugs).
+(`scripts/check-abi.sh`; [the port](ports/linux-aarch64/README.md)).
 
-Known defects: [the launcher's](docs/LAUNCHER.md#known-defects). Where the engine differs from
-the original:
-[`NATIVES.md`](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/NATIVES.md).
+- The engine plays the whole game: it is played through end to end by hand on linux-x86_64, one
+  playthrough.
+- Reports from a device are wanted:
+  [where to report a bug](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/README.md#reporting-bugs).
+- Known defects: one open in the launcher, LCORE.46, which no ini of the game's or a player's
+  meets ([its list](docs/LAUNCHER.md#known-defects)).
+- Where the engine differs from the original:
+  [`NATIVES.md`](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/NATIVES.md).
 
 ## Requirements
 
@@ -79,11 +82,14 @@ Home: Continue on the latest save, Play, Multiplayer, Saves, Screenshots, Settin
 About and Quit.
 
 **GOG's installer instead of the game.** With no Windows to run it on, give DXLauncher GOG's
-offline installer itself, `setup_deus_ex_*.exe`: The game lists it when it is in `~/Downloads`,
-`~/Download` or your home folder, and **Browse...** or **The system's dialog...** to its folder
-offers it too. Its page unpacks the game into `Deus Ex` beside it, or **Another folder...**,
-once it has checked there is room, and leaves the installer as it is; no Wine or innoextract is
-needed ([GOG's installer](docs/LAUNCHER.md#the-first-run)).
+offline installer itself, `setup_deus_ex_*.exe`
+([GOG's installer](docs/LAUNCHER.md#gogs-installer)):
+
+- The game lists it when it is in `~/Downloads`, `~/Download` or your home folder. **Browse...**
+  or **The system's dialog...** to its folder offers it too.
+- Its page unpacks the game into `Deus Ex` beside it, or **Another folder...**, once it has
+  checked there is room. It leaves the installer as it is.
+- No Wine or innoextract is needed.
 
 **In the launcher:**
 
@@ -130,45 +136,60 @@ an on-screen keyboard.
 
 ## Platform notes and gotchas
 
+### Starting
+
 - **A 64-bit system.** The programs are arm64 ones, started by `/lib/ld-linux-aarch64.so.1`: a
-  32-bit (armhf) system cannot run them, whatever the board. `getconf LONG_BIT` must say 64,
-  and `ldd --version` 2.28 or more.
+  32-bit (armhf) system cannot run them, whatever the board. `getconf LONG_BIT` must say 64, and
+  `ldd --version` 2.28 or more.
 - **Any page size.** Every program is linked for pages of 64 KiB, the largest an aarch64 kernel
   uses (RHEL's and its kin's), so kernels of 4, 16 and 64 KiB pages all load it.
-- **The engine's libraries.** The launcher needs nothing but the C library; the engine also
+- **The engine's libraries.** The launcher needs nothing but the C library. The engine also
   loads, whatever it draws with, `libX11.so.6`, `libXi.so.6`, `libXext.so.6`, `libEGL.so.1`,
   `libOpenGL.so.0`, `libdbus-1.so.3`, `libglib-2.0.so.0`, `libgio-2.0.so.0`,
-  `libfontconfig.so.1` and `libfreetype.so.6`. A desktop install has them; where one is
-  missing, the launcher says the engine cannot start, in the loader's words, which name it:
-  install your distribution's package that holds it.
-- **Keep the folder whole.** The engine finds `libopenal.so.1` beside it, and the launcher
-  runs `dxl-cli` beside it to probe the GPU: move the `DXLauncher` folder as one. Moved or
-  unpacked elsewhere, About's **Update it in the app menu** points the menu at the new copy.
-- **Choose the renderer your GPU has.** A new profile begins on Vulkan, the engine's default,
-  or on Software where the probe finds no GPU driver at all. On a GPU whose driver has OpenGL
-  ES 3.1 but no Vulkan, the engine draws with OpenGL ES in Vulkan's place; choosing it on
-  Settings' Graphics page, which lists only the renderers your drivers can run, spares each
-  start the attempt. Where neither starts the game falls back to the slower Software renderer,
-  and Home says so. `~/DXLauncher/dxl-cli --probe` prints what your drivers offer.
-  Mesa's lavapipe and llvmpipe, listed where they are installed, are slower than Software.
+  `libfontconfig.so.1` and `libfreetype.so.6`. A desktop install has them.
+- **Home says the engine cannot start.** Where one of those is missing, it says so in the
+  loader's words, which name the library: install your distribution's package that holds it.
+- **Keep the folder whole.** The engine finds `libopenal.so.1` beside it, and the launcher runs
+  `dxl-cli` beside it to probe the GPU: move the `DXLauncher` folder as one. Moved or unpacked
+  elsewhere, About's **Update it in the app menu** points the menu at the new copy.
+
+### Display and graphics
+
+- **Choose the renderer your GPU has.** A new profile begins on Vulkan, the engine's default, or
+  on Software where the probe finds no GPU driver at all. Settings' Graphics page lists only the
+  renderers your drivers can run, and `~/DXLauncher/dxl-cli --probe` prints what they offer.
+- **A GPU whose driver has OpenGL ES 3.1 but no Vulkan**: the engine draws with OpenGL ES in
+  Vulkan's place. Choosing OpenGL ES on the Graphics page spares each start the attempt. Where
+  neither starts the game falls back to the slower Software renderer, and Home says so.
+- **Mesa's lavapipe and llvmpipe**, listed where they are installed, are slower than Software.
 - **A small GPU.** The engine's defaults draw with 4x multisampling and vertical sync. On a
   board's GPU take the Performance preset, on Your profile or on Graphics: no anti-aliasing,
   bloom, detail textures, volumetric fog or vertical sync, the scene at three quarters of the
-  window's size; Display's Render scale goes down to a quarter. No aarch64 device is
-  measured yet.
+  window's size. Display's Render scale goes down to a quarter. No aarch64 device is measured
+  yet.
 - **PowerVR GPUs** keep anti-aliasing off: their multisampling turns edges into speckle, so
   Graphics offers Off alone and the launcher writes Off before each game.
-- **Wayland.** The game's window is SDL2's, which takes X11 first: on a Wayland desktop it
-  opens through XWayland where that runs. The launcher's own window needs libdecor
-  (`libdecor-0.so.0`) for its title bar on a compositor that draws none (GNOME's); without
-  it, it opens through XWayland too. The launcher keeps an `SDL_VIDEO_DRIVER` you set.
-- **Sound.** OpenAL Soft plays through PipeWire or PulseAudio, else ALSA, which a sound server
-  may hold. With no sound device the game plays on silent and Home says so; Recovery's fix is
-  a run without sound.
+- **Wayland.** The game's window is SDL2's, which takes X11 first: on a Wayland desktop it opens
+  through XWayland where that runs. The launcher's own window needs libdecor (`libdecor-0.so.0`)
+  for its title bar on a compositor that draws none (GNOME's); without it, it opens through
+  XWayland too. The launcher keeps an `SDL_VIDEO_DRIVER` you set.
+
+### Sound
+
+OpenAL Soft plays through PipeWire or PulseAudio, else ALSA, which a sound server may hold. With
+no sound device the game plays on silent and Home says so; Recovery's fix is a run without
+sound.
+
+### Controllers
+
 - **Pads.** The game takes the first pad SDL has a mapping for. A pad SDL does not know is
   mapped by Settings' Controller page's Map this controller..., and the game is given the
-  mapping too. In a rootless container (distrobox, toolbox) the launcher and the engine read
-  `/dev/input` themselves, so a pad plugged in there is seen.
+  mapping too.
+- **In a rootless container** (distrobox, toolbox) the launcher and the engine read `/dev/input`
+  themselves, so a pad plugged in there is seen.
+
+### Files
+
 - **A game on a network share** is not looked for: the finder passes over NFS, SMB, SSHFS and
   automount points, which a walk would wake or wait on. Browse... shows it.
 
@@ -177,11 +198,14 @@ an on-screen keyboard.
 **To update**, unpack the new release over the old `DXLauncher` folder: your profiles, their
 settings and saves are not in it.
 
-**To remove it**, take it off the app menu with About's **Take it off the app menu** (or
-`~/DXLauncher/deusex-launcher --remove-desktop`), delete the `DXLauncher` folder, then the
-four `dxlauncher` folders About names, which hold your profiles and saves: by default
-`~/.config/dxlauncher`, `~/.local/share/dxlauncher`, `~/.local/state/dxlauncher` and
-`~/.cache/dxlauncher`.
+**To remove it**:
+
+1. Take it off the app menu with About's **Take it off the app menu**, or run
+   `~/DXLauncher/deusex-launcher --remove-desktop`.
+2. Delete the `DXLauncher` folder.
+3. Delete the four `dxlauncher` folders About names, which hold your profiles and saves: by
+   default `~/.config/dxlauncher`, `~/.local/share/dxlauncher`, `~/.local/state/dxlauncher` and
+   `~/.cache/dxlauncher`.
 
 ## Features
 
@@ -251,8 +275,8 @@ The shots are of linux-x86_64's build, the same launcher.
 
 ## Building
 
-Port Ex Machina fetches this branch beside the engine and cross-builds both
-from a PC, as GitHub's CI does
+Port Ex Machina fetches this branch beside the engine and cross-builds both from a PC, as
+GitHub's CI does
 ([its quick start](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/README.md#quick-start)):
 
 ```sh
@@ -267,14 +291,17 @@ Building on the device itself, and what each way needs:
 
 ## The branch
 
-`linux-aarch64` is the branch for Linux on aarch64 with an ordinary distro: DXLauncher's source
-and the port (`ports/linux-aarch64`, its preset in `CMakePresets.json`). Cross-built it makes
-`deusex-launcher`, `dxl-cli` and `dxl-shots`; its host build, `ports/linux-x86_64/port.cmake`
-and its preset, makes them for the PC and runs the tests. Its launcher is linux-x86_64's: each
-launcher commit comes over from one to the other by a deliberate cherry-pick, and nothing
-merges into it, `main` included
-([the branches](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/PORTING.md#the-branches)).
-The `portmaster` and `android` branches began from its launcher, each tailored to its devices.
+`linux-aarch64` is the branch for Linux on aarch64 with an ordinary distro. It holds
+DXLauncher's source and the port (`ports/linux-aarch64`, its preset in `CMakePresets.json`).
+
+- Cross-built, it makes `deusex-launcher`, `dxl-cli` and `dxl-shots`.
+- Its host build, `ports/linux-x86_64/port.cmake` and its preset, makes them for the PC and
+  runs the tests.
+- Its launcher is linux-x86_64's: each launcher commit comes over from one to the other by a
+  deliberate cherry-pick, and nothing merges into it, `main` included
+  ([the branches](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/PORTING.md#the-branches)).
+- The `portmaster` and `android` branches began from its launcher, each tailored to its
+  devices.
 
 ## Documentation
 
@@ -289,7 +316,6 @@ The `portmaster` and `android` branches began from its launcher, each tailored t
 
 ## License
 
-[zlib](LICENSE); what the app carries of others', its fonts, libraries,
-engine and DXController, under their own terms
-([`THIRD-PARTY.md`](THIRD-PARTY.md)). Deus Ex belongs to its owners; this
+[zlib](LICENSE); what the app carries of others', its fonts, libraries, engine and DXController,
+under their own terms ([`THIRD-PARTY.md`](THIRD-PARTY.md)). Deus Ex belongs to its owners; this
 project is not affiliated with or endorsed by them.
