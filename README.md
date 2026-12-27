@@ -22,14 +22,18 @@ a branch for each other platform ([the port branches](#the-port-branches)).
 
 ## What it is and is not
 
-It is the original's launcher on Linux, with no Wine: the original's screens, drawn with SDL2
-and the same to the pixel for most of them ([the look](#the-look)), and the original's
-behaviour: the splash, the first-time wizard, safe mode, recovery after a crash, the CD check,
-the command line, one game at a time ([using it](#using-it)). Where the original starts its own
-engine, it starts [DXEngine](https://github.com/JuggyMcNutty/DXEngine), Port Ex Machina's, in
-the build made for linux-x86_64: through `System/run-game.sh`, staying with it until the game
-ends ([the game and the launcher](#the-game-and-the-launcher)). It changes only to fix a defect,
-a missing feature counting as one.
+It is the original's launcher on Linux, with no Wine:
+
+- **The original's screens**, drawn with SDL2 and the same to the pixel for most of them
+  ([the look](#the-look)).
+- **The original's behaviour**: the splash, the first-time wizard, safe mode, recovery after a
+  crash, the CD check, the command line, one game at a time ([using it](#using-it)).
+- **DXEngine where the original starts its own engine**:
+  [DXEngine](https://github.com/JuggyMcNutty/DXEngine), Port Ex Machina's, in the build made
+  for linux-x86_64. The launcher starts it through `System/run-game.sh` and stays with it until
+  the game ends ([the game and the launcher](#the-game-and-the-launcher)).
+
+It changes only to fix a defect, a missing feature counting as one.
 
 It is not:
 
@@ -39,9 +43,12 @@ It is not:
   device ([where it differs](#where-it-differs-from-the-original)).
 - **An app of its own**: it lives in the game's `System/` folder and plays that install.
 
-It is for Port Ex Machina itself; for anyone who wants the original's launcher, as the game
-ships it, on Linux with DXEngine; and for anyone reading how `DeusEx.exe` behaves beside its
-reverse-engineering record, [dx-reverse-info](https://github.com/JuggyMcNutty/dx-reverse-info).
+It is for:
+
+- Port Ex Machina itself;
+- anyone who wants the original's launcher, as the game ships it, on Linux with DXEngine;
+- anyone reading how `DeusEx.exe` behaves beside its reverse-engineering record,
+  [dx-reverse-info](https://github.com/JuggyMcNutty/dx-reverse-info).
 
 ## Status
 
@@ -54,10 +61,12 @@ The recreation is whole:
 - **The screens** (`src/gui/`, `src/wizard/`): the splash, the wizard's six pages and the two
   message boxes.
 
-It is verified by unit tests of each part, which need no display and which CI runs on pull
-requests ([building by hand](#building-by-hand)); by a live check of every road a player can
-take ([checking it live](#checking-it-live)); and by its screens laid beside the original's
-under Wine ([the look](#the-look)).
+It is verified three ways:
+
+- by unit tests of each part, which need no display and which CI runs on pull requests
+  ([building by hand](#building-by-hand));
+- by a live check of every road a player can take ([checking it live](#checking-it-live));
+- by its screens laid beside the original's under Wine ([the look](#the-look)).
 
 <table>
   <tr>
@@ -88,6 +97,8 @@ A bug:
 
 ## Requirements
 
+What it needs, to run, to be built and to be checked:
+
 | What | For |
 |---|---|
 | Linux on x86_64, glibc 2.28 or newer | the engine `scripts/recreation.sh` installs, linux-x86_64's build |
@@ -96,12 +107,14 @@ A bug:
 | a font: Wine's or Proton's, else Liberation Sans, DejaVu Sans or Noto Sans | the screens' text ([the look](#the-look)) |
 | `xdg-open` | the two web links: Safe Mode's web button and the Driver page's link |
 | OpenAL Soft (`libopenal.so.1`), the system's | the engine ([why the system's](#notes-and-gotchas)) |
-| a Vulkan driver | the engine drawing on the GPU; without one it draws on the CPU |
+| a GPU driver with Vulkan, or with OpenGL 4.2 | the engine drawing on the GPU; with neither it draws on the CPU |
 | CMake 3.16 or newer, a C11 compiler, pkg-config, SDL2's and SDL2_ttf's development files | building it: on Ubuntu `libsdl2-dev` and `libsdl2-ttf-dev`, with `fonts-wine` for the original's font, as CI installs them; on Arch `sdl2-compat` and `sdl2_ttf` |
 | what `scripts/dx.sh deps linux-x86_64` fetches | building the engine, through Port Ex Machina |
 | Xvfb, xdotool, ImageMagick's `import`, libX11, `pgrep` and Python 3 | the live check |
 
 ## Getting it
+
+The recreation is built from source, then installed in the game's `System/` folder.
 
 ### With Port Ex Machina
 
@@ -132,22 +145,29 @@ What `install` puts where: [installing](#installing). The other commands:
 
 ### Building by hand
 
+With CMake alone, in this branch's folder:
+
 ```sh
 cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ctest --test-dir build      # CMake 3.20 or later; else cd build && ctest
 ```
 
-This builds `DeusEx`, `pageshots` and the tests; `-DDXL_SCREENS=OFF` builds the core and its
-tests alone, without SDL2. The tests need no display. `test_gamefiles` checks a real install
-where `gamefiles/System` holds one (a link to it, as the workspace makes), and `test_wizard`
-clicks through the pages drawn into memory where a font is found; each is skipped otherwise.
-`build/pageshots <System dir> <out dir>` draws every screen as a `.bmp`, with no display, from
-an install's strings and configuration, writing nothing in the install.
+- **What it builds**: `DeusEx`, `pageshots` and the tests. `-DDXL_SCREENS=OFF` builds the core
+  and its tests alone, without SDL2.
+- **The tests** need no display. Two are skipped where what they need is missing:
+  - `test_gamefiles` checks a real install where `gamefiles/System` holds one (a link to it, as
+    the workspace makes);
+  - `test_wizard` clicks through the pages drawn into memory where a font is found.
+- **`build/pageshots <System dir> <out dir>`** draws every screen as a `.bmp`, with no display,
+  from an install's strings and configuration, writing nothing in the install.
 
-By hand, `cmake --install build --prefix <GameDir>/System` puts `DeusEx` and `run-game.sh` in
-the game; copy the engine's `DXEngine` and `DXEngine.pk3` beside them, and its
-`libopenal.so.1` too where the system has no OpenAL Soft.
+To install by hand:
+
+1. `cmake --install build --prefix <GameDir>/System` puts `DeusEx` and `run-game.sh` in the
+   game.
+2. Copy the engine's `DXEngine` and `DXEngine.pk3` beside them, and its `libopenal.so.1` too
+   where the system has no OpenAL Soft.
 
 ### Installing
 
@@ -165,13 +185,19 @@ that file for its `DeusEx` package and stops at its start ("ReadFile beyond EOF"
 ### Checking it live
 
 `tools/livecheck.py <GameDir> <out dir>`, or `scripts/recreation.sh check`, runs every scenario
-its header lists, end to end, with `DeusEx` installed: the first run's wizard and a second start
-handed to the game, `-changevideo`'s Renderer page, safe mode, a crash and recovery, the CD
-prompt, an `INI=` with a space in its name, `-server`, `-make`, `-consolecommand=` and
-`-testrendev=`. It runs on a copy of the
-install (the files a run writes copied, the rest linked) and on a private X display where
-`xdotool` clicks, so neither the install nor the desktop is touched. Its screens and logs go in
-the out dir; its exit code is the number of checks that failed.
+its header lists, end to end, with `DeusEx` installed:
+
+- the first run's wizard, and a second start handed to the game;
+- `-changevideo`'s Renderer page;
+- safe mode;
+- a crash and recovery;
+- the CD prompt;
+- an `INI=` with a space in its name;
+- `-server`, `-make`, `-consolecommand=` and `-testrendev=`.
+
+It runs on a copy of the install (the files a run writes copied, the rest linked) and on a
+private X display where `xdotool` clicks, so neither the install nor the desktop is touched. Its
+screens and logs go in the out dir; its exit code is the number of checks that failed.
 
 ## Using it
 
@@ -210,6 +236,8 @@ How each flag is matched:
 
 ### Environment
 
+The variables a run takes from its environment:
+
 | Variable | What it does |
 |---|---|
 | `DXL_FONT`, `DXL_FONT_URL`, `DXL_FONT_MSG` | a `.ttf` or `.fon` file for the pages, the Driver page's link and the message boxes, tried before the fonts it looks for ([the look](#the-look)) |
@@ -218,15 +246,19 @@ How each flag is matched:
 
 ## Notes and gotchas
 
+What a player may meet, and what to do about it:
+
 - **Installing it stops the original from starting** under Wine or Proton, until you uninstall
   it ([installing](#installing)).
 - **The first run chooses the software renderer.** Detection finds no 3D device here
   ([why](#where-it-differs-from-the-original)), so the Renderer page lists the software
-  renderer alone and DXEngine draws on the CPU. For the GPU, pick **Show all devices** and
-  choose any other device, Direct3D or OpenGL: DXEngine then draws with its Vulkan device, and
-  on the CPU still where that does not start
-  ([which device draws](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/ENGINE.md#rendering)).
-  `-changevideo` opens the page again.
+  renderer alone and DXEngine draws on the CPU.
+  - For the GPU, pick **Show all devices** and choose any other device, Direct3D or OpenGL:
+    DXEngine then draws with its Vulkan device.
+  - Where Vulkan does not start, its OpenGL device draws for that run; where neither starts,
+    it draws on the CPU
+    ([which device draws](https://github.com/JuggyMcNutty/DXEngine/blob/main/docs/ENGINE.md#rendering)).
+  - `-changevideo` opens the page again.
 - **A `Settings.json` comes before that choice.** DXEngine reads
   `~/.config/DXEngine/Settings.json` where there is one, and its `Type` decides the device
   before the ini's `GameRenderDevice` does. The recreation never writes it.
@@ -242,14 +274,14 @@ How each flag is matched:
 - **Steam's install needs its `GOTY_1` folder.** The CD check looks for `Textures/Palettes.utx`
   under the ini's `CdPath`: GOG's points at the game's own folder, Steam's at `GOTY_1`. A copy
   without that folder asks for the CD at every start.
-- **Safe mode keeps the original's dead boxes.** "Disable 3D sound hardware" also decides the
-  flags of the three boxes below it ("Disable 3D video hardware", "Run the game in a window
-  (rather than fullscreen)", "Run in standard 640x480 resolution"), which do nothing themselves,
-  as in the shipped game
-  ([the shipped bug](https://github.com/JuggyMcNutty/dx-reverse-info/blob/main/wizard.md#-shipped-bug-three-safe-mode-checkboxes-are-dead)).
-  With the boxes as the page opens them, the flags come out as meant. "Reset all configuration
-  options to defaults" deletes `DeusEx.ini`: the run that follows makes it again from
-  `Default.ini` and opens the first-time wizard.
+- **Safe mode keeps the original's dead boxes.**
+  - "Disable 3D sound hardware" also decides the flags of the three boxes below it ("Disable 3D
+    video hardware", "Run the game in a window (rather than fullscreen)", "Run in standard
+    640x480 resolution"), which do nothing themselves, as in the shipped game
+    ([the shipped bug](https://github.com/JuggyMcNutty/dx-reverse-info/blob/main/wizard.md#-shipped-bug-three-safe-mode-checkboxes-are-dead)).
+    With the boxes as the page opens them, the flags come out as meant.
+  - "Reset all configuration options to defaults" deletes `DeusEx.ini`: the run that follows
+    makes it again from `Default.ini` and opens the first-time wizard.
 - **Its screens take a mouse and a keyboard**, as the original's do: Tab, Enter, Escape, the
   arrows, and Alt with an underlined letter. A pad does nothing there.
 - **With no display or no font, it shows nothing.** Where SDL finds no display, or none of the
@@ -272,9 +304,12 @@ In the game's `System/` folder:
 | `Detected.ini`, `Detected.log` | the Renderer page's detection run |
 | `ShotNNNN.bmp` | the game's screenshots |
 
-Outside it: `deusex-launcher.lock`, and a socket for each client launcher running, in
-`$XDG_RUNTIME_DIR` (else `/tmp/deusex-launcher-<uid>`); and the engine's own folder,
-`~/.config/DXEngine`, with its last run's log, `DXE-Log-LastRun.txt`.
+Outside it:
+
+- `deusex-launcher.lock`, and a socket for each client launcher running, in `$XDG_RUNTIME_DIR`
+  (else `/tmp/deusex-launcher-<uid>`);
+- the engine's own folder, `~/.config/DXEngine`, with its last run's log,
+  `DXE-Log-LastRun.txt`.
 
 ## Where it differs from the original
 
@@ -296,13 +331,14 @@ Each adapts the original to desktop Linux, by the owner's choice:
   install's `DeusEx.exe` ([`peicon.h`](src/core/peicon.h)); the message boxes and the splash
   have none, as in the original.
 - **A flag's name ends at a space, a `?` or the line's end** (`ParseParam`,
-  `src/core/cmdline.c`); the original's (`Core.dll` `0x10146d00`) checks nothing after it, so
+  `src/core/cmdline.c`). The original's (`Core.dll` `0x10146d00`) checks nothing after it, so
   there `-safemode` counts as `-safe` and `-log` is found in `-LOG=<file>`
-  ([the parsers](https://github.com/JuggyMcNutty/dx-reverse-info/blob/main/cli-flags.md)). Both
-  take `/` as a switch, and a Linux path is full of them: the original's rule would find
-  `-server` in `INI=/srv/server/x.ini`. A path that ends in a flag's name still counts. The `?`
-  is for a URL's options: the game's dedicated-server `RELAUNCH` puts `-server` among them.
-  `tests/test_cmdline.c` asserts the launcher's way.
+  ([the parsers](https://github.com/JuggyMcNutty/dx-reverse-info/blob/main/cli-flags.md)).
+  - Both take `/` as a switch, and a Linux path is full of them: the original's rule would find
+    `-server` in `INI=/srv/server/x.ini`. A path that ends in a flag's name still counts.
+  - The `?` is for a URL's options: the game's dedicated-server `RELAUNCH` puts `-server` among
+    them.
+  - `tests/test_cmdline.c` asserts the launcher's way.
 - **A second start forwards its line without the program's path**
   ([`launch.c`](src/launch/launch.c)): the original sends the raw line cut at its first space,
   so a path with one (Steam's `Deus Ex`, GOG's `GOG Games`) is cut inside itself and the
@@ -322,14 +358,23 @@ Each adapts the original to desktop Linux, by the owner's choice:
 
 ## The game and the launcher
 
-The original's process becomes the game, so its launcher code stays for the whole run: it keeps
-the mark of a game running that a later start finds, closes the splash when the engine is up,
-hands on what a second start forwards, and deletes `Running.ini` when the game ends cleanly.
-Here the engine is a program of its own: the launcher starts `run-game.sh` beside it with the
-command line as given, stays as its parent and does the same, the engine's output going into its
-log. For the game's `RELAUNCH` it also starts `DeusEx` again, which the original's engine does
-itself. The two talk over a socket whose descriptor the engine finds in `DXL_LAUNCHER_FD`, one
-text line a message:
+How the launcher stays with the game it starts, and what the two say to each other.
+
+**In the original** the process becomes the game, so its launcher code stays for the whole run.
+It:
+
+- keeps the mark of a game running that a later start finds;
+- closes the splash when the engine is up;
+- hands on what a second start forwards;
+- deletes `Running.ini` when the game ends cleanly.
+
+**Here** the engine is a program of its own. The launcher starts `run-game.sh` beside it with
+the command line as given, stays as its parent and does the same, the engine's output going
+into its log. For the game's `RELAUNCH` it also starts `DeusEx` again, which the original's
+engine does itself.
+
+The two talk over a socket whose descriptor the engine finds in `DXL_LAUNCHER_FD`, one text
+line a message:
 
 | From | Line | Meaning |
 |---|---|---|
@@ -337,7 +382,7 @@ text line a message:
 | the engine | `ready` | it is up, its first map in: the splash closes, as the original's does when the engine exists |
 | the launcher | `TakeFocus` | a second start forwarded its command line: the game's window to the front |
 | the launcher | `Open <url>` | then the command line's first word, unless it starts with `-`: travel there |
-| the engine | `relaunch <line>` | the game's `RELAUNCH`: once the game has ended cleanly, the launcher starts again with that command line alone, as the original's starts `DeusEx.exe` with it ([`RELAUNCH`](https://github.com/JuggyMcNutty/dx-reverse-info/blob/main/core-dll.md#relaunch)); after a crash, not |
+| the engine | `relaunch <line>` | the game's `RELAUNCH`: when the game has ended cleanly, the launcher starts again with that command line alone, as the original's starts `DeusEx.exe` with it ([`RELAUNCH`](https://github.com/JuggyMcNutty/dx-reverse-info/blob/main/core-dll.md#relaunch)); after a crash, not |
 
 A forwarded command line that arrives before `ready` is dropped, as the original's log window
 drops one before its main loop runs.
@@ -364,36 +409,52 @@ cleanly; a game killed ends as a crash does ([`Running.ini`](#notes-and-gotchas)
 The screens are the original's, drawn with SDL2: each control where `Window.dll`'s and
 `DeusEx.exe`'s dialog templates put it
 ([page layouts](https://github.com/JuggyMcNutty/dx-reverse-info/blob/main/wizard.md#page-layouts)),
-in the colours, fonts and details the original shows under Wine. Every word on the pages is the
-game's own, from its `.int` files, in its language. Text is unsmoothed and unkerned, as Windows
-draws it.
+in the colours, fonts and details the original shows under Wine.
 
-Fonts come from a Wine or Proton install: MS Sans Serif (`sserife.fon`) for the pages, Arial
-at 12 pixels for the Driver page's link, Tahoma 8 pt for the message boxes. Without them,
-Liberation Sans, DejaVu Sans or Noto Sans stand in, or the fonts the
-[environment](#environment) names. The error box's icon is Wine's `user32.dll` `IDI_HAND`, read
-from the same install ([`peicon.h`](src/core/peicon.h)) and blended as Wine blends it
+Every word on the pages is the game's own, from its `.int` files, in its language. Text is
+unsmoothed and unkerned, as Windows draws it.
+
+**The fonts** come from a Wine or Proton install:
+
+| Font | For |
+|---|---|
+| MS Sans Serif (`sserife.fon`) | the pages |
+| Arial at 12 pixels | the Driver page's link |
+| Tahoma 8 pt | the message boxes |
+
+Without them, Liberation Sans, DejaVu Sans or Noto Sans stand in, or the fonts the
+[environment](#environment) names.
+
+**The error box's icon** is Wine's `user32.dll` `IDI_HAND`, read from the same install
+([`peicon.h`](src/core/peicon.h)) and blended as Wine blends it
 ([`dialog.c`](src/gui/dialog.c)); without Wine, one is drawn.
 
-`tools/pageshots.c` draws each screen with no display. Laid beside captures of the original
-under Wine on GOG's install, which has `Help/LogoSmall.bmp` as Steam's does, 12 of the 15
-screens are the same to the pixel, the logo band too: the logo static's window takes the
-bitmap's size, its 3-pixel frame inside, and the bitmap is shrunk into what is left as Wine's
-`StretchBlt` shrinks it ([`gui.c`](src/gui/gui.c), `dxl_bitmap_framed`). Of the other three,
-the splash differs only in its picture, which Wine shows colour-reduced; the Renderer page,
-captured once its detection is done, and the page after it, Detail for the capture's one
-device, the software renderer, show other moments of the same pages. The Renderer list's scroll
-bar, shown past 8 devices, is drawn in the classic look, with no capture to compare it with.
+**Beside the original.** `tools/pageshots.c` draws each screen with no display. Laid beside
+captures of the original under Wine on GOG's install, which has `Help/LogoSmall.bmp` as Steam's
+does, 12 of the 15 screens are the same to the pixel, the logo band too: the logo static's
+window takes the bitmap's size, its 3-pixel frame inside, and the bitmap is shrunk into what is
+left as Wine's `StretchBlt` shrinks it ([`gui.c`](src/gui/gui.c), `dxl_bitmap_framed`).
+
+The other three:
+
+- **The splash** differs only in its picture, which Wine shows colour-reduced.
+- **The Renderer page**, captured after its detection ends, and **the page after it**, Detail
+  for the capture's one device, the software renderer, show other moments of the same pages.
+
+The Renderer list's scroll bar, shown past 8 devices, is drawn in the classic look, with no
+capture to compare it with.
 
 ## The port branches
 
 DXLauncher began from this launcher, and every port branch keeps its entry decision, command
 line, crash sentinel and config
 ([the layers](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/PORTING.md#the-layers)).
-Each port branch's DXLauncher is released for its platform with the engine in
-[Port Ex Machina's releases](https://github.com/JuggyMcNutty/port-ex-machina/releases). Nothing
-merges between the branches, `main` included: a change crosses only by a deliberate cherry-pick
-([the branches](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/PORTING.md#the-branches)).
+
+- Each port branch's DXLauncher is released for its platform with the engine in
+  [Port Ex Machina's releases](https://github.com/JuggyMcNutty/port-ex-machina/releases).
+- Nothing merges between the branches, `main` included: a change crosses only by a deliberate
+  cherry-pick
+  ([the branches](https://github.com/JuggyMcNutty/port-ex-machina/blob/main/docs/PORTING.md#the-branches)).
 
 | Branch | Platform | Its launcher |
 |---|---|---|
@@ -406,6 +467,8 @@ merges between the branches, `main` included: a change crosses only by a deliber
 | `android` | Android 11 or newer on arm64, a handheld with a pad or a phone by touch | DXLauncher, linux-aarch64's, tailored to the app ([its `LAUNCHER.md`](https://github.com/JuggyMcNutty/dxlauncher/blob/android/docs/LAUNCHER.md)) |
 
 ## Documentation
+
+Where the rest is written down:
 
 - [dx-reverse-info](https://github.com/JuggyMcNutty/dx-reverse-info), the original binaries
   read; for this launcher,
