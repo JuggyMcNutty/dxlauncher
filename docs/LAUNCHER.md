@@ -1885,14 +1885,16 @@ What each of the longer ones prints:
 ## How it is tested
 
 `scripts/dx.sh test windows-x86_64` runs two sets of tests, each side by
-side, headless, with no display:
+side:
 
-1. **The host build's tests**, as linux-x86_64 has them but for what is
-   desktop Linux's alone: Lutris' database in the finder, and the GPU probe
-   of Mesa's CPU drivers and its `test_gpu_probe`, which no Windows build
-   has.
+1. **The host build's tests**, headless, with no display, as linux-x86_64
+   has them but for what is desktop Linux's alone: Lutris' database in the
+   finder, and the GPU probe of Mesa's CPU drivers and its `test_gpu_probe`,
+   which no Windows build has.
 2. **The same cross-built for Windows**, under Proton's wine (Port Ex
-   Machina's `scripts/wine.sh`, CMake's emulator).
+   Machina's `scripts/wine.sh`, CMake's emulator), on the display Wine is
+   given: an Xvfb on CI's runner, the desktop's on the development machine
+   ([known defects](#known-defects), LPORT.44).
 
 - **Each of the host's has a runtime folder of its own** (`XDG_RUNTIME_DIR`,
   set in `tests/test.h`), removed as it ends: a test's launchers leave no
@@ -2300,3 +2302,6 @@ by its ID:
 - **LCORE.46**: under a locale whose decimal point is not `.`, a number of
   128 bytes or more in an ini is read by its first 127 bytes alone. No ini
   of the game's or of a player's holds one.
+- **LPORT.44**: on the development machine the tests under Wine are given
+  the desktop's display, where `test_trash_win32` shows the window it makes
+  for under a second. It is the tests' alone: no install is touched.
