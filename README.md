@@ -178,10 +178,11 @@ log page shows the logs ([everything in them](docs/LAUNCHER.md#where-everything-
 - **No GPU driver, or a virtual machine**: a new profile draws with Software, on the CPU.
   Mesa's lavapipe and llvmpipe, where installed, are renderers of their own, slower than
   Software.
-- **A renderer that does not start**: the engine draws with Software in its place, and Home
-  says so after the game. `./deusex-launcher -safe` opens Recovery, whose fix picks another
-  renderer; Settings, Launcher, the **Next run** rows try one run with no sound, in a window, at
-  640 x 480 or with no pad.
+- **A renderer that does not start**: where Vulkan does not, the engine draws with OpenGL in
+  its place; where no GPU renderer does, with Software, and Home says so after the game.
+  `./deusex-launcher -safe` opens Recovery, whose fix picks another renderer; Settings,
+  Launcher, the **Next run** rows try one run with no sound, in a window, at 640 x 480 or with
+  no pad.
 - **The launcher's own window draws wrong**: Settings, Launcher, **The launcher's renderer**
   picks OpenGL, Vulkan, OpenGL ES or Software, from its next opening.
 - **A Steam Deck, Steam's Big Picture or gamescope**: the launcher opens on its big screen, full
