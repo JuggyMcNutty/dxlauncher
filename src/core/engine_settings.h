@@ -59,6 +59,7 @@ typedef enum {
     DXL_ES_PAD_DXCONTROLLER,    /* the pad as DXController's scripts take it: a start's (core/dxcontroller.h) */
     /* Performance -- DXEngine's speed-for-fidelity choices */
     DXL_ES_RENDER_SCALE,        /* the scene's size as a fraction of the window's */
+    DXL_ES_STATS,               /* the engine's STAT panels shown from the start */
     DXL_ES_FIELD_COUNT
 } dxl_es_field;
 

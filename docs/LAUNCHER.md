@@ -1158,8 +1158,9 @@ Every run is full screen, whatever the profile's `DeusEx.ini` says
   - `[Engine.Input]`: the controller's buttons.
 - **The engine folder's `Settings.json`**:
   - the renderer, anti-aliasing, lighting, the brightness curve, contrast,
-    colour and gamma, bloom, the textures' LOD bias, screenshots with the
-    brightness;
+    colour and gamma, the performance figures shown over the game (the
+    engine's STAT panels: its frame rate, its frame times, everything),
+    bloom, the textures' LOD bias, screenshots with the brightness;
   - the controller's dead zone, speeds and inverted looking.
 - **`launcher.ini`, `profile.ini`**:
   - the launcher's own: the engine, reduced motion, Home after playing, its

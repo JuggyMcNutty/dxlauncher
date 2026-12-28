@@ -296,6 +296,11 @@ static void test_engine_json(void) {
     CHECK(fabs(dxl_es_number(st.engine, DXL_ES_BLOOM_AMOUNT) - 128) < 1e-9);
     CHECK_STR(get(&st, "graphics.bloom_amount"), "0.501961");
     CHECK(!row("display.render_scale"));   /* no render scale on the console */
+    CHECK_STR(get(&st, "display.stats"), "Off");             /* a Settings.json without the key */
+    CHECK_INT(set(&st, "display.stats", "Frame"), 0);
+    CHECK_STR(dxl_es_choice(st.engine, DXL_ES_STATS), "Frame");
+    CHECK_INT(set(&st, "display.stats", "Loud"), -1);        /* no level of the engine's */
+    CHECK_STR(get(&st, "display.stats"), "Frame");
     CHECK_INT(set(&st, "graphics.renderer", "OpenGL"), 0);
     CHECK_STR(get(&st, "graphics.renderer"), "OpenGL");
     CHECK_INT(set(&st, "graphics.renderer", "D3D11"), -1);   /* fatal on Linux: refused */
