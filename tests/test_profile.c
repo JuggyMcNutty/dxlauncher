@@ -251,6 +251,14 @@ static void test_no_links(void) {
     CHECK_STR(p.shots_dir, engine_shots);
     dxl_profile_free(&p);
 
+    /* The kernel's exFAT driver's own answer, 524 */
+    dxl_profile_open(&p, &x, "card", NULL);
+    link_errno = 524;
+    CHECK_INT(dxl_profile_make_dirs(&p, &e), 0);
+    CHECK(!dxl_fs_is_link(p.shots_dir) && dxl_path_is_dir(p.shots_dir));
+    CHECK(strstr(p.shots_dir, "Screenshots") != NULL);
+    dxl_profile_free(&p);
+
     dxl_profile_open(&p, &x, "other", NULL);
     link_errno = EACCES;
     CHECK_INT(dxl_profile_make_dirs(&p, &e), -1);

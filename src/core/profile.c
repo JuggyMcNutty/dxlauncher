@@ -90,6 +90,11 @@ int dxl_profile_exists(const dxl_profile *p) {
 
 int (*dxl_profile_link)(const char *target, const char *link) = dxl_fs_link_dir;
 
+/* The kernel's own "not supported", which no header of the C library names
+ * and strerror calls "Unknown error 524": its exFAT driver answers a link
+ * with it (AmberELEC's, on a handheld's card). */
+#define DXL_ENOTSUPP 524
+
 static int make_dir(const char *path, const char *id, dxl_made *m, dxl_err *err);
 static void made_add(dxl_made *m, const char *path, char *old, size_t old_len, int had);
 static int write_ini(const dxl_ini *ini, const char *path, dxl_made *m, dxl_err *err);
@@ -110,7 +115,7 @@ static int make_dirs(dxl_profile *p, dxl_made *m, dxl_err *err) {
     if (!there && dxl_profile_link(p->shots_dir, link) == 0) {
         made_add(m, link, NULL, 0, 0);
     } else if (!there) {
-        if (errno != EPERM && errno != EOPNOTSUPP && errno != ENOSYS) {
+        if (errno != EPERM && errno != EOPNOTSUPP && errno != ENOSYS && errno != DXL_ENOTSUPP) {
             dxl_err_set(err, "cannot link %s to %s: %s", link, p->shots_dir, strerror(errno));
             rc = -1;
         } else if (make_dir(link, p->id, m, err) != 0) {
