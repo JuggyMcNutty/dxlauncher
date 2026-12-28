@@ -28,3 +28,4 @@ __pycache__/
 compile_commands.json
 *.swp
 .DS_Store
+# A line for CI's pull-request run alone (a pull request into xbox360, never run before): never merged.
