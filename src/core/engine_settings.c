@@ -16,6 +16,7 @@ static const char *const render_types[] = { "Vulkan", "OpenGL", "GLES", "Softwar
 static const char *const aa_modes[]     = { "Off", "MSAA2x", "MSAA4x", NULL };
 static const char *const light_modes[]  = { "Normal", "OneX", "BrighterActors", NULL };
 static const char *const gamma_modes[]  = { "D3D9", "XOpenGL", NULL };
+static const char *const stats_levels[] = { "Off", "FPS", "Frame", "Full", NULL };
 /* Preset ids from bindings.c, plus "custom" for hand-edited bindings. */
 
 #define RD "RenderDevice"
@@ -57,6 +58,8 @@ static const dxl_es_info fields[DXL_ES_FIELD_COUNT] = {
     /* The engine clamps to 0.25..1; the UI offers dxl_es_render_heights. No
      * step: a height's exact fraction of the panel is kept, off any grid. */
     [DXL_ES_RENDER_SCALE]      = { PF, "RenderScale",       DXL_ES_NUMBER, NULL, NULL, 1.00, 0.25, 1.00, 0    },
+    /* The engine's Performance.Stats: one that does not know the key shows none. */
+    [DXL_ES_STATS]             = { PF, "Stats",             DXL_ES_CHOICE, stats_levels, "Off", 0, 0, 0, 0 },
 };
 
 int dxl_es_render_heights(int panel_h, int *heights, int max) {
