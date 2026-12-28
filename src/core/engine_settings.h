@@ -59,6 +59,7 @@ typedef enum {
     DXL_ES_PAD_DXCONTROLLER,    /* the pad as DXController's scripts take it: a start's (core/dxcontroller.h) */
     /* Performance -- DXEngine's speed-for-fidelity choices */
     DXL_ES_RENDER_SCALE,        /* the scene's size as a fraction of the window's */
+    DXL_ES_STATS,               /* the engine's STAT panels shown from the start */
     /* Touch -- Android's on-screen pad (DXEngine android's TouchPad) */
     DXL_ES_TOUCH_ENABLED,       /* shown where no pad is attached */
     DXL_ES_TOUCH_LOOK,          /* the look's drag to the mouse's counts */
