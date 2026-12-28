@@ -7,9 +7,11 @@
 
 #include <dlfcn.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/types.h>
 #include <sys/wait.h>
@@ -98,16 +100,141 @@ static int has_api_word(const char *apis, const char *word) {
 
 #define DXL_GL_RENDERER 0x1F01
 #define DXL_GL_VERSION  0x1F02
+#define DXL_EGL_PLATFORM_GBM 0x31D7   /* EGL_PLATFORM_GBM_KHR */
 typedef const unsigned char *(*get_string_fn)(unsigned int);
+typedef EGLDisplay (*get_platform_display_fn)(EGLenum, void *, const EGLint *);
+
+/* Local pointers get a p_ prefix: the EGL header already declares the real
+ * names as functions. */
+typedef struct {
+    PFNEGLGETDISPLAYPROC           p_eglGetDisplay;
+    PFNEGLINITIALIZEPROC           p_eglInitialize;
+    PFNEGLQUERYSTRINGPROC          p_eglQueryString;
+    PFNEGLBINDAPIPROC              p_eglBindAPI;
+    PFNEGLCHOOSECONFIGPROC         p_eglChooseConfig;
+    PFNEGLCREATEPBUFFERSURFACEPROC p_eglCreatePbufferSurface;
+    PFNEGLCREATECONTEXTPROC        p_eglCreateContext;
+    PFNEGLMAKECURRENTPROC          p_eglMakeCurrent;
+    PFNEGLDESTROYCONTEXTPROC       p_eglDestroyContext;
+    PFNEGLDESTROYSURFACEPROC       p_eglDestroySurface;
+    PFNEGLTERMINATEPROC            p_eglTerminate;
+    PFNEGLGETPROCADDRESSPROC       p_eglGetProcAddress;
+} egl_fns;
+
+/* GL_VERSION and GL_RENDERER of the context that is current. */
+static void read_gl_strings(const egl_fns *e, dxl_gpu_probe *out) {
+    /* EGL 1.4 only promises eglGetProcAddress for extensions, so fall back
+     * to the GLES library itself for a core entry point. */
+    static const char *const gles_names[] = { "libGLESv2.so.2", "libGLESv2.so", NULL };
+    get_string_fn get = (get_string_fn)e->p_eglGetProcAddress("glGetString");
+    void *gles = NULL;
+    if (!get && (gles = open_first(gles_names)) != NULL)
+        get = (get_string_fn)dlsym(gles, "glGetString");
+    if (get) {
+        const char *v = (const char *)get(DXL_GL_VERSION);
+        const char *r = (const char *)get(DXL_GL_RENDERER);
+        if (v) snprintf(out->gles_version, sizeof out->gles_version, "%s", v);
+        if (r) snprintf(out->gles_renderer, sizeof out->gles_renderer, "%s", r);
+    }
+    if (gles) dlclose(gles);
+}
+
+/* What a display offers, into out; 0 where it does not initialise or has no
+ * OpenGL ES. */
+static int probe_egl_display(const egl_fns *e, EGLDisplay dpy, dxl_gpu_probe *out) {
+    EGLint major = 0, minor = 0;
+    if (dpy == EGL_NO_DISPLAY || !e->p_eglInitialize(dpy, &major, &minor)) return 0;
+
+    const char *apis = e->p_eglQueryString(dpy, EGL_CLIENT_APIS);
+    if (has_api_word(apis, "OpenGL")) out->gl = 1;
+    if (!has_api_word(apis, "OpenGL_ES")) {
+        if (e->p_eglTerminate) e->p_eglTerminate(dpy);
+        return 0;
+    }
+    out->gles = 1;
+    snprintf(out->gles_version, sizeof out->gles_version, "EGL %d.%d", major, minor);
+
+    /* A throwaway context gets the real GL_VERSION ("OpenGL ES 3.2 build
+     * ..."), which is what decides whether a GLES 3 backend can run: on a
+     * pbuffer, else on no surface at all (EGL_KHR_surfaceless_context), a
+     * display of GBM's having no pbuffers. Not every driver offers either;
+     * the EGL-level answer stands if not. */
+    if (e->p_eglBindAPI && e->p_eglChooseConfig && e->p_eglCreatePbufferSurface &&
+        e->p_eglCreateContext && e->p_eglMakeCurrent && e->p_eglGetProcAddress &&
+        e->p_eglBindAPI(EGL_OPENGL_ES_API)) {
+        static const EGLint es3_bit = 0x40;   /* EGL_OPENGL_ES3_BIT */
+        const EGLint versions[] = { 3, 2 };
+        for (int i = 0; i < 4 && !out->gles_renderer[0]; i++) {
+            EGLint version = versions[i / 2];
+            int pbuffer = i % 2 == 0;
+            EGLint cfg_attr[] = {
+                EGL_SURFACE_TYPE, pbuffer ? EGL_PBUFFER_BIT : 0,
+                EGL_RENDERABLE_TYPE, version == 3 ? es3_bit : EGL_OPENGL_ES2_BIT,
+                EGL_NONE
+            };
+            EGLConfig cfg;
+            EGLint ncfg = 0;
+            if (!e->p_eglChooseConfig(dpy, cfg_attr, &cfg, 1, &ncfg) || ncfg < 1) continue;
+            EGLSurface surf = EGL_NO_SURFACE;
+            if (pbuffer) {
+                const EGLint pb_attr[] = { EGL_WIDTH, 16, EGL_HEIGHT, 16, EGL_NONE };
+                surf = e->p_eglCreatePbufferSurface(dpy, cfg, pb_attr);
+                if (surf == EGL_NO_SURFACE) continue;
+            }
+            const EGLint ctx_attr[] = { EGL_CONTEXT_CLIENT_VERSION, version, EGL_NONE };
+            EGLContext ctx = e->p_eglCreateContext(dpy, cfg, EGL_NO_CONTEXT, ctx_attr);
+            if (ctx != EGL_NO_CONTEXT && e->p_eglMakeCurrent(dpy, surf, surf, ctx)) {
+                read_gl_strings(e, out);
+                e->p_eglMakeCurrent(dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+            }
+            if (ctx != EGL_NO_CONTEXT && e->p_eglDestroyContext) e->p_eglDestroyContext(dpy, ctx);
+            if (surf != EGL_NO_SURFACE && e->p_eglDestroySurface) e->p_eglDestroySurface(dpy, surf);
+        }
+    }
+    if (e->p_eglTerminate) e->p_eglTerminate(dpy);
+    return 1;
+}
+
+/* A firmware that draws by KMSDRM alone (AmberELEC's and ROCKNIX's libmali)
+ * has no default display for EGL: its displays are GBM's, one of a DRM card
+ * each. The first card whose display has OpenGL ES answers. Opening a card
+ * takes nothing from the program that draws on it. */
+static void probe_egl_gbm(void *egl, const egl_fns *e, dxl_gpu_probe *out) {
+    static const char *const names[] = { "libgbm.so.1", "libgbm.so", NULL };
+    void *lib = open_first(names);
+    if (!lib) return;
+    void *(*create)(int) = (void *(*)(int))dlsym(lib, "gbm_create_device");
+    void (*destroy)(void *) = (void (*)(void *))dlsym(lib, "gbm_device_destroy");
+    get_platform_display_fn platform = (get_platform_display_fn)dlsym(egl, "eglGetPlatformDisplay");
+    if (!platform && e->p_eglGetProcAddress)
+        platform = (get_platform_display_fn)e->p_eglGetProcAddress("eglGetPlatformDisplayEXT");
+    int found = 0;
+    for (int card = 0; create && card < 4 && !found; card++) {
+        char path[32];
+        snprintf(path, sizeof path, "/dev/dri/card%d", card);
+        int fd = open(path, O_RDWR | O_CLOEXEC);
+        if (fd < 0) continue;
+        void *gbm = create(fd);
+        if (gbm) {
+            /* The platform's call where the library has it, else the old
+             * one, which a GBM-only library takes a GBM device by. */
+            EGLDisplay dpy = platform ? platform(DXL_EGL_PLATFORM_GBM, gbm, NULL) : EGL_NO_DISPLAY;
+            if (dpy == EGL_NO_DISPLAY) dpy = e->p_eglGetDisplay((EGLNativeDisplayType)gbm);
+            found = probe_egl_display(e, dpy, out);
+            if (destroy) destroy(gbm);
+        }
+        close(fd);
+    }
+    dlclose(lib);
+}
 
 static void probe_egl(dxl_gpu_probe *out) {
     static const char *const names[] = { "libEGL.so.1", "libEGL.so", NULL };
     void *lib = open_first(names);
     if (!lib) return;
 
-/* Local pointers get a p_ prefix: the EGL header already declares the
-     * real names as functions. */
-#define LOAD(type, name) type p_##name = (type)dlsym(lib, #name)
+    egl_fns e;
+#define LOAD(type, name) e.p_##name = (type)dlsym(lib, #name)
     LOAD(PFNEGLGETDISPLAYPROC,     eglGetDisplay);
     LOAD(PFNEGLINITIALIZEPROC,     eglInitialize);
     LOAD(PFNEGLQUERYSTRINGPROC,    eglQueryString);
@@ -121,63 +248,13 @@ static void probe_egl(dxl_gpu_probe *out) {
     LOAD(PFNEGLTERMINATEPROC,      eglTerminate);
     LOAD(PFNEGLGETPROCADDRESSPROC, eglGetProcAddress);
 #undef LOAD
-    if (!p_eglGetDisplay || !p_eglInitialize || !p_eglQueryString) { dlclose(lib); return; }
+    if (!e.p_eglGetDisplay || !e.p_eglInitialize || !e.p_eglQueryString) { dlclose(lib); return; }
 
-    EGLDisplay dpy = p_eglGetDisplay(EGL_DEFAULT_DISPLAY);
-    EGLint major = 0, minor = 0;
-    if (dpy == EGL_NO_DISPLAY || !p_eglInitialize(dpy, &major, &minor)) { dlclose(lib); return; }
-
-    const char *apis = p_eglQueryString(dpy, EGL_CLIENT_APIS);
-    out->gles = has_api_word(apis, "OpenGL_ES");
-    out->gl   = has_api_word(apis, "OpenGL");
-    if (out->gles)
-        snprintf(out->gles_version, sizeof out->gles_version, "EGL %d.%d", major, minor);
-
-    /* A throwaway pbuffer context gets the real GL_VERSION ("OpenGL ES 3.2
-     * build ..."), which is what decides whether a GLES 3 backend can run.
-     * Not every driver offers pbuffers; the EGL-level answer stands if not. */
-    if (out->gles && p_eglBindAPI && p_eglChooseConfig && p_eglCreatePbufferSurface &&
-        p_eglCreateContext && p_eglMakeCurrent && p_eglGetProcAddress &&
-        p_eglBindAPI(EGL_OPENGL_ES_API)) {
-        static const EGLint es3_bit = 0x40;   /* EGL_OPENGL_ES3_BIT */
-        const EGLint versions[] = { 3, 2 };
-        for (int vi = 0; vi < 2; vi++) {
-            EGLint cfg_attr[] = {
-                EGL_SURFACE_TYPE, EGL_PBUFFER_BIT,
-                EGL_RENDERABLE_TYPE, versions[vi] == 3 ? es3_bit : EGL_OPENGL_ES2_BIT,
-                EGL_NONE
-            };
-            EGLConfig cfg;
-            EGLint ncfg = 0;
-            if (!p_eglChooseConfig(dpy, cfg_attr, &cfg, 1, &ncfg) || ncfg < 1) continue;
-            const EGLint pb_attr[] = { EGL_WIDTH, 16, EGL_HEIGHT, 16, EGL_NONE };
-            EGLSurface surf = p_eglCreatePbufferSurface(dpy, cfg, pb_attr);
-            if (surf == EGL_NO_SURFACE) continue;
-            const EGLint ctx_attr[] = { EGL_CONTEXT_CLIENT_VERSION, versions[vi], EGL_NONE };
-            EGLContext ctx = p_eglCreateContext(dpy, cfg, EGL_NO_CONTEXT, ctx_attr);
-            if (ctx != EGL_NO_CONTEXT && p_eglMakeCurrent(dpy, surf, surf, ctx)) {
-                /* EGL 1.4 only promises eglGetProcAddress for extensions, so
-                 * fall back to the GLES library itself for a core entry point. */
-                static const char *const gles_names[] = { "libGLESv2.so.2", "libGLESv2.so", NULL };
-                get_string_fn get = (get_string_fn)p_eglGetProcAddress("glGetString");
-                void *gles = NULL;
-                if (!get && (gles = open_first(gles_names)) != NULL)
-                    get = (get_string_fn)dlsym(gles, "glGetString");
-                if (get) {
-                    const char *v = (const char *)get(DXL_GL_VERSION);
-                    const char *r = (const char *)get(DXL_GL_RENDERER);
-                    if (v) snprintf(out->gles_version, sizeof out->gles_version, "%s", v);
-                    if (r) snprintf(out->gles_renderer, sizeof out->gles_renderer, "%s", r);
-                }
-                p_eglMakeCurrent(dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
-                if (gles) dlclose(gles);
-            }
-            if (ctx != EGL_NO_CONTEXT && p_eglDestroyContext) p_eglDestroyContext(dpy, ctx);
-            if (p_eglDestroySurface) p_eglDestroySurface(dpy, surf);
-            if (out->gles_renderer[0]) break;
-        }
-    }
-    if (p_eglTerminate) p_eglTerminate(dpy);
+    /* DXL_PROBE_EGL=gbm passes the default display over, for a run of the
+     * cards' on a machine that has one. */
+    const char *only = getenv("DXL_PROBE_EGL");
+    if ((only && !strcmp(only, "gbm")) || !probe_egl_display(&e, e.p_eglGetDisplay(EGL_DEFAULT_DISPLAY), out))
+        probe_egl_gbm(lib, &e, out);
     dlclose(lib);
 }
 

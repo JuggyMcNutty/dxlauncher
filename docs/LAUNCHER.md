@@ -1203,7 +1203,9 @@ over, which the row's help says.
 
 - **The probe**: `dxl-cli --probe --ini` finds the GPU's in a child process
   as the page needs them. A profile made where it finds none begins on
-  Software.
+  Software. OpenGL ES is asked of EGL's default display, then of each DRM
+  card's own (GBM), which a firmware that draws by KMSDRM alone has in its
+  place; `DXL_PROBE_EGL=gbm` asks the cards alone.
 - **Where Vulkan would not do**, a profile made where the probe finds OpenGL
   ES begins on that (`dxl_renderer_for_display`):
   - where it finds no Vulkan (muOS on the H700 handhelds has none);
