@@ -28,3 +28,4 @@ __pycache__/
 compile_commands.json
 *.swp
 .DS_Store
+# A line for CI's pull-request run alone (port-ex-machina's docs/bugs.md, X.26): never merged.
