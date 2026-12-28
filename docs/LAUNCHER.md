@@ -1144,8 +1144,10 @@ its help, and the places it is kept, each with the codec its reader takes
   - `[Engine.Input]`: the keys, the controller's buttons.
 - **The engine folder's `Settings.json`**:
   - the renderer, anti-aliasing, lighting, the brightness curve, contrast,
-    colour and gamma, vertical sync, the render scale, bloom, HDR, the
-    textures' LOD bias, screenshots with the brightness;
+    colour and gamma, vertical sync, the render scale, the performance
+    figures shown over the game (the engine's STAT panels: its frame rate,
+    its frame times, everything), bloom, HDR, the textures' LOD bias,
+    screenshots with the brightness;
   - the controller's dead zone, speeds, inverted looking and whether the
     game reads it.
 - **`launcher.ini`, `profile.ini`**:

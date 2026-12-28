@@ -61,6 +61,14 @@ static const dxl_set_choice antialiasing[] = {
     { NULL, NULL, NULL },
 };
 
+static const dxl_set_choice stats_levels[] = {
+    { "Off", "Off", NULL },
+    { "FPS", "Frame rate", "A line at the bottom: frames a second, and a frame's time." },
+    { "Frame", "Frame times", "And where a frame's time goes: the game's tick, the drawing, the display." },
+    { "Full", "Everything", "And the renderer's own counts: its draws, and the textures it sent." },
+    { NULL, NULL, NULL },
+};
+
 static const dxl_set_choice lighting[] = {
     { "Normal", "Normal", "Light maps blended at twice their value, as the game's Direct3D renderer blended them." },
     { "OneX", "1x", "Light maps blended at their value: darker all over, close to the software renderer's look." },
@@ -198,6 +206,10 @@ const dxl_setting dxl_settings_table[] = {
               "softer. On every renderer.",
       .kind = DXL_SET_NUMBER, .min = 0.25, .max = 1, .step = 0.05, .format = "%.0f%%", .shown_scale = 100,
       .def = "1", .at = { JSON(DXL_ES_RENDER_SCALE) } },
+    { .id = "display.stats", .page = "Display", .label = "Performance figures",
+      .help = "The engine's own figures drawn over the game, in its small font; the console's STAT shows and "
+              "hides each as well.",
+      .kind = DXL_SET_CHOICE, .choices = stats_levels, .def = "Off", .at = { JSON(DXL_ES_STATS) } },
     { .id = "display.fov", .page = "Display", .label = "Field of view",
       .help = "Degrees across a 4:3 picture; wider screens see more at the sides. The game's own is 75.",
       .kind = DXL_SET_NUMBER, .min = 60, .max = 120, .step = 1, .format = "%.0f\xc2\xb0", .shown_scale = 1,
